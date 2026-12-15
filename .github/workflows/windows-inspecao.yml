@@ -22,16 +22,21 @@ jobs:
           New-Item -ItemType Directory -Path $work | Out-Null
           # Lote determinístico exclusivo de teste; nunca usar em produção.
           $hashes = New-Object System.Collections.Generic.List[string]
+          $keys = New-Object System.Collections.Generic.List[string]
           $sha = [System.Security.Cryptography.SHA256]::Create()
           try {
             for ($i = 0; $i -lt 2000; $i++) {
               $key = 'WAS1' + $i.ToString('X32')
+              $parts = for ($j=4; $j -lt 36; $j += 4) { $key.Substring($j,4) }
+              $keys.Add('WAS1-' + ($parts -join '-'))
               $bytes = [Text.Encoding]::ASCII.GetBytes($key)
               $hashes.Add([BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-','').ToLowerInvariant())
             }
           } finally { $sha.Dispose() }
           $manifest = Join-Path $work 'manifest.txt'
           [IO.File]::WriteAllLines($manifest, $hashes, [Text.UTF8Encoding]::new($false))
+          $keyfile = Join-Path $work 'keys.txt'
+          [IO.File]::WriteAllLines($keyfile, $keys, [Text.UTF8Encoding]::new($false))
           $csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
           $dll = Join-Path $work 'WasLicensing.dll'
           $compileResult = & $csc /nologo /target:library /out:$dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Security.dll "/resource:$manifest,WasLicensing.Manifest" (Join-Path $env:GITHUB_WORKSPACE "windows\LicenseGate.cs") 2>&1
@@ -66,6 +71,30 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Compilação do teste falhou.' }
           & $testExe
           if ($LASTEXITCODE -ne 0) { throw "Teste de validação falhou com código $LASTEXITCODE." }
+          $keygen = Join-Path $work 'Keygen.exe'
+          $compileKeygen = & $csc /nologo /target:winexe /out:$keygen /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Security.dll "/resource:$keyfile,WasKeygen.Keys" (Join-Path $env:GITHUB_WORKSPACE 'windows\Keygen.cs') 2>&1
+          if ($LASTEXITCODE -ne 0) { $compileKeygen | ForEach-Object { Write-Host ("::error title=Keygen::$_") }; throw 'Compilação do gerador falhou.' }
+          @'
+          using System;
+          using System.IO;
+          using WasKeygen;
+          public static class TestKeygen {
+            public static int Main(string[] args) {
+              string path = Path.Combine(args[0], "issue-test.dat");
+              var one = new KeyStore(path).Issue();
+              var two = new KeyStore(path).Issue();
+              if (one == two || !one.EndsWith("0000") || !two.EndsWith("0001")) return 1;
+              File.Delete(path);
+              return 0;
+            }
+          }
+          '@ | Set-Content -Encoding utf8 (Join-Path $work 'TestKeygen.cs')
+          $testKeygen = Join-Path $work 'TestKeygen.exe'
+          & $csc /nologo /target:exe /out:$testKeygen /reference:$keygen (Join-Path $work 'TestKeygen.cs')
+          if ($LASTEXITCODE -ne 0) { throw 'Compilação do teste do gerador falhou.' }
+          & $testKeygen $work
+          if ($LASTEXITCODE -ne 0) { throw "Teste do gerador falhou com código $LASTEXITCODE." }
+          Write-Host '::notice title=Gerador::EXE compilado; emissão sequencial e histórico persistido passaram no Windows.'
           Write-Host '::notice title=Licenciamento::Biblioteca compilada; testes de 30 dias, retrocesso de relógio e persistência DPAPI passaram no Windows.'
       - name: Baixar pacote do link indicado
         shell: pwsh
