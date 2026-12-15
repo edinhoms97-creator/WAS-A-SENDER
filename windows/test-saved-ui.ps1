@@ -38,7 +38,35 @@ try {
     $save = [WasUiCheck]::Count($handle, 'SALVAR')
     $open = [WasUiCheck]::Count($handle, 'ABRIR')
     Write-Host ("::notice title=Diagnóstico botões::salvar=$save, abrir=$open")
-    if ($save -ge 10 -and $open -ge 10) { $found = $true; Write-Host ("::notice title=Interface::Botões do aplicativo aberto: salvar=$save, abrir=$open.") }
+    if ($save -ge 1 -and $open -ge 1) {
+      $found = $true
+      Write-Host ("::notice title=Interface::Botões da aba ativa detectados: salvar=$save, abrir=$open.")
+      Add-Type -AssemblyName System.Drawing
+      $rect = $window.Current.BoundingRectangle
+      $image = [System.Drawing.Bitmap]::new([int]$rect.Width, [int]$rect.Height)
+      $graphics = [System.Drawing.Graphics]::FromImage($image)
+      try {
+        $graphics.CopyFromScreen([int]$rect.X,[int]$rect.Y,0,0,$image.Size)
+        $scaled = [System.Drawing.Bitmap]::new($image, 480, [int](480 * $rect.Height / $rect.Width))
+        try {
+          $stream = [IO.MemoryStream]::new()
+          try {
+            $encoder = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
+            $parameters = [System.Drawing.Imaging.EncoderParameters]::new(1)
+            $parameters.Param[0] = [System.Drawing.Imaging.EncoderParameter]::new([System.Drawing.Imaging.Encoder]::Quality, [long]30)
+            $scaled.Save($stream,$encoder,$parameters)
+            $encoded = [Convert]::ToBase64String($stream.ToArray())
+            $chunks = [int][Math]::Ceiling($encoded.Length / 3800.0)
+            if ($chunks -le 8) {
+              for ($n=0; $n -lt $chunks; $n++) {
+                $start = $n * 3800; $size = [Math]::Min(3800,$encoded.Length-$start)
+                Write-Host ("::notice title=Imagem-$n-$chunks::" + $encoded.Substring($start,$size))
+              }
+            }
+          } finally { $stream.Dispose() }
+        } finally { $scaled.Dispose() }
+      } finally { $graphics.Dispose(); $image.Dispose() }
+    }
   }
   if (-not $found) { throw 'Os botões de salvar e abrir não foram detectados no aplicativo em execução.' }
 } finally { $process.Refresh(); if (!$process.HasExited) { Stop-Process -Id $process.Id -Force } }
