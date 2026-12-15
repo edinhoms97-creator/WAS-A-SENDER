@@ -31,7 +31,7 @@ public static class WasSavedMessagesTest {
           var save = group.Controls.Find("wasSalvarModelo", false);
           var open = group.Controls.Find("wasAbrirModelo", false);
           if (save.Length != 1 || open.Length != 1) throw new Exception("Botões ausentes no grupo " + i);
-          if (grid.Bounds.IntersectsWith(save[0].Bounds) || grid.Bounds.IntersectsWith(open[0].Bounds)) throw new Exception("Botões sobrepostos à grade " + i);
+          if (grid.Bounds.IntersectsWith(save[0].Bounds) || grid.Bounds.IntersectsWith(open[0].Bounds)) throw new Exception("Botões sobrepostos à grade " + i + ": grupo=" + group.ClientRectangle + ", grade=" + grid.Bounds + ", salvar=" + save[0].Bounds + ", abrir=" + open[0].Bounds);
         }
         var text = (Control)Field(form, "txtMsgOne");
         var targetGrid = (DataGridView)Field(form, "dataGridView1");
