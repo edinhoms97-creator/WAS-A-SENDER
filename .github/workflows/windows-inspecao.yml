@@ -62,20 +62,40 @@ jobs:
               $window = $root.FindFirst([System.Windows.Automation.TreeScope]::Children, $condition)
             }
             if ($null -eq $window) { throw 'A tela de ativação própria não abriu.' }
-            $editCondition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
-            $edit = $null
-            for ($i = 0; $i -lt 20 -and $null -eq $edit; $i++) {
-              Start-Sleep -Seconds 1
-              $window = $root.FindFirst([System.Windows.Automation.TreeScope]::Children, $condition)
-              if ($null -ne $window) { $edit = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $editCondition) }
+            Add-Type -TypeDefinition @'
+          using System;
+          using System.Text;
+          using System.Runtime.InteropServices;
+          public static class WasTestWindows {
+            public delegate bool EnumProc(IntPtr h, IntPtr p);
+            [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr parent, EnumProc callback, IntPtr p);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetClassName(IntPtr h, StringBuilder name, int length);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder name, int length);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, string text);
+            [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+            public static IntPtr Find(IntPtr parent, string kind, string text) {
+              IntPtr result = IntPtr.Zero;
+              EnumChildWindows(parent, delegate(IntPtr h, IntPtr p) {
+                StringBuilder cls = new StringBuilder(256), name = new StringBuilder(256);
+                GetClassName(h, cls, cls.Capacity); GetWindowText(h, name, name.Capacity);
+                if (cls.ToString().IndexOf(kind, StringComparison.OrdinalIgnoreCase) >= 0 && (text == null || name.ToString() == text)) { result = h; return false; }
+                return true;
+              }, IntPtr.Zero);
+              return result;
             }
-            if ($null -eq $edit) { throw ('Campo da chave não encontrado na janela ' + $window.Current.Name) }
-            $pattern = $edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
-            $pattern.SetValue('WAS1-0000-0000-0000-0000-0000-0000-0000-0001')
-            $nameCondition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Ativar')
-            $button = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $nameCondition)
-            if ($null -eq $button) { throw 'Botão de ativação não encontrado.' }
-            $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+          }
+          '@
+            $parent = [IntPtr]$window.Current.NativeWindowHandle
+            $edit = [IntPtr]::Zero
+            $button = [IntPtr]::Zero
+            for ($i = 0; $i -lt 20 -and ($edit -eq [IntPtr]::Zero -or $button -eq [IntPtr]::Zero); $i++) {
+              Start-Sleep -Seconds 1
+              $edit = [WasTestWindows]::Find($parent, '.EDIT.', $null)
+              $button = [WasTestWindows]::Find($parent, '.BUTTON.', 'Ativar')
+            }
+            if ($edit -eq [IntPtr]::Zero -or $button -eq [IntPtr]::Zero) { throw 'Campo ou botão de ativação não encontrado por Win32.' }
+            [void][WasTestWindows]::SendMessage($edit, 0x000C, [IntPtr]::Zero, 'WAS1-0000-0000-0000-0000-0000-0000-0001')
+            [void][WasTestWindows]::SendMessage($button, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)
             if (-not $process.WaitForExit(15000)) { throw 'A validação não terminou a tempo.' }
             if ($process.ExitCode -ne 0) { throw 'O teste de ativação ou persistência falhou.' }
             Write-Host '::notice title=Licenciamento::Compilação, ativação e leitura persistida aprovadas no Windows.'
