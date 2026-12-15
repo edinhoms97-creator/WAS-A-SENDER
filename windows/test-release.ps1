@@ -1,0 +1,87 @@
+$ErrorActionPreference = 'Stop'
+trap { Write-Host ('::error title=Teste Windows::' + $_.Exception.Message); throw }
+$root = Join-Path $env:RUNNER_TEMP 'was-release'
+$app = Join-Path $root 'WAS A SENDER'
+$keygen = Join-Path $root 'GERADOR PRIVADO/Keygen.exe'
+$exe = Join-Path $app 'WAS A SENDER.exe'
+$gate = Join-Path $app 'WasLicensing.dll'
+$icon = [System.Drawing.Icon]::ExtractAssociatedIcon($exe)
+if ($null -eq $icon) { throw 'Ícone do executável não encontrado.' }
+$icon.Dispose()
+# Inspect all translation files and verify that branding and JSON structure remain readable.
+$languageCount = 0
+Get-ChildItem -LiteralPath (Join-Path $app 'languages') -Filter '*.json' -File -Recurse | ForEach-Object {
+  $values = Get-Content -LiteralPath $_.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
+  if (@($values).Count -eq 0) { throw "Idioma vazio: $($_.Name)" }
+  $appNames = @($values | Where-Object { $_.name -eq 'AppName' })
+  if ($appNames.Count -gt 0 -and @($appNames | Where-Object { $_.value -ne 'WAS A SENDER' }).Count -gt 0) { throw "Nome inesperado no idioma $($_.Name)." }
+  $script:languageCount++
+}
+if ($languageCount -lt 20) { throw 'Conjunto de idiomas incompleto.' }
+Write-Host ("::notice title=Idiomas::$languageCount arquivos carregados com sucesso.")
+
+# Run a first-use activation with a real key embedded in the original paired generator.
+$csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+$testSource = Join-Path $env:RUNNER_TEMP 'WasReleaseActivationTest.cs'
+$testExe = Join-Path $app 'WasReleaseActivationTest.exe'
+@'
+using System;
+using System.IO;
+using System.Reflection;
+using System.Windows.Forms;
+using WasLicensing;
+public static class ReleaseActivationTest {
+  [STAThread] public static int Main(string[] args) {
+    var keygen = Assembly.LoadFrom(args[0]);
+    string key;
+    using (var stream = keygen.GetManifestResourceStream("WasKeygen.Keys")) {
+      if (stream == null) return 2;
+      using (var reader = new StreamReader(stream)) { key = reader.ReadLine(); }
+    }
+    bool invoked = false;
+    Application.Idle += delegate {
+      if (invoked) return;
+      foreach (Form form in Application.OpenForms) {
+        if (form.Text != "Ativar WAS A SENDER") continue;
+        TextBox input = null; Button button = null;
+        foreach (Control c in form.Controls) {
+          if (c is TextBox) input = (TextBox)c;
+          if (c is Button && c.Text == "Ativar") button = (Button)c;
+        }
+        if (input != null && button != null) { invoked = true; input.Text = key; button.PerformClick(); }
+        break;
+      }
+    };
+    return LicenseGate.EnsureActivated() && invoked && LicenseGate.IsActive() ? 0 : 1;
+  }
+}
+'@ | Set-Content -LiteralPath $testSource -Encoding utf8
+$compilation = & $csc /nologo /target:exe /out:$testExe /reference:$gate /reference:System.Windows.Forms.dll $testSource 2>&1
+if ($LASTEXITCODE -ne 0) { $compilation | ForEach-Object { Write-Host ("::error title=Compilação::$_") }; throw 'Não foi possível compilar o teste de ativação.' }
+$state = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'WAS A SENDER/license.dat'
+Remove-Item -LiteralPath $state -Force -ErrorAction SilentlyContinue
+$testProcess = Start-Process -FilePath $testExe -WorkingDirectory $app -ArgumentList ('"' + $keygen + '"') -PassThru
+try {
+  if (-not $testProcess.WaitForExit(30000)) { throw 'Tempo excedido no teste de ativação.' }
+  if ($testProcess.ExitCode -ne 0) { throw "Falha no teste de ativação: $($testProcess.ExitCode)." }
+} finally {
+  $testProcess.Refresh(); if (!$testProcess.HasExited) { Stop-Process -Id $testProcess.Id -Force }
+  Remove-Item -LiteralPath $testExe -Force -ErrorAction SilentlyContinue
+}
+Write-Host '::notice title=Ativação::Chave do Keygen anterior ativa a licença no Windows.'
+
+# Verify a valid session starts the renamed application and exposes its main window.
+Add-Type -AssemblyName UIAutomationClient
+Add-Type -AssemblyName UIAutomationTypes
+$process = Start-Process -FilePath $exe -WorkingDirectory $app -PassThru
+try {
+  Start-Sleep -Seconds 35
+  $process.Refresh()
+  if ($process.HasExited) { throw "Aplicativo encerrou durante inicialização: $($process.ExitCode)." }
+  $rootElement = [System.Windows.Automation.AutomationElement]::RootElement
+  $condition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $process.Id)
+  $windows = $rootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $condition)
+  $names = @(); foreach ($window in $windows) { $names += $window.Current.Name }
+  if ('WAS A SENDER' -notin $names) { throw 'A janela principal com o nome esperado não foi encontrada.' }
+  Write-Host '::notice title=Inicialização::Janela principal WAS A SENDER aberta com a licença preservada.'
+} finally { $process.Refresh(); if (!$process.HasExited) { Stop-Process -Id $process.Id -Force } }
