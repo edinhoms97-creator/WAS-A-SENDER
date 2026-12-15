@@ -41,14 +41,14 @@ jobs:
           $proc = Start-Process -FilePath $exe -WorkingDirectory $folder -PassThru
           Start-Sleep -Seconds 35
           $proc.Refresh()
-          Write-Host ('Processo em execução: ' + (-not $proc.HasExited))
+          Write-Host ('::notice title=Processo::Em execução: ' + (-not $proc.HasExited))
           if ($proc.HasExited) { Write-Host ('Código de saída: ' + $proc.ExitCode) }
           $root = [System.Windows.Automation.AutomationElement]::RootElement
           $condition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $proc.Id)
           $windows = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $condition)
-          Write-Host ('Janelas identificadas: ' + $windows.Count)
+          Write-Host ('::notice title=Janelas::Quantidade: ' + $windows.Count)
           foreach ($window in $windows) {
-            Write-Host ('Janela: ' + $window.Current.Name)
+            Write-Host ('::notice title=Janela::' + $window.Current.Name)
             $items = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
             $limit = [Math]::Min($items.Count, 100)
             for ($i=0; $i -lt $limit; $i++) {
