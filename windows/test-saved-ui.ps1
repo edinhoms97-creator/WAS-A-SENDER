@@ -37,6 +37,7 @@ try {
     $handle = [IntPtr]$window.Current.NativeWindowHandle
     $save = [WasUiCheck]::Count($handle, 'SALVAR')
     $open = [WasUiCheck]::Count($handle, 'ABRIR')
+    Write-Host ("::notice title=Diagnóstico botões::salvar=$save, abrir=$open")
     if ($save -ge 10 -and $open -ge 10) { $found = $true; Write-Host ("::notice title=Interface::Botões do aplicativo aberto: salvar=$save, abrir=$open.") }
   }
   if (-not $found) { throw 'Os botões de salvar e abrir não foram detectados no aplicativo em execução.' }
