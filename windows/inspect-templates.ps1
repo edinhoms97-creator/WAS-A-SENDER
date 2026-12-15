@@ -54,7 +54,7 @@ Move-Item -LiteralPath "$exe.inspection" -Destination $exe -Force
 $testSource = Join-Path $env:GITHUB_WORKSPACE 'windows/test-release.ps1'
 # Reuse the existing test harness: it activates and runs the inspected executable.
 & $testSource
-$report = Join-Path $env:RUNNER_TEMP 'was-control-layout.txt'
+$report = Join-Path ([IO.Path]::GetTempPath()) 'was-control-layout.txt'
 if (!(Test-Path -LiteralPath $report)) { throw 'Relatório de layout não foi gerado.' }
 $lines = Get-Content -LiteralPath $report -Encoding UTF8
 if ($lines[0] -like 'ERROR:*') { throw $lines[0] }
