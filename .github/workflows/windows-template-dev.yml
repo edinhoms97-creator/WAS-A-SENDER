@@ -1,0 +1,26 @@
+name: Inspecionar mensagens no Windows
+on:
+  push:
+    branches: [arena/0bac8e66-was-a-sender]
+    paths: [.github/workflows/windows-template-dev.yml, windows/inspect-templates.ps1]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspecao:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: WAS-A-SENDER-RELEASE
+          path: ${{ runner.temp }}/download
+          github-token: ${{ github.token }}
+          run-id: 49668533426
+      - name: Inspecionar controles sem alterar release
+        shell: pwsh
+        run: |
+          # test-release expects the folder name used by release.ps1.
+          ./windows/inspect-templates.ps1
