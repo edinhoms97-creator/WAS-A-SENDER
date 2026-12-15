@@ -41,6 +41,12 @@ namespace WasSavedMessages {
                     save.Click += (sender, args) => SaveDialog(form, message, grid);
                     load.Click += (sender, args) => LoadDialog(form, message, grid);
                     group.Controls.Add(save); group.Controls.Add(load);
+                    // Adding Material controls can trigger an immediate parent layout.
+                    // Align both buttons after that layout and leave a gap below the grid.
+                    int buttonTop = group.ClientSize.Height - 33;
+                    save.Location = new Point(10, buttonTop);
+                    load.Location = new Point(group.ClientSize.Width - 98, buttonTop);
+                    grid.Height = Math.Max(40, Math.Min(grid.Height, buttonTop - grid.Top - 4));
                     save.BringToFront(); load.BringToFront();
                 }
             } catch (Exception e) { MessageBox.Show(form, "Não foi possível iniciar os modelos de mensagem: " + e.Message, "WAS A SENDER"); }
