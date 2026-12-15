@@ -71,6 +71,34 @@ jobs:
           $condition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $proc.Id)
           $windows = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $condition)
           Write-Host ('::notice title=Janelas::Quantidade: ' + $windows.Count)
+          # Captura reduzida para inspeção visual; só da janela do aplicativo.
+          if ($windows.Count -gt 0) {
+            Add-Type -AssemblyName System.Drawing
+            $rect = $windows.Item(0).Current.BoundingRectangle
+            if ($rect.Width -gt 0 -and $rect.Height -gt 0) {
+              $image = [System.Drawing.Bitmap]::new([int]$rect.Width, [int]$rect.Height)
+              $graphics = [System.Drawing.Graphics]::FromImage($image)
+              try {
+                $graphics.CopyFromScreen([int]$rect.X, [int]$rect.Y, 0, 0, $image.Size)
+                $scaled = [System.Drawing.Bitmap]::new($image, 600, [int](600 * $rect.Height / $rect.Width))
+                try {
+                  $stream = [System.IO.MemoryStream]::new()
+                  try {
+                    $scaled.Save($stream, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+                    $encoded = [Convert]::ToBase64String($stream.ToArray())
+                    $chunks = [int][Math]::Ceiling($encoded.Length / 6000.0)
+                    if ($chunks -le 12) {
+                      for ($n=0; $n -lt $chunks; $n++) {
+                        $start = $n * 6000
+                        $size = [Math]::Min(6000, $encoded.Length - $start)
+                        Write-Host ("::notice title=Imagem-$n-$chunks::" + $encoded.Substring($start, $size))
+                      }
+                    } else { Write-Host ('::warning::Imagem muito grande para retorno pela API.') }
+                  } finally { $stream.Dispose() }
+                } finally { $scaled.Dispose() }
+              } finally { $graphics.Dispose(); $image.Dispose() }
+            }
+          }
           foreach ($window in $windows) {
             Write-Host ('::notice title=Janela::' + $window.Current.Name)
             $items = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
