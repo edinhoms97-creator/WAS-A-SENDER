@@ -63,8 +63,13 @@ jobs:
             }
             if ($null -eq $window) { throw 'A tela de ativação própria não abriu.' }
             $editCondition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
-            $edit = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $editCondition)
-            if ($null -eq $edit) { throw 'Campo da chave não encontrado.' }
+            $edit = $null
+            for ($i = 0; $i -lt 20 -and $null -eq $edit; $i++) {
+              Start-Sleep -Seconds 1
+              $window = $root.FindFirst([System.Windows.Automation.TreeScope]::Children, $condition)
+              if ($null -ne $window) { $edit = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $editCondition) }
+            }
+            if ($null -eq $edit) { throw ('Campo da chave não encontrado na janela ' + $window.Current.Name) }
             $pattern = $edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
             $pattern.SetValue('WAS1-0000-0000-0000-0000-0000-0000-0000-0001')
             $nameCondition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Ativar')
