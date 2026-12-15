@@ -260,6 +260,17 @@ jobs:
             $json = ConvertTo-Json -InputObject @($translations) -Depth 30
             [IO.File]::WriteAllText($path, $json, [Text.UTF8Encoding]::new($false))
           }
+          $dashboard = Join-Path $folder 'HelpDocs/Dashboard.html'
+          if (Test-Path -LiteralPath $dashboard) {
+            $html = [IO.File]::ReadAllText($dashboard)
+            $pattern = '(?is)<script\b[^>]*>.*?</script\s*>|<style\b[^>]*>.*?</style\s*>|(?<text>>[^<]+<)'
+            $html = [regex]::Replace($html, $pattern, [System.Text.RegularExpressions.MatchEvaluator]{
+              param($match)
+              if (-not $match.Groups['text'].Success) { return $match.Value }
+              return [regex]::Replace($match.Value, '(?i)whats\s*app|instagram', 'plataforma')
+            })
+            [IO.File]::WriteAllText($dashboard, $html, [Text.UTF8Encoding]::new($false))
+          }
           Write-Host 'Integração experimental aplicada somente à cópia temporária.'
       - name: Tentar abrir e identificar telas
         shell: pwsh
@@ -323,3 +334,34 @@ jobs:
           }
           if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force }
           if ($windows.Count -eq 0) { throw 'Nenhuma janela detectada; pode haver falha de inicialização ou limitação da sessão gráfica.' }
+      - name: Montar pacote de teste
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = Join-Path $env:RUNNER_TEMP 'was-package'
+          New-Item -ItemType Directory -Path $out | Out-Null
+          $source = Join-Path $env:RUNNER_TEMP 'original/@diasdotrafego/AppHere/DiasSender'
+          Copy-Item -LiteralPath $source -Destination (Join-Path $out 'WAS A SENDER') -Recurse
+          New-Item -ItemType Directory -Path (Join-Path $out 'GERADOR PRIVADO') | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'was-license-test/Keygen.exe') -Destination (Join-Path $out 'GERADOR PRIVADO/Keygen.exe')
+          @'
+          WAS A SENDER — PACOTE PRELIMINAR DE TESTE
+
+          Este não é o produto final: as funções internas, traduções e remoção de referências ainda não foram verificadas por completo.
+          1. Abra GERADOR PRIVADO/Keygen.exe. Gere e copie uma chave. Guarde o gerador somente com o administrador.
+          2. Entregue ao cliente a pasta WAS A SENDER completa, não apenas o EXE. Abra DiasSender.exe e insira a chave.
+          3. Cada lote gerado pelo processo de construção é diferente: utilize juntos apenas o aplicativo e o gerador deste mesmo ZIP.
+          4. A licença local dura 30 dias. Não há servidor de licenças nem proteção garantida contra alterações do estado local ou relógio.
+          O gerador guarda o histórico de emissão no perfil do Windows do administrador; mantenha um backup seguro do gerador e do histórico.
+          Requisitos: Windows x64 e .NET Framework 4.6.1 ou posterior, além das dependências usuais do aplicativo original.
+          '@ | Set-Content -LiteralPath (Join-Path $out 'LEIA-ME.txt') -Encoding utf8
+          $zip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-TESTE.zip'
+          Compress-Archive -Path (Join-Path $out '*') -DestinationPath $zip -CompressionLevel Optimal
+          Write-Host 'Pacote preliminar criado.'
+      - name: Disponibilizar ZIP de teste
+        uses: actions/upload-artifact@v4
+        with:
+          name: WAS-A-SENDER-TESTE
+          path: ${{ runner.temp }}/WAS-A-SENDER-TESTE.zip
+          if-no-files-found: error
+          retention-days: 7
