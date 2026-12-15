@@ -80,17 +80,20 @@ jobs:
               $graphics = [System.Drawing.Graphics]::FromImage($image)
               try {
                 $graphics.CopyFromScreen([int]$rect.X, [int]$rect.Y, 0, 0, $image.Size)
-                $scaled = [System.Drawing.Bitmap]::new($image, 600, [int](600 * $rect.Height / $rect.Width))
+                $scaled = [System.Drawing.Bitmap]::new($image, 480, [int](480 * $rect.Height / $rect.Width))
                 try {
                   $stream = [System.IO.MemoryStream]::new()
                   try {
-                    $scaled.Save($stream, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+                    $encoder = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
+                    $parameters = [System.Drawing.Imaging.EncoderParameters]::new(1)
+                    $parameters.Param[0] = [System.Drawing.Imaging.EncoderParameter]::new([System.Drawing.Imaging.Encoder]::Quality, [long]30)
+                    $scaled.Save($stream, $encoder, $parameters)
                     $encoded = [Convert]::ToBase64String($stream.ToArray())
-                    $chunks = [int][Math]::Ceiling($encoded.Length / 6000.0)
-                    if ($chunks -le 12) {
+                    $chunks = [int][Math]::Ceiling($encoded.Length / 3800.0)
+                    if ($chunks -le 8) {
                       for ($n=0; $n -lt $chunks; $n++) {
-                        $start = $n * 6000
-                        $size = [Math]::Min(6000, $encoded.Length - $start)
+                        $start = $n * 3800
+                        $size = [Math]::Min(3800, $encoded.Length - $start)
                         Write-Host ("::notice title=Imagem-$n-$chunks::" + $encoded.Substring($start, $size))
                       }
                     } else { Write-Host ('::warning::Imagem muito grande para retorno pela API.') }
