@@ -94,21 +94,47 @@ jobs:
           $cecilFolder = Join-Path $env:RUNNER_TEMP 'cecil'
           Expand-Archive -LiteralPath $package -DestinationPath $cecilFolder
           Add-Type -Path (Join-Path $cecilFolder 'lib/netstandard2.0/Mono.Cecil.dll')
-          $assembly = Join-Path $env:RUNNER_TEMP 'original/@diasdotrafego/AppHere/DiasSender/ProjectCommon.dll'
-          $module = [Mono.Cecil.ModuleDefinition]::ReadModule($assembly)
+          $folder = Join-Path $env:RUNNER_TEMP 'original/@diasdotrafego/AppHere/DiasSender'
+          $gatePath = Join-Path $env:RUNNER_TEMP 'was-license-test/WasLicensing.dll'
+          Copy-Item -LiteralPath $gatePath -Destination (Join-Path $folder 'WasLicensing.dll')
+          $gateModule = [Mono.Cecil.ModuleDefinition]::ReadModule($gatePath)
           try {
-            $type = $module.Types | Where-Object { $_.FullName -eq 'WASender.Config' }
-            $method = $type.Methods | Where-Object { $_.Name -eq 'IsProductActive' -and $_.Parameters.Count -eq 0 }
-            if ($null -eq $method -or $method.ReturnType.FullName -ne 'System.Boolean') { throw 'Método esperado não encontrado.' }
-            $method.Body.ExceptionHandlers.Clear()
-            $method.Body.Instructions.Clear()
-            $il = $method.Body.GetILProcessor()
-            $il.Append($il.Create([Mono.Cecil.Cil.OpCodes]::Ldc_I4_1))
-            $il.Append($il.Create([Mono.Cecil.Cil.OpCodes]::Ret))
-            $module.Write("$assembly.test")
-          } finally { $module.Dispose() }
-          Move-Item -LiteralPath "$assembly.test" -Destination $assembly -Force
-          Write-Host 'Cópia de teste preparada; pacote original não foi alterado.'
+            $gateType = $gateModule.Types | Where-Object { $_.FullName -eq 'WasLicensing.LicenseGate' }
+            $active = $gateType.Methods | Where-Object { $_.Name -eq 'IsActive' }
+            $ensure = $gateType.Methods | Where-Object { $_.Name -eq 'EnsureActivated' }
+            $commonPath = Join-Path $folder 'ProjectCommon.dll'
+            $module = [Mono.Cecil.ModuleDefinition]::ReadModule($commonPath)
+            try {
+              $type = $module.Types | Where-Object { $_.FullName -eq 'WASender.Config' }
+              $method = $type.Methods | Where-Object { $_.Name -eq 'IsProductActive' -and $_.Parameters.Count -eq 0 }
+              if ($null -eq $method -or $method.ReturnType.FullName -ne 'System.Boolean') { throw 'Verificação de licença esperada não encontrada.' }
+              $method.Body.ExceptionHandlers.Clear(); $method.Body.Instructions.Clear(); $method.Body.Variables.Clear()
+              $il = $method.Body.GetILProcessor()
+              $il.Append($il.Create([Mono.Cecil.Cil.OpCodes]::Call, $module.ImportReference($active)))
+              $il.Append($il.Create([Mono.Cecil.Cil.OpCodes]::Ret))
+              $module.Write("$commonPath.test")
+            } finally { $module.Dispose() }
+            Move-Item -LiteralPath "$commonPath.test" -Destination $commonPath -Force
+            $exePath = Join-Path $folder 'DiasSender.exe'
+            $module = [Mono.Cecil.ModuleDefinition]::ReadModule($exePath)
+            try {
+              $type = $module.Types | Where-Object { $_.FullName -eq 'WASender.WaSenderForm' }
+              $method = $type.Methods | Where-Object { $_.Name -eq 'CHeckForActivation' -and $_.Parameters.Count -eq 0 }
+              $exit = $module.GetMemberReferences() | Where-Object { $_.Name -eq 'Exit' -and $_.DeclaringType.FullName -eq 'System.Environment' } | Select-Object -First 1
+              if ($null -eq $method -or $null -eq $exit) { throw 'Inicialização esperada não encontrada.' }
+              $method.Body.ExceptionHandlers.Clear(); $method.Body.Instructions.Clear(); $method.Body.Variables.Clear()
+              $il = $method.Body.GetILProcessor()
+              $ret = $il.Create([Mono.Cecil.Cil.OpCodes]::Ret)
+              $il.Append($il.Create([Mono.Cecil.Cil.OpCodes]::Call, $module.ImportReference($ensure)))
+              $il.Append($il.Create([Mono.Cecil.Cil.OpCodes]::Brtrue_S, $ret))
+              $il.Append($il.Create([Mono.Cecil.Cil.OpCodes]::Ldc_I4_0))
+              $il.Append($il.Create([Mono.Cecil.Cil.OpCodes]::Call, $exit))
+              $il.Append($ret)
+              $module.Write("$exePath.test")
+            } finally { $module.Dispose() }
+            Move-Item -LiteralPath "$exePath.test" -Destination $exePath -Force
+          } finally { $gateModule.Dispose() }
+          Write-Host 'Integração experimental aplicada somente à cópia temporária.'
       - name: Tentar abrir e identificar telas
         shell: pwsh
         run: |
