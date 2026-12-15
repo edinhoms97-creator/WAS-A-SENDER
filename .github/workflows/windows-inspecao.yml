@@ -106,6 +106,11 @@ jobs:
             $module = [Mono.Cecil.ModuleDefinition]::ReadModule($commonPath)
             try {
               $type = $module.Types | Where-Object { $_.FullName -eq 'WASender.Config' }
+              $initializer = $type.Methods | Where-Object { $_.Name -eq '.cctor' }
+              $appNameField = $type.Fields | Where-Object { $_.Name -eq 'AppName' }
+              $assignment = $initializer.Body.Instructions | Where-Object { $_.OpCode.Code -eq [Mono.Cecil.Cil.Code]::Stsfld -and $_.Operand.FullName -eq $appNameField.FullName } | Select-Object -First 1
+              if ($null -eq $assignment -or $assignment.Previous.OpCode.Code -ne [Mono.Cecil.Cil.Code]::Ldstr) { throw 'Nome do aplicativo não encontrado.' }
+              $assignment.Previous.Operand = 'WAS A SENDER'
               $method = $type.Methods | Where-Object { $_.Name -eq 'IsProductActive' -and $_.Parameters.Count -eq 0 }
               if ($null -eq $method -or $method.ReturnType.FullName -ne 'System.Boolean') { throw 'Verificação de licença esperada não encontrada.' }
               $method.Body.ExceptionHandlers.Clear(); $method.Body.Instructions.Clear(); $method.Body.Variables.Clear()
@@ -169,6 +174,20 @@ jobs:
             } finally { $module.Dispose() }
             Move-Item -LiteralPath "$brandPath.test" -Destination $brandPath -Force
           } finally { $gateModule.Dispose() }
+          # Altera somente os valores visíveis, preservando as chaves de tradução.
+          $languages = Join-Path $folder 'languages'
+          Get-ChildItem -LiteralPath $languages -Filter '*.json' -File -Recurse | ForEach-Object {
+            $path = $_.FullName
+            $translations = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
+            foreach ($item in $translations) {
+              if ($null -ne $item.value -and $item.value -is [string]) {
+                if ($item.name -eq 'AppName') { $item.value = 'WAS A SENDER' }
+                else { $item.value = [regex]::Replace($item.value, '(?i)whats\s*app|instagram', 'plataforma') }
+              }
+            }
+            $json = ConvertTo-Json -InputObject @($translations) -Depth 30
+            [IO.File]::WriteAllText($path, $json, [Text.UTF8Encoding]::new($false))
+          }
           Write-Host 'Integração experimental aplicada somente à cópia temporária.'
       - name: Tentar abrir e identificar telas
         shell: pwsh
