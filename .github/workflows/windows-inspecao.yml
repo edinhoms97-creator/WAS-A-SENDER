@@ -1,0 +1,62 @@
+name: Inspeção inicial no Windows
+on:
+  push:
+    branches: [arena/0bac8e66-was-a-sender]
+    paths: [.github/workflows/windows-inspecao.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspecao:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - name: Baixar pacote do link indicado
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $file = Invoke-RestMethod 'https://api.github.com/repos/edinhoms97-creator/WAS_ZIP_URL/contents/App'
+          $link = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($file.content)).Trim()
+          $uri = [Uri]$link
+          if ($uri.Scheme -ne 'https' -or $uri.Host -ne 'www.dropbox.com' -or -not $uri.AbsolutePath.StartsWith('/scl/fi/')) { throw 'Link do arquivo App não é um link de arquivo esperado do Dropbox.' }
+          $builder = [UriBuilder]$uri
+          $query = [System.Web.HttpUtility]::ParseQueryString($builder.Query)
+          $query.Set('dl','1')
+          $builder.Query = $query.ToString()
+          $target = Join-Path $env:RUNNER_TEMP 'original.zip'
+          Invoke-WebRequest -Uri $builder.Uri.AbsoluteUri -OutFile $target
+          $hash = (Get-FileHash $target -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne 'adfa6aa384e6250cd19f56804297688a004dcbf5da31791c4e9a65c1ce334246') { throw 'O ZIP recebido não corresponde ao arquivo analisado.' }
+          Expand-Archive -LiteralPath $target -DestinationPath (Join-Path $env:RUNNER_TEMP 'original')
+          Write-Host 'ZIP baixado e verificado.'
+      - name: Tentar abrir e identificar telas
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName UIAutomationClient
+          Add-Type -AssemblyName UIAutomationTypes
+          $folder = Join-Path $env:RUNNER_TEMP 'original\@diasdotrafego\AppHere\DiasSender'
+          $exe = Join-Path $folder 'DiasSender.exe'
+          if (!(Test-Path -LiteralPath $exe)) { throw 'Executável não encontrado no pacote.' }
+          $proc = Start-Process -FilePath $exe -WorkingDirectory $folder -PassThru
+          Start-Sleep -Seconds 35
+          $proc.Refresh()
+          Write-Host ('Processo em execução: ' + (-not $proc.HasExited))
+          if ($proc.HasExited) { Write-Host ('Código de saída: ' + $proc.ExitCode) }
+          $root = [System.Windows.Automation.AutomationElement]::RootElement
+          $condition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $proc.Id)
+          $windows = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $condition)
+          Write-Host ('Janelas identificadas: ' + $windows.Count)
+          foreach ($window in $windows) {
+            Write-Host ('Janela: ' + $window.Current.Name)
+            $items = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+            $limit = [Math]::Min($items.Count, 100)
+            for ($i=0; $i -lt $limit; $i++) {
+              $item = $items.Item($i)
+              $kind = $item.Current.ControlType.ProgrammaticName
+              # Não registrar valores de caixas editáveis nem códigos de ativação.
+              if ($kind -notin @('ControlType.Edit', 'ControlType.Text')) { Write-Host ('Controle: ' + $kind + ' ' + $item.Current.Name) }
+            }
+          }
+          if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+          if ($windows.Count -eq 0) { throw 'Nenhuma janela detectada; pode haver falha de inicialização ou limitação da sessão gráfica.' }
