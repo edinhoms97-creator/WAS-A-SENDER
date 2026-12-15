@@ -1,0 +1,43 @@
+$ErrorActionPreference = 'Stop'
+trap { Write-Host ('::error title=Interface de modelos::' + $_.Exception.Message); throw }
+$app = Join-Path $env:RUNNER_TEMP 'was-release/WAS A SENDER'
+$exe = Join-Path $app 'WAS A SENDER.exe'
+Add-Type -AssemblyName UIAutomationClient
+Add-Type -AssemblyName UIAutomationTypes
+Add-Type -TypeDefinition @'
+using System;
+using System.Text;
+using System.Runtime.InteropServices;
+public static class WasUiCheck {
+  public delegate bool Callback(IntPtr window, IntPtr state);
+  [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr parent, Callback callback, IntPtr state);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr window, StringBuilder value, int count);
+  public static int Count(IntPtr parent, string text) {
+    int count = 0;
+    EnumChildWindows(parent, delegate(IntPtr window, IntPtr state) {
+      var name = new StringBuilder(256); GetWindowText(window, name, name.Capacity);
+      if (String.Equals(name.ToString(), text, StringComparison.OrdinalIgnoreCase)) count++;
+      return true;
+    }, IntPtr.Zero);
+    return count;
+  }
+}
+'@
+$process = Start-Process -FilePath $exe -WorkingDirectory $app -PassThru
+try {
+  Start-Sleep -Seconds 35
+  $process.Refresh()
+  if ($process.HasExited) { throw 'O aplicativo encerrou antes do teste da interface.' }
+  $root = [System.Windows.Automation.AutomationElement]::RootElement
+  $condition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $process.Id)
+  $elements = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $condition)
+  $found = $false
+  foreach ($window in $elements) {
+    if ($window.Current.Name -ne 'WAS A SENDER') { continue }
+    $handle = [IntPtr]$window.Current.NativeWindowHandle
+    $save = [WasUiCheck]::Count($handle, 'SALVAR')
+    $open = [WasUiCheck]::Count($handle, 'ABRIR')
+    if ($save -ge 10 -and $open -ge 10) { $found = $true; Write-Host ("::notice title=Interface::Botões do aplicativo aberto: salvar=$save, abrir=$open.") }
+  }
+  if (-not $found) { throw 'Os botões de salvar e abrir não foram detectados no aplicativo em execução.' }
+} finally { $process.Refresh(); if (!$process.HasExited) { Stop-Process -Id $process.Id -Force } }

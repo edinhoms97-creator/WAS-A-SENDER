@@ -2,7 +2,7 @@ name: WAS A SENDER - mensagens salvas
 on:
   push:
     branches: [arena/0bac8e66-was-a-sender]
-    paths: [.github/workflows/windows-saved-messages.yml, windows/SavedMessages.cs, windows/build-saved-messages.ps1, windows/test-saved-messages.ps1]
+    paths: [.github/workflows/windows-saved-messages.yml, windows/SavedMessages.cs, windows/build-saved-messages.ps1, windows/test-saved-messages.ps1, windows/test-saved-ui.ps1]
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,6 +28,9 @@ jobs:
       - name: Testar ativação e abertura do aplicativo
         shell: pwsh
         run: ./windows/test-release.ps1
+      - name: Verificar botões no aplicativo em execução
+        shell: pwsh
+        run: ./windows/test-saved-ui.ps1
       - name: Empacotar versão com mensagens salvas
         shell: pwsh
         run: |
