@@ -20,19 +20,25 @@ jobs:
           trap { Write-Host ("::error title=Diagnóstico::" + $_.Exception.Message); throw }
           $work = Join-Path $env:RUNNER_TEMP 'was-license-test'
           New-Item -ItemType Directory -Path $work | Out-Null
-          # Lote determinístico exclusivo de teste; nunca usar em produção.
+          # Lote aleatório gerado apenas nesta execução; aplicativo e gerador compartilham o lote.
           $hashes = New-Object System.Collections.Generic.List[string]
           $keys = New-Object System.Collections.Generic.List[string]
           $sha = [System.Security.Cryptography.SHA256]::Create()
+          $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+          $seen = New-Object System.Collections.Generic.HashSet[string]
           try {
-            for ($i = 0; $i -lt 2000; $i++) {
-              $key = 'WAS1' + $i.ToString('X32')
+            while ($keys.Count -lt 2000) {
+              $random = New-Object byte[] 16
+              $rng.GetBytes($random)
+              $hex = [BitConverter]::ToString($random).Replace('-','')
+              if (-not $seen.Add($hex)) { continue }
+              $key = 'WAS1' + $hex
               $parts = for ($j=4; $j -lt 36; $j += 4) { $key.Substring($j,4) }
               $keys.Add('WAS1-' + ($parts -join '-'))
               $bytes = [Text.Encoding]::ASCII.GetBytes($key)
               $hashes.Add([BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-','').ToLowerInvariant())
             }
-          } finally { $sha.Dispose() }
+          } finally { $sha.Dispose(); $rng.Dispose() }
           $manifest = Join-Path $work 'manifest.txt'
           [IO.File]::WriteAllLines($manifest, $hashes, [Text.UTF8Encoding]::new($false))
           $keyfile = Join-Path $work 'keys.txt'
@@ -49,10 +55,10 @@ jobs:
           using WasLicensing;
           public static class TestGate {
             static object Call(string name, params object[] args) { return typeof(LicenseGate).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, args); }
-            public static int Main() {
+            public static int Main(string[] args) {
               Type t = typeof(LicenseGate).GetNestedType("State", BindingFlags.NonPublic);
               object state = Activator.CreateInstance(t, true);
-              string hash = (string)Call("Digest", "WAS1-0000-0000-0000-0000-0000-0000-0000-0001");
+              string hash = (string)Call("Digest", System.IO.File.ReadAllLines(args[0])[0]);
               DateTime now = DateTime.UtcNow;
               t.GetField("Hash").SetValue(state, hash);
               t.GetField("StartUtc").SetValue(state, now);
@@ -69,7 +75,7 @@ jobs:
           $testExe = Join-Path $work 'TestGate.exe'
           & $csc /nologo /target:exe /out:$testExe /reference:$dll (Join-Path $work 'TestGate.cs')
           if ($LASTEXITCODE -ne 0) { throw 'Compilação do teste falhou.' }
-          & $testExe
+          & $testExe $keyfile
           if ($LASTEXITCODE -ne 0) { throw "Teste de validação falhou com código $LASTEXITCODE." }
           $keygen = Join-Path $work 'Keygen.exe'
           $compileKeygen = & $csc /nologo /target:winexe /out:$keygen /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Security.dll "/resource:$keyfile,WasKeygen.Keys" (Join-Path $env:GITHUB_WORKSPACE 'windows\Keygen.cs') 2>&1
@@ -83,7 +89,8 @@ jobs:
               string path = Path.Combine(args[0], "issue-test.dat");
               var one = new KeyStore(path).Issue();
               var two = new KeyStore(path).Issue();
-              if (one == two || !one.EndsWith("0000") || !two.EndsWith("0001")) return 1;
+              var expected = File.ReadAllLines(args[1]);
+              if (one == two || one != expected[0] || two != expected[1]) return 1;
               File.Delete(path);
               return 0;
             }
@@ -92,8 +99,44 @@ jobs:
           $testKeygen = Join-Path $work 'TestKeygen.exe'
           & $csc /nologo /target:exe /out:$testKeygen /reference:$keygen (Join-Path $work 'TestKeygen.cs')
           if ($LASTEXITCODE -ne 0) { throw 'Compilação do teste do gerador falhou.' }
-          & $testKeygen $work
+          & $testKeygen $work $keyfile
           if ($LASTEXITCODE -ne 0) { throw "Teste do gerador falhou com código $LASTEXITCODE." }
+          # Testa a tela de chave com a própria fila de eventos do WinForms.
+          $licenseState = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'WAS A SENDER/license.dat'
+          Remove-Item -LiteralPath $licenseState -Force -ErrorAction SilentlyContinue
+          @'
+          using System;
+          using System.IO;
+          using System.Windows.Forms;
+          using WasLicensing;
+          public static class TestUi {
+            [STAThread] public static int Main(string[] args) {
+              string key = File.ReadAllLines(args[0])[0];
+              bool invoked = false;
+              Application.Idle += delegate {
+                if (invoked) return;
+                foreach (Form form in Application.OpenForms) {
+                  if (form.Text != "Ativar WAS A SENDER") continue;
+                  TextBox input = null; Button button = null;
+                  foreach (Control control in form.Controls) {
+                    if (control is TextBox) input = (TextBox)control;
+                    if (control is Button && control.Text == "Ativar") button = (Button)control;
+                  }
+                  if (input != null && button != null) { invoked = true; input.Text = key; button.PerformClick(); }
+                  break;
+                }
+              };
+              return LicenseGate.EnsureActivated() && invoked && LicenseGate.IsActive() ? 0 : 1;
+            }
+          }
+          '@ | Set-Content -Encoding utf8 (Join-Path $work 'TestUi.cs')
+          $testUi = Join-Path $work 'TestUi.exe'
+          & $csc /nologo /target:exe /out:$testUi /reference:$dll /reference:System.Windows.Forms.dll (Join-Path $work 'TestUi.cs')
+          if ($LASTEXITCODE -ne 0) { throw 'Compilação do teste da tela falhou.' }
+          $uiProcess = Start-Process -FilePath $testUi -WorkingDirectory $work -ArgumentList ('"' + $keyfile + '"') -PassThru
+          if (-not $uiProcess.WaitForExit(30000)) { Stop-Process -Id $uiProcess.Id -Force; throw 'Teste da tela de ativação expirou.' }
+          if ($uiProcess.ExitCode -ne 0) { throw "Teste da tela falhou com código $($uiProcess.ExitCode)." }
+          Write-Host '::notice title=Tela de ativação::Chave inserida e validada na interface de teste.'
           Write-Host '::notice title=Gerador::EXE compilado; emissão sequencial e histórico persistido passaram no Windows.'
           Write-Host '::notice title=Licenciamento::Biblioteca compilada; testes de 30 dias, retrocesso de relógio e persistência DPAPI passaram no Windows.'
       - name: Baixar pacote do link indicado
