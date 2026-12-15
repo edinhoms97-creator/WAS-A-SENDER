@@ -34,7 +34,7 @@ jobs:
           [IO.File]::WriteAllLines($manifest, $hashes, [Text.UTF8Encoding]::new($false))
           $csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
           $dll = Join-Path $work 'WasLicensing.dll'
-          $compileResult = & $csc /nologo /target:library /out:$dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Security.dll "/resource:$manifest,WasLicensing.Manifest" windows/LicenseGate.cs 2>&1
+          $compileResult = & $csc /nologo /target:library /out:$dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Security.dll "/resource:$manifest,WasLicensing.Manifest" (Join-Path $env:GITHUB_WORKSPACE "windows\LicenseGate.cs") 2>&1
           if ($LASTEXITCODE -ne 0) { $compileResult | ForEach-Object { Write-Host ("::error title=Compilação::$_") } }
           if ($LASTEXITCODE -ne 0) { throw 'Compilação da biblioteca falhou.' }
           @'
