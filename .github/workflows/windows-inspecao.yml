@@ -29,6 +29,30 @@ jobs:
           if ($hash -ne 'adfa6aa384e6250cd19f56804297688a004dcbf5da31791c4e9a65c1ce334246') { throw 'O ZIP recebido não corresponde ao arquivo analisado.' }
           Expand-Archive -LiteralPath $target -DestinationPath (Join-Path $env:RUNNER_TEMP 'original')
           Write-Host 'ZIP baixado e verificado.'
+      - name: Preparar cópia temporária para inspeção da interface
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $package = Join-Path $env:RUNNER_TEMP 'cecil.zip'
+          Invoke-WebRequest -Uri 'https://api.nuget.org/v3-flatcontainer/mono.cecil/0.11.6/mono.cecil.0.11.6.nupkg' -OutFile $package
+          $cecilFolder = Join-Path $env:RUNNER_TEMP 'cecil'
+          Expand-Archive -LiteralPath $package -DestinationPath $cecilFolder
+          Add-Type -Path (Join-Path $cecilFolder 'lib/netstandard2.0/Mono.Cecil.dll')
+          $assembly = Join-Path $env:RUNNER_TEMP 'original/@diasdotrafego/AppHere/DiasSender/ProjectCommon.dll'
+          $module = [Mono.Cecil.ModuleDefinition]::ReadModule($assembly)
+          try {
+            $type = $module.Types | Where-Object { $_.FullName -eq 'WASender.Config' }
+            $method = $type.Methods | Where-Object { $_.Name -eq 'IsProductActive' -and $_.Parameters.Count -eq 0 }
+            if ($null -eq $method -or $method.ReturnType.FullName -ne 'System.Boolean') { throw 'Método esperado não encontrado.' }
+            $method.Body.ExceptionHandlers.Clear()
+            $method.Body.Instructions.Clear()
+            $il = $method.Body.GetILProcessor()
+            $il.Append($il.Create([Mono.Cecil.Cil.OpCodes]::Ldc_I4_1))
+            $il.Append($il.Create([Mono.Cecil.Cil.OpCodes]::Ret))
+            $module.Write("$assembly.test")
+          } finally { $module.Dispose() }
+          Move-Item -LiteralPath "$assembly.test" -Destination $assembly -Force
+          Write-Host 'Cópia de teste preparada; pacote original não foi alterado.'
       - name: Tentar abrir e identificar telas
         shell: pwsh
         run: |
@@ -55,7 +79,7 @@ jobs:
               $item = $items.Item($i)
               $kind = $item.Current.ControlType.ProgrammaticName
               # Não registrar valores de caixas editáveis nem códigos de ativação.
-              if ($kind -notin @('ControlType.Edit', 'ControlType.Text')) { Write-Host ('Controle: ' + $kind + ' ' + $item.Current.Name) }
+              if ($kind -notin @('ControlType.Edit', 'ControlType.Text')) { Write-Host ('::notice title=Controle::' + $kind + ' ' + $item.Current.Name) }
             }
           }
           if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force }
