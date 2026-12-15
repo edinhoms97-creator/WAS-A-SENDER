@@ -130,9 +130,44 @@ jobs:
               $il.Append($il.Create([Mono.Cecil.Cil.OpCodes]::Ldc_I4_0))
               $il.Append($il.Create([Mono.Cecil.Cil.OpCodes]::Call, $exit))
               $il.Append($ret)
+              # Esquemas de cores são definidos em Utils.SetColorScheme.
+              $util = $module.Types | Where-Object { $_.FullName -eq 'WASender.Utils' }
+              $scheme = $util.Methods | Where-Object { $_.Name -eq 'SetColorScheme' }
+              $instructions = $scheme.Body.Instructions
+              $changed = 0
+              for ($i = 5; $i -lt $instructions.Count; $i++) {
+                $ins = $instructions[$i]
+                if ($ins.OpCode.Code -eq [Mono.Cecil.Cil.Code]::Newobj -and $ins.Operand.DeclaringType.FullName -eq 'MaterialSkin.ColorScheme') {
+                  $palette = @(0x121212, 0x080808, 0x333333, 0x222222, 0xffffff)
+                  for ($j = 0; $j -lt 5; $j++) {
+                    $target = $instructions[$i - 5 + $j]
+                    if ($target.OpCode.Code -notin @([Mono.Cecil.Cil.Code]::Ldc_I4, [Mono.Cecil.Cil.Code]::Ldc_I4_S, [Mono.Cecil.Cil.Code]::Ldc_I4_0, [Mono.Cecil.Cil.Code]::Ldc_I4_1, [Mono.Cecil.Cil.Code]::Ldc_I4_2, [Mono.Cecil.Cil.Code]::Ldc_I4_3, [Mono.Cecil.Cil.Code]::Ldc_I4_4, [Mono.Cecil.Cil.Code]::Ldc_I4_5, [Mono.Cecil.Cil.Code]::Ldc_I4_6, [Mono.Cecil.Cil.Code]::Ldc_I4_7, [Mono.Cecil.Cil.Code]::Ldc_I4_8)) { throw 'Esquema de cor em formato inesperado.' }
+                    $target.OpCode = [Mono.Cecil.Cil.OpCodes]::Ldc_I4
+                    $target.Operand = [int]$palette[$j]
+                  }
+                  $changed++
+                }
+              }
+              if ($changed -eq 0) { throw 'Nenhum esquema de cores foi encontrado.' }
+              Write-Host ("::notice title=Tema::Esquemas convertidos para tons pretos: $changed")
               $module.Write("$exePath.test")
             } finally { $module.Dispose() }
             Move-Item -LiteralPath "$exePath.test" -Destination $exePath -Force
+            # Na cópia de teste, remove a camada adicional de ícones e links sociais.
+            $brandPath = Join-Path $folder 'DiasBranding.dll'
+            $module = [Mono.Cecil.ModuleDefinition]::ReadModule($brandPath)
+            try {
+              $brand = $module.Types | Where-Object { $_.FullName -eq 'DiasBranding.Branding' }
+              foreach ($name in @('Attach', 'AttachActivation')) {
+                $m = $brand.Methods | Where-Object { $_.Name -eq $name }
+                if ($null -eq $m) { throw "Método de marca não encontrado: $name" }
+                $m.Body.ExceptionHandlers.Clear(); $m.Body.Instructions.Clear(); $m.Body.Variables.Clear()
+                $processor = $m.Body.GetILProcessor()
+                $processor.Append($processor.Create([Mono.Cecil.Cil.OpCodes]::Ret))
+              }
+              $module.Write("$brandPath.test")
+            } finally { $module.Dispose() }
+            Move-Item -LiteralPath "$brandPath.test" -Destination $brandPath -Force
           } finally { $gateModule.Dispose() }
           Write-Host 'Integração experimental aplicada somente à cópia temporária.'
       - name: Tentar abrir e identificar telas
