@@ -21,6 +21,21 @@ Expand-Archive -LiteralPath $pkg -DestinationPath $cecil
 Add-Type -Path (Join-Path $cecil 'lib/netstandard2.0/Mono.Cecil.dll')
 $module = [Mono.Cecil.ModuleDefinition]::ReadModule($originalExe)
 try {
+  # Replace legacy branding only in display literals, not in activation protocol or identifiers.
+  $renamed = 0
+  foreach ($type in $module.Types) {
+    foreach ($method in $type.Methods) {
+      if (-not $method.HasBody -or ($type.FullName -eq 'WASender.Activate' -and $method.Name -eq 'btnActivate_Click')) { continue }
+      foreach ($item in $method.Body.Instructions) {
+        if ($item.OpCode.Code -eq [Mono.Cecil.Cil.Code]::Ldstr -and $item.Operand -is [string] -and $item.Operand -match '(?i)dias\s*sender') {
+          $item.Operand = [regex]::Replace($item.Operand, '(?i)dias\s*sender', 'WAS A SENDER')
+          $renamed++
+        }
+      }
+    }
+  }
+  if ($renamed -lt 1) { throw 'Rótulos de marca anteriores não encontrados.' }
+  Write-Host ("::notice title=Marca::Rótulos anteriores substituídos: $renamed")
   $strings = $module.Types | Where-Object { $_.FullName -eq 'WASender.Strings' }
   $initializer = $strings.Methods | Where-Object { $_.Name -eq '.cctor' }
   $instruction = $initializer.Body.Instructions | Where-Object { $_.OpCode.Code -eq [Mono.Cecil.Cil.Code]::Call -and $_.Operand.Name -eq 'get_LogoWA' } | Select-Object -First 1
