@@ -2,7 +2,7 @@ name: Inspeção inicial no Windows
 on:
   push:
     branches: [arena/0bac8e66-was-a-sender]
-    paths: [.github/workflows/windows-inspecao.yml]
+    paths: [.github/workflows/windows-inspecao.yml, windows/**]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,6 +11,71 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 8
     steps:
+      - name: Obter implementação em desenvolvimento
+        uses: actions/checkout@v4
+      - name: Compilar e testar ativação própria no Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $work = Join-Path $env:RUNNER_TEMP 'was-license-test'
+          New-Item -ItemType Directory -Path $work | Out-Null
+          # Lote determinístico exclusivo de teste; nunca usar em produção.
+          $hashes = New-Object System.Collections.Generic.List[string]
+          $sha = [System.Security.Cryptography.SHA256]::Create()
+          try {
+            for ($i = 0; $i -lt 2000; $i++) {
+              $key = 'WAS1' + $i.ToString('X32')
+              $bytes = [Text.Encoding]::ASCII.GetBytes($key)
+              $hashes.Add([BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-','').ToLowerInvariant())
+            }
+          } finally { $sha.Dispose() }
+          $manifest = Join-Path $work 'manifest.txt'
+          [IO.File]::WriteAllLines($manifest, $hashes, [Text.UTF8Encoding]::new($false))
+          $csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+          $dll = Join-Path $work 'WasLicensing.dll'
+          & $csc /nologo /target:library /out:$dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Security.dll "/resource:$manifest,WasLicensing.Manifest" windows/LicenseGate.cs
+          if ($LASTEXITCODE -ne 0) { throw 'Compilação da biblioteca falhou.' }
+          @'
+          using System;
+          using System.Windows.Forms;
+          using WasLicensing;
+          public static class TestGate {
+            [STAThread] public static int Main() {
+              return LicenseGate.EnsureActivated() && LicenseGate.IsActive() ? 0 : 1;
+            }
+          }
+          '@ | Set-Content -Encoding utf8 (Join-Path $work 'TestGate.cs')
+          $testExe = Join-Path $work 'TestGate.exe'
+          & $csc /nologo /target:exe /out:$testExe /reference:$dll (Join-Path $work 'TestGate.cs')
+          if ($LASTEXITCODE -ne 0) { throw 'Compilação do teste falhou.' }
+          Add-Type -AssemblyName UIAutomationClient
+          Add-Type -AssemblyName UIAutomationTypes
+          $process = Start-Process -FilePath $testExe -WorkingDirectory $work -PassThru
+          try {
+            $root = [System.Windows.Automation.AutomationElement]::RootElement
+            $window = $null
+            for ($i = 0; $i -lt 30 -and $null -eq $window; $i++) {
+              Start-Sleep -Seconds 1
+              $condition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $process.Id)
+              $window = $root.FindFirst([System.Windows.Automation.TreeScope]::Children, $condition)
+            }
+            if ($null -eq $window) { throw 'A tela de ativação própria não abriu.' }
+            $editCondition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
+            $edit = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $editCondition)
+            if ($null -eq $edit) { throw 'Campo da chave não encontrado.' }
+            $pattern = $edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+            $pattern.SetValue('WAS1-0000-0000-0000-0000-0000-0000-0000-0001')
+            $nameCondition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Ativar')
+            $button = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $nameCondition)
+            if ($null -eq $button) { throw 'Botão de ativação não encontrado.' }
+            $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            if (-not $process.WaitForExit(15000)) { throw 'A validação não terminou a tempo.' }
+            if ($process.ExitCode -ne 0) { throw 'O teste de ativação ou persistência falhou.' }
+            Write-Host '::notice title=Licenciamento::Compilação, ativação e leitura persistida aprovadas no Windows.'
+          } finally {
+            $process.Refresh()
+            if (!$process.HasExited) { Stop-Process -Id $process.Id -Force }
+          }
       - name: Baixar pacote do link indicado
         shell: pwsh
         run: |
