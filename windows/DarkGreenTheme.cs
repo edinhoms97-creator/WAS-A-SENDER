@@ -87,10 +87,14 @@ namespace WasVisual {
                 }
                 return;
             }
-            if (control is TextBoxBase || control is NumericUpDown || control is ComboBox || control is DateTimePicker) {
-                if (control is ComboBox && ((ComboBox)control).DropDownStyle != ComboBoxStyle.DropDownList) {
-                    ((ComboBox)control).FlatStyle = FlatStyle.Flat;
-                }
+            if (control is ComboBox) {
+                var combo = (ComboBox)control;
+                combo.FlatStyle = FlatStyle.Flat;
+                combo.BackColor = Palette.Input;
+                combo.ForeColor = Palette.Text;
+                return;
+            }
+            if (control is TextBoxBase || control is NumericUpDown || control is DateTimePicker) {
                 if (control is TextBoxBase) ((TextBoxBase)control).BorderStyle = BorderStyle.FixedSingle;
                 control.BackColor = Palette.Input;
                 control.ForeColor = Palette.Text;

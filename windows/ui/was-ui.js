@@ -700,7 +700,8 @@
         for (var i = 0; i < STATE.rows.length; i++) {
             (function (index) {
                 var heading = STATE.rows[index].getElementsByTagName('h5')[0];
-                var label = headerText(heading ? heading.innerHTML.replace(/<[^>]+>/g, '') : '', 'Seção ' + (index + 1));
+                var raw = heading ? (heading.textContent || heading.innerText || '') : '';
+                var label = headerText(raw, 'Seção ' + (index + 1));
                 var chip = make('button', 'was-chip' + (index === 0 ? ' was-on' : ''), label);
                 chip.type = 'button';
                 on(chip, 'click', function () {

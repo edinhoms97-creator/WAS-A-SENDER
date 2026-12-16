@@ -120,7 +120,7 @@ body { background-color: #0c1210; }
     background: #151f1b !important;
     background: linear-gradient(#141d19, #101713) !important;
     border: 1px solid #26332d !important; border-radius: 9px !important; box-shadow: none !important;
-    height: 112px !important; padding: 10px 8px 8px 8px; margin: 0 6px 12px 0 !important; text-align: center;
+    height: 110px !important; padding: 10px 8px 8px 8px; margin: 0 6px 12px 0 !important; text-align: center;
     width: auto !important; position: relative; font-size: 12px; overflow: hidden;
 }
 .mainsection .card .row { margin: 0 !important; }
@@ -136,7 +136,7 @@ body { background-color: #0c1210; }
 }
 .mainsection .card-title {
     color: #e4eeea !important; font-size: 11.5px !important; line-height: 14px !important; font-weight: 400;
-    margin: 0 0 5px 0 !important; height: 29px; overflow: hidden; display: block; text-align: center !important;
+    margin: 0 0 5px 0 !important; height: 28px; overflow: hidden; display: block; text-align: center !important;
 }
 .mainsection .card .btn, .mainsection .card button {
     display: block !important; width: 100% !important; background: #1f6148 !important;
@@ -145,6 +145,10 @@ body { background-color: #0c1210; }
     font-weight: 600 !important; letter-spacing: .2px; padding: 4px 3px !important; margin: 0 !important;
     box-shadow: none !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     text-transform: uppercase; cursor: pointer; height: 23px; line-height: 21px;
+}
+.mainsection .card .btn, .mainsection .card button {
+    position: absolute !important; left: 8px !important; right: 8px !important; bottom: 8px !important;
+    width: auto !important;
 }
 .mainsection .card .btn i, .mainsection .card button i { font-size: 10px; margin-right: 2px; }
 .mainsection .card .btn .grabnow, .mainsection .card button .grabnow { font-size: 10.5px; }

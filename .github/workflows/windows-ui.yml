@@ -35,7 +35,16 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          ./windows/test-ui.ps1 *>&1 | Tee-Object -FilePath windows/reference/testes-ui.txt
+          $log = 'windows/reference/testes-ui.txt'
+          try {
+            ./windows/test-ui.ps1 *>&1 | Tee-Object -FilePath $log
+            $code = 0
+          } catch {
+            ($_ | Out-String) | Tee-Object -FilePath $log -Append
+            $code = 1
+          }
+          if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log | ForEach-Object { Write-Host $_ } }
+          if ($code -ne 0) { throw "Teste da interface falhou ($code)." }
       - name: Validar a grade original das ferramentas
         if: always()
         shell: pwsh
