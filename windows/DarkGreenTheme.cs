@@ -31,11 +31,15 @@ namespace WasVisual {
             } catch (InvalidOperationException) { }
         }
         private static bool IsBrowser(Control control) {
-            string name = control.GetType().FullName ?? "";
             if (control is WebBrowser) return true;
-            if (name.StartsWith("Microsoft.Web.WebView2.", StringComparison.Ordinal) || name.StartsWith("CefSharp.", StringComparison.Ordinal)) return true;
-            // Browser windows are intentionally left unchanged, including their surrounding controls.
-            if (control is Form && (name == "WASender.Browser" || name == "WASender.WaSenderBrowser")) return true;
+            // Controls and windows can be application-specific subclasses of browser
+            // types. Check the entire hierarchy so those subclasses stay untouched.
+            for (Type type = control.GetType(); type != null; type = type.BaseType) {
+                string name = type.FullName ?? "";
+                if (name.StartsWith("Microsoft.Web.WebView2.", StringComparison.Ordinal) ||
+                    name.StartsWith("CefSharp.", StringComparison.Ordinal) ||
+                    name == "WASender.Browser" || name == "WASender.WaSenderBrowser") return true;
+            }
             return false;
         }
         public static void Apply(Control control) {

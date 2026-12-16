@@ -2,7 +2,7 @@ name: WAS A SENDER - tema verde em desenvolvimento
 on:
   push:
     branches: [arena/0bac8e66-was-a-sender]
-    paths: [.github/workflows/windows-visual.yml, windows/DarkGreenTheme.cs, windows/tools-dashboard.css, windows/build-visual.ps1, windows/test-visual.ps1]
+    paths: [.github/workflows/windows-visual.yml, windows/DarkGreenTheme.cs, windows/tools-dashboard.css, windows/test-tools-dashboard.ps1, windows/build-visual.ps1, windows/test-visual.ps1]
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,6 +25,9 @@ jobs:
       - name: Testar tema, controles e preservação do navegador
         shell: pwsh
         run: ./windows/test-visual.ps1
+      - name: Validar a grade real do dashboard de ferramentas
+        shell: pwsh
+        run: ./windows/test-tools-dashboard.ps1
       - name: Testar modelos e anexos
         shell: pwsh
         run: ./windows/test-saved-messages.ps1

@@ -11,6 +11,10 @@ using System.Drawing;
 using System.Windows.Forms;
 using WasVisual;
 namespace CefSharp { public class FakeBrowser : Panel {} }
+namespace AppBrowser { public class DerivedBrowser : CefSharp.FakeBrowser {} }
+namespace Microsoft.Web.WebView2.WinForms { public class WebView2 : Panel {} }
+namespace WASender { public class Browser : Form {} public class WaSenderBrowser : Form {} }
+namespace Custom { public class BrowserSubclass : WASender.Browser {} }
 public static class WasVisualTest {
   [STAThread] public static int Main() {
     using (var form = new Form()) {
@@ -19,14 +23,21 @@ public static class WasVisualTest {
       grid.Columns.Add("numero", "Número"); grid.Rows.Add("123");
       var button = new Button { Text = "Ação" }; bool clicked = false;
       button.Click += delegate { clicked = true; };
-      var browser = new CefSharp.FakeBrowser { BackColor = Color.Magenta };
+      var browser = new AppBrowser.DerivedBrowser { BackColor = Color.Magenta };
+      var webview = new Microsoft.Web.WebView2.WinForms.WebView2 { BackColor = Color.Magenta };
+      form.Controls.Add(webview);
       var browserChild = new Label { ForeColor = Color.Blue }; browser.Controls.Add(browserChild);
       form.Controls.AddRange(new Control[] {text, grid, button, browser});
       DarkGreenTheme.Attach(form);
       DarkGreenTheme.Apply(form);
       if (form.BackColor.ToArgb() != ColorTranslator.FromHtml("#0D1310").ToArgb()) return 1;
       if (text.Text != "conteúdo preservado" || grid.Rows[0].Cells[0].Value.ToString() != "123") return 2;
-      if (browser.BackColor != Color.Magenta || browserChild.ForeColor != Color.Blue) return 3;
+      if (browser.BackColor != Color.Magenta || browserChild.ForeColor != Color.Blue || webview.BackColor != Color.Magenta) return 3;
+      using (var browserWindow = new Custom.BrowserSubclass { BackColor = Color.Magenta }) {
+        var child = new Label { ForeColor = Color.Blue }; browserWindow.Controls.Add(child);
+        DarkGreenTheme.Apply(browserWindow);
+        if (browserWindow.BackColor != Color.Magenta || child.ForeColor != Color.Blue) return 6;
+      }
       form.Show(); Application.DoEvents();
       button.PerformClick(); if (!clicked) return 4;
       var newLabel = new Label(); form.Controls.Add(newLabel);
@@ -43,4 +54,4 @@ try {
   try { & $exe; $code = $LASTEXITCODE } finally { Pop-Location }
   if ($code -ne 0) { throw "Teste visual falhou com código $code." }
 } finally { Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue }
-Write-Host '::notice title=Tema::Cores, dados, ações, controles dinâmicos e exclusão de controles de navegador verificados.'
+Write-Host '::notice title=Tema::Cores, dados, ações e controles dinâmicos verificados; exclusão do navegador testada com controles simulados.'
