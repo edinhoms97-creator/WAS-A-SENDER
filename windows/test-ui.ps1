@@ -1,5 +1,13 @@
 $ErrorActionPreference = 'Stop'
-trap { Write-Host ('::error title=Teste da interface::' + $_.Exception.Message); throw }
+# Every message is also stored so the result can be reviewed after the run.
+$script:Lines = New-Object System.Collections.Generic.List[string]
+$logFile = if ($env:GITHUB_WORKSPACE) { Join-Path $env:GITHUB_WORKSPACE 'windows/reference/testes-ui.txt' } else { Join-Path $env:TEMP 'testes-ui.txt' }
+function Note([object]$text) {
+  $script:Lines.Add([string]$text)
+  Write-Host ([string]$text)
+}
+function Save-Log { try { New-Item -ItemType Directory -Path (Split-Path -Parent $logFile) -Force | Out-Null; Set-Content -LiteralPath $logFile -Value $script:Lines -Encoding utf8 } catch { } }
+trap { Note ('::error title=Teste da interface::' + $_.Exception.Message); Save-Log; throw }
 $app = Join-Path $env:RUNNER_TEMP 'was-release/WAS A SENDER'
 $csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
 $dll = Join-Path $app 'WasVisual.dll'
@@ -78,9 +86,9 @@ $compiled = & $csc /nologo /target:exe /out:$bridgeExe /reference:System.Windows
 if ($LASTEXITCODE -ne 0) { $compiled | ForEach-Object { Write-Host ("::error title=Compilação da ponte::$_") }; throw 'Falha ao compilar o teste da ponte.' }
 try {
   Push-Location $app
-  try { & $bridgeExe (Join-Path $env:RUNNER_TEMP 'was-ui-test') ; $code = $LASTEXITCODE } finally { Pop-Location }
+  try { & $bridgeExe (Join-Path $env:RUNNER_TEMP 'was-ui-test') 2>&1 | ForEach-Object { Note $_ }; $code = $LASTEXITCODE } finally { Pop-Location }
   if ($code -ne 0) { throw "Teste da ponte falhou com código $code." }
-} finally { Remove-Item -LiteralPath $bridgeExe -Force -ErrorAction SilentlyContinue }
+} finally { Remove-Item -LiteralPath $bridgeExe -Force -ErrorAction SilentlyContinue; Save-Log }
 
 # ---------------------------------------------------------------- página real
 $pageTest = Join-Path $env:RUNNER_TEMP 'WasUiPageTest.cs'
@@ -178,6 +186,7 @@ $compiled = & $csc /nologo /target:exe /out:$pageExe /reference:System.Windows.F
 if ($LASTEXITCODE -ne 0) { $compiled | ForEach-Object { Write-Host ("::error title=Compilação da página::$_") }; throw 'Falha ao compilar o teste da página.' }
 $dashboard = Join-Path $app 'HelpDocs/Dashboard.html'
 Push-Location $app
-try { & $pageExe $dashboard; $pageCode = $LASTEXITCODE } finally { Pop-Location; Remove-Item -LiteralPath $pageExe -Force -ErrorAction SilentlyContinue }
+try { & $pageExe $dashboard 2>&1 | ForEach-Object { Note $_ }; $pageCode = $LASTEXITCODE } finally { Pop-Location; Remove-Item -LiteralPath $pageExe -Force -ErrorAction SilentlyContinue }
 if ($pageCode -ne 0) { throw "Teste da página falhou com código $pageCode." }
-Write-Host '::notice title=Interface::Ponte, tema, 20 ferramentas reais, seções, zoom, suporte e log verificados.'
+Note '::notice title=Interface::Ponte, tema, 20 ferramentas reais, seções, zoom, suporte e log verificados.'
+Save-Log
