@@ -21,6 +21,9 @@ public static class ToolsDashboardTest {
         Application.DoEvents(); System.Threading.Thread.Sleep(50);
       }
       if (browser.Document == null || browser.ReadyState != WebBrowserReadyState.Complete) { Console.WriteLine("Dashboard não carregou."); return 1; }
+      // Allow the browser to complete its final layout after the navigation event.
+      var settle = Stopwatch.StartNew();
+      while (settle.ElapsedMilliseconds < 1200) { Application.DoEvents(); System.Threading.Thread.Sleep(25); }
       var cards = new List<HtmlElement>(); var ids = new HashSet<string>();
       foreach (HtmlElement e in browser.Document.GetElementsByTagName("div"))
         if (e.GetAttribute("className") == "card") cards.Add(e);

@@ -13,5 +13,5 @@ html, body { background: #090f0d !important; color: #e7efec !important; font-fam
 .mainsection .card-title { color: #e4eeea !important; font-size: 13px !important; line-height: 16px !important; min-height: 34px; margin: 6px 0 !important; }
 .mainsection .btn { background: #1b654f !important; color: #f1fbf7 !important; border: 1px solid #2f8065 !important; border-radius: 4px !important; font-size: 11px !important; margin: 0 !important; padding: 5px 4px !important; box-shadow: none !important; white-space: normal; }
 .mainsection .btn:hover, .mainsection .btn:focus { background: #278369 !important; }
-@media (max-width: 850px) { .mainsection .col-md-3 { width: 20% !important; -ms-flex: 0 0 33.333% !important; flex: 0 0 33.333% !important; max-width: 33.333% !important; } }
-@media (max-width: 500px) { .mainsection .col-md-3 { width: 20% !important; -ms-flex: 0 0 50% !important; flex: 0 0 50% !important; max-width: 50% !important; } }
+@media (max-width: 850px) { .mainsection .col-md-3 { width: 33.333% !important; -ms-flex: 0 0 33.333% !important; flex: 0 0 33.333% !important; max-width: 33.333% !important; } }
+@media (max-width: 500px) { .mainsection .col-md-3 { width: 50% !important; -ms-flex: 0 0 50% !important; flex: 0 0 50% !important; max-width: 50% !important; } }
