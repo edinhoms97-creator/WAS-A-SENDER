@@ -12,6 +12,13 @@ $dashboard = Join-Path $app 'HelpDocs/Dashboard.html'
 $dashboardText = [IO.File]::ReadAllText($dashboard)
 if (([regex]::Matches($dashboardText, '(?i)</head>')).Count -ne 1) { throw 'Dashboard de ferramentas em formato inesperado.' }
 if (([regex]::Matches($dashboardText, 'class="card"')).Count -ne 20) { throw 'Os 20 cards originais não foram encontrados.' }
+$iconsDir = Join-Path $app 'HelpDocs/images/was-tools'
+New-Item -ItemType Directory -Path $iconsDir -Force | Out-Null
+for ($i = 1; $i -le 20; $i++) {
+  $icon = Join-Path $env:GITHUB_WORKSPACE "windows/tools-icons/t$i.svg"
+  if (!(Test-Path -LiteralPath $icon)) { throw "Ícone de ferramenta ausente: t$i" }
+  Copy-Item -LiteralPath $icon -Destination $iconsDir
+}
 $style = [IO.File]::ReadAllText((Join-Path $env:GITHUB_WORKSPACE 'windows/tools-dashboard.css'))
 foreach ($id in @('Box_GoogleContactCSVGenerator','Box_WhatsAppWarmerGroup','Box_GroupLinkVerify','Box_Scheduler','Box_SocialMediaExtractor')) {
   if (([regex]::Matches($dashboardText, 'id="' + $id + '"')).Count -ne 1) { throw "Card original não encontrado: $id" }
