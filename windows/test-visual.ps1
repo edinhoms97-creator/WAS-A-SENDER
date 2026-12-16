@@ -27,6 +27,7 @@ public static class WasVisualTest {
       if (form.BackColor.ToArgb() != ColorTranslator.FromHtml("#0D1310").ToArgb()) return 1;
       if (text.Text != "conteúdo preservado" || grid.Rows[0].Cells[0].Value.ToString() != "123") return 2;
       if (browser.BackColor != Color.Magenta || browserChild.ForeColor != Color.Blue) return 3;
+      form.Show(); Application.DoEvents();
       button.PerformClick(); if (!clicked) return 4;
       var newLabel = new Label(); form.Controls.Add(newLabel);
       if (newLabel.ForeColor.ToArgb() != ColorTranslator.FromHtml("#E7EFEB").ToArgb()) return 5;
