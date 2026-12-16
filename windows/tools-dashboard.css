@@ -5,8 +5,10 @@ html, body { background: #090f0d !important; color: #e7efec !important; font-fam
 .mainsection > div { margin-bottom: 10px !important; }
 .mainsection > div > div { padding: 0 !important; }
 .mainsection h5[id^="txt_"] { color: #e7efec !important; font-size: 15px !important; font-weight: 600 !important; margin: 10px 0 !important; }
+.mainsection .row { display: block !important; }
+.mainsection .row:after { content: ""; display: table; clear: both; }
 .mainsection .col-md-12 { padding-left: 5px; padding-right: 5px; }
-.mainsection .col-md-3 { width: 20% !important; -ms-flex: 0 0 20% !important; flex: 0 0 20% !important; max-width: 20% !important; padding-left: 5px !important; padding-right: 5px !important; margin: 0 0 10px !important; }
+.mainsection .col-md-3 { float: left !important; width: 20% !important; -ms-flex: 0 0 20% !important; flex: 0 0 20% !important; max-width: 20% !important; padding-left: 5px !important; padding-right: 5px !important; margin: 0 0 10px !important; }
 .mainsection .card { background: #14231e !important; border: 1px solid #30463e !important; border-radius: 7px !important; box-shadow: none !important; }
 .mainsection .card-block { padding: 9px !important; }
 .mainsection .card img { width: 32px !important; height: 32px !important; object-fit: contain; }
