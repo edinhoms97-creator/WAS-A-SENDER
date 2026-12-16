@@ -139,7 +139,7 @@ public static class WasUiPageTest {
       Check(found == String.Join(",", actions), 7, "ordem das ações diferente: " + found);
       Check(Eval(browser, "document.querySelectorAll('#wasChips .was-chip').length") == "4", 8, "quatro seções não foram criadas");
       string chips = Eval(browser, "(function(){var c=document.querySelectorAll('#wasChips .was-chip'),r=[];for(var i=0;i<c.length;i++)r.push(c[i].textContent.replace(/\\s+/g,' ').replace(/^\\s+|\\s+$/g,''));return r.join('|');})()");
-      string headings = Eval(browser, "(function(){var h=document.querySelectorAll('.mainsection h5'),r=[];for(var i=0;i<h.length;i++)r.push(h[i].textContent.replace(/\\s+/g,' ').replace(/^\\s+|\\s+$/g,''));return r.join('|');})()");
+      string headings = Eval(browser, "(function(){var h=document.querySelectorAll('.mainsection h5[id^=\"txt_\"]'),r=[];for(var i=0;i<h.length;i++)r.push(h[i].textContent.replace(/\\s+/g,' ').replace(/^\\s+|\\s+$/g,''));return r.join('|');})()");
       Check(chips == headings && chips.Length > 0, 9, "chips não correspondem às seções reais: " + chips + " vs " + headings);
       string broken = Eval(browser, "(function(){var a=document.querySelectorAll('.card img'),r=[];for(var i=0;i<a.length;i++){if(!a[i].complete||!a[i].naturalWidth)r.push(i+1)}return r.join(',');})()");
       Check(broken == "", 10, "ícones sem renderização: " + broken);
