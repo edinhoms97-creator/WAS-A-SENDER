@@ -76,3 +76,27 @@ continua sendo o do lote privado do cliente; envie apenas a pasta `WAS A SENDER`
 (20 cartões, quatro seções) e carrega o CSS/JS reais. Servindo a raiz do repositório
 (`python3 -m http.server`), a página mostra a identidade aprovada; os dados aparecem
 como “pré-visualização” porque ali não existe o aplicativo Windows por trás.
+
+## Evidências da última execução aprovada
+
+Todas as etapas ficaram verdes no fluxo `WAS A SENDER - interface aprovada`
+(artefato `WAS-A-SENDER-INTERFACE`):
+
+- `windows/reference/testes-ui.txt` — resultado dos testes de ponte, tema e página.
+- `windows/reference/app/inspection.json` — árvore real de controles, abas e campos.
+- `windows/reference/app/app-shots/` — aplicativo real em execução
+  (`00-janela-principal`, `secao-01` Envio Chat, `secao-02` Envio Grupos,
+  `secao-03` Ferramentas com a nova tela).
+- `windows/reference/app/dashboard-ie11/` — a página real no motor legado:
+  `topo` (Ferramentas), `configuracoes` e `suporte`.
+- `windows/reference/app/helpdocs/Dashboard.html` — página final já com a interface.
+
+## Escopo desta etapa
+
+- **Web (Ferramentas, Configurações, Suporte, Contas/Navegador, modais, log):**
+  fidelidade total ao index.html, com ações reais pela ponte.
+- **Windows nativo (Envio Chat, Envio Grupos, janelas de ferramentas e diálogos):**
+  a identidade (paleta, cartões arredondados, grades escuras, botões verdes e tema
+  escuro do MaterialSkin) é aplicada a todas as janelas abertas pelo aplicativo;
+  o desenho interno dessas telas continua sendo o original, porque os controles,
+  os grids e o fluxo de envio são os reais e não foram recriados.
