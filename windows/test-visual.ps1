@@ -1,0 +1,45 @@
+$ErrorActionPreference = 'Stop'
+trap { Write-Host ('::error title=Teste do tema::' + $_.Exception.Message); throw }
+$app = Join-Path $env:RUNNER_TEMP 'was-release/WAS A SENDER'
+$source = Join-Path $env:RUNNER_TEMP 'WasVisualTest.cs'
+$exe = Join-Path $app 'WasVisualTest.exe'
+$dll = Join-Path $app 'WasVisual.dll'
+$csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+@'
+using System;
+using System.Drawing;
+using System.Windows.Forms;
+using WasVisual;
+namespace CefSharp { public class FakeBrowser : Panel {} }
+public static class WasVisualTest {
+  [STAThread] public static int Main() {
+    using (var form = new Form()) {
+      var text = new TextBox { Text = "conteúdo preservado" };
+      var grid = new DataGridView { AllowUserToAddRows = false };
+      grid.Columns.Add("numero", "Número"); grid.Rows.Add("123");
+      var button = new Button { Text = "Ação" }; bool clicked = false;
+      button.Click += delegate { clicked = true; };
+      var browser = new CefSharp.FakeBrowser { BackColor = Color.Magenta };
+      var browserChild = new Label { ForeColor = Color.Blue }; browser.Controls.Add(browserChild);
+      form.Controls.AddRange(new Control[] {text, grid, button, browser});
+      DarkGreenTheme.Attach(form);
+      DarkGreenTheme.Apply(form);
+      if (form.BackColor.ToArgb() != ColorTranslator.FromHtml("#0D1310").ToArgb()) return 1;
+      if (text.Text != "conteúdo preservado" || grid.Rows[0].Cells[0].Value.ToString() != "123") return 2;
+      if (browser.BackColor != Color.Magenta || browserChild.ForeColor != Color.Blue) return 3;
+      button.PerformClick(); if (!clicked) return 4;
+      var newLabel = new Label(); form.Controls.Add(newLabel);
+      if (newLabel.ForeColor.ToArgb() != ColorTranslator.FromHtml("#E7EFEB").ToArgb()) return 5;
+      return 0;
+    }
+  }
+}
+'@ | Set-Content -LiteralPath $source -Encoding utf8
+$compiled = & $csc /nologo /target:exe /out:$exe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:$dll $source 2>&1
+if ($LASTEXITCODE -ne 0) { $compiled | ForEach-Object { Write-Host ("::error title=Compilação::$_") }; throw 'Falha na compilação do teste visual.' }
+try {
+  Push-Location $app
+  try { & $exe; $code = $LASTEXITCODE } finally { Pop-Location }
+  if ($code -ne 0) { throw "Teste visual falhou com código $code." }
+} finally { Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue }
+Write-Host '::notice title=Tema::Cores, dados, ações, controles dinâmicos e exclusão de controles de navegador verificados.'

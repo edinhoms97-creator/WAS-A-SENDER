@@ -1,0 +1,54 @@
+name: WAS A SENDER - tema verde em desenvolvimento
+on:
+  push:
+    branches: [arena/0bac8e66-was-a-sender]
+    paths: [.github/workflows/windows-visual.yml, windows/DarkGreenTheme.cs, windows/build-visual.ps1, windows/test-visual.ps1]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  visual:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: WAS-A-SENDER-MENSAGENS
+          path: ${{ runner.temp }}/download
+          github-token: ${{ github.token }}
+          run-id: 49673743809
+      - name: Aplicar tema verde sobre a versão anterior
+        shell: pwsh
+        run: ./windows/build-visual.ps1
+      - name: Testar tema, controles e preservação do navegador
+        shell: pwsh
+        run: ./windows/test-visual.ps1
+      - name: Testar modelos e anexos
+        shell: pwsh
+        run: ./windows/test-saved-messages.ps1
+      - name: Testar licença e inicialização
+        shell: pwsh
+        run: ./windows/test-release.ps1
+      - name: Inspecionar botões na aplicação
+        shell: pwsh
+        run: ./windows/test-saved-ui.ps1
+      - name: Criar pacote de avaliação visual
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'was-release'
+          @'
+          WAS A SENDER — AVALIAÇÃO DA PALETA ESCURA E VERDE
+          Esta etapa aplica o tema escuro e verde aos controles existentes e preserva o Keygen e a função de salvar/abrir mensagens.
+          As mudanças de estrutura, as telas de suporte e configurações propostas e a revisão de todas as janelas ainda não estão concluídas.
+          Utilize o Keygen que já possui. Envie aos clientes apenas a pasta WAS A SENDER completa.
+          '@ | Set-Content -LiteralPath (Join-Path $root 'AVALIACAO-VISUAL.txt') -Encoding utf8
+          Compress-Archive -Path (Join-Path $root '*') -DestinationPath (Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-VISUAL.zip') -CompressionLevel Optimal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WAS-A-SENDER-VISUAL
+          path: ${{ runner.temp }}/WAS-A-SENDER-VISUAL.zip
+          if-no-files-found: error
+          retention-days: 30
