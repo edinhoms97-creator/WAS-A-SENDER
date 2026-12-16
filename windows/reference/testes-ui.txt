@@ -1,0 +1,7 @@
+Tee-Object: D:\a\_temp\16623dc4-d9f9-42b6-8dae-5361888e2bd8.ps1:4
+Line |
+   4 |    ./windows/test-ui.ps1 *>&1 | Tee-Object -FilePath $log
+     |                                 ~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Object reference not set to an instance of an object.
+
+

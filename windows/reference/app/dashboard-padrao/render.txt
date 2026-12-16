@@ -1,1 +1,1 @@
-modo: padrão altura=799 janela=799 interfacePronta=true secoes=4 errosJS=
+modo: padrão altura=791 janela=791 interfacePronta=true secoes=4 errosJS=
