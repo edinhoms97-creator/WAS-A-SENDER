@@ -41,6 +41,7 @@ public static class ToolsDashboardTest {
       foreach (HtmlElement card in cards) {
         int x = 0, y = 0; HtmlElement element = card;
         while (element != null) { x += element.OffsetRectangle.X; y += element.OffsetRectangle.Y; element = element.OffsetParent; }
+        Console.WriteLine("Card " + card.Parent.Id + " x=" + x + " y=" + y + " width=" + card.Parent.OffsetRectangle.Width);
         if (top < 0) top = y;
         if (Math.Abs(y - top) <= 3) firstRow.Add(x);
       }
