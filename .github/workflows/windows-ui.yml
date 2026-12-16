@@ -79,6 +79,18 @@ jobs:
           Utilize o Keygen que já possui. Envie aos clientes apenas a pasta WAS A SENDER completa.
           '@ | Set-Content -LiteralPath (Join-Path $root 'LEIA-ME-INTERFACE.txt') -Encoding utf8
           Compress-Archive -Path (Join-Path $root '*') -DestinationPath (Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-INTERFACE.zip') -CompressionLevel Optimal
+          # Pacote publicado: somente a pasta do aplicativo. O gerador privado de chaves
+          # nunca é publicado em link público.
+          $client = Join-Path $env:RUNNER_TEMP 'cliente'
+          Remove-Item -LiteralPath $client -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Path $client -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $root 'WAS A SENDER') -Destination $client -Recurse
+          Copy-Item -LiteralPath (Join-Path $root 'LEIA-ME-INTERFACE.txt') -Destination $client
+          $clientZip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-INTERFACE-CLIENTE.zip'
+          Remove-Item -LiteralPath $clientZip -Force -ErrorAction SilentlyContinue
+          Compress-Archive -Path (Join-Path $client '*') -DestinationPath $clientZip -CompressionLevel Optimal
+          if (Get-ChildItem -LiteralPath $client -Recurse -Filter 'Keygen.exe') { throw 'O gerador privado entrou no pacote do cliente.' }
+          (Get-FileHash -LiteralPath $clientZip -Algorithm SHA256).Hash | Set-Content -LiteralPath ($clientZip + '.sha256') -Encoding ascii
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -86,3 +98,32 @@ jobs:
           path: ${{ runner.temp }}/WAS-A-SENDER-INTERFACE.zip
           if-no-files-found: warn
           retention-days: 30
+      - name: Publicar link direto de download (pacote do cliente)
+        if: always()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-INTERFACE-CLIENTE.zip'
+          if (!(Test-Path -LiteralPath $zip)) { throw 'Pacote do cliente não foi gerado.' }
+          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
+          $size = [math]::Round((Get-Item -LiteralPath $zip).Length / 1MB, 1)
+          $tag = 'interface-ui'
+          $notes = @"
+          Pacote do cliente com a interface aprovada (identidade do index.html).
+
+          - Conteúdo: pasta WAS A SENDER completa (aplicativo, licenciamento, mensagens salvas e HelpDocs).
+          - O gerador privado de chaves NÃO faz parte deste pacote; use o Keygen que você já possui.
+          - SHA256: $hash
+          - Tamanho: $size MB
+          - Build: run ${{ github.run_id }} (commit ${{ github.sha }})
+          "@
+          gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --repo $env:GITHUB_REPOSITORY --title 'WAS A SENDER - interface aprovada' --notes $notes
+          } else {
+            gh release edit $tag --repo $env:GITHUB_REPOSITORY --notes $notes
+          }
+          gh release upload $tag $zip ($zip + '.sha256') --repo $env:GITHUB_REPOSITORY --clobber
+          Write-Host ('::notice title=Download::https://github.com/' + $env:GITHUB_REPOSITORY + '/releases/download/' + $tag + '/WAS-A-SENDER-INTERFACE-CLIENTE.zip')
