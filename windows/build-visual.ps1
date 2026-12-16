@@ -13,9 +13,17 @@ $dashboardText = [IO.File]::ReadAllText($dashboard)
 if (([regex]::Matches($dashboardText, '(?i)</head>')).Count -ne 1) { throw 'Dashboard de ferramentas em formato inesperado.' }
 if (([regex]::Matches($dashboardText, 'class="card"')).Count -ne 20) { throw 'Os 20 cards originais não foram encontrados.' }
 $style = [IO.File]::ReadAllText((Join-Path $env:GITHUB_WORKSPACE 'windows/tools-dashboard.css'))
-$dashboardUpdated = $dashboardText -replace '(?i)</head>', ("<style>`r`n" + $style + "`r`n</style>`r`n</head>")
+foreach ($id in @('Box_GoogleContactCSVGenerator','Box_WhatsAppWarmerGroup','Box_GroupLinkVerify','Box_Scheduler','Box_SocialMediaExtractor')) {
+  if (([regex]::Matches($dashboardText, 'id="' + $id + '"')).Count -ne 1) { throw "Card original não encontrado: $id" }
+}
+if (([regex]::Matches($dashboardText, '(?i)</body>')).Count -ne 1) { throw 'Fim do dashboard em formato inesperado.' }
+$script = [IO.File]::ReadAllText((Join-Path $env:GITHUB_WORKSPACE 'windows/tools-dashboard.js'))
+$styleBlock = "<style>`r`n" + $style + "`r`n</style>`r`n"
+$scriptBlock = "<script>`r`n" + $script + "`r`n</script>`r`n"
+$dashboardUpdated = $dashboardText -replace '(?i)</head>', ($styleBlock + '</head>')
+$dashboardUpdated = $dashboardUpdated -replace '(?i)</body>', ($scriptBlock + '</body>')
+if ($dashboardUpdated.Replace($styleBlock, '').Replace($scriptBlock, '') -cne $dashboardText) { throw 'Conteúdo original do dashboard foi modificado.' }
 [IO.File]::WriteAllText($dashboard, $dashboardUpdated, (New-Object System.Text.UTF8Encoding($true)))
-if ($dashboardUpdated.Replace(("<style>`r`n" + $style + "`r`n</style>`r`n"), '') -cne $dashboardText) { throw 'Conteúdo original do dashboard foi modificado.' }
 $before = @{}; foreach ($item in @($keygen,$gate,$messages)) { $before[$item] = (Get-FileHash -LiteralPath $item -Algorithm SHA256).Hash }
 $csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
 $dll = Join-Path $app 'WasVisual.dll'

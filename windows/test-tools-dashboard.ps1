@@ -24,32 +24,45 @@ public static class ToolsDashboardTest {
       // Allow the browser to complete its final layout after the navigation event.
       var settle = Stopwatch.StartNew();
       while (settle.ElapsedMilliseconds < 1200) { Application.DoEvents(); System.Threading.Thread.Sleep(25); }
-      var cards = new List<HtmlElement>(); var ids = new HashSet<string>();
+      string[][] expected = new string[][] {
+        new string[] {"Box_GetGroupMembers", "Box_ContactListGrabber", "Box_GrabActiveGroupMembers", "Box_GrabChatList", "Box_PollReport"},
+        new string[] {"Box_GetWhatsAppGroupLinksfromweb", "Box_AutoGroupJoiner", "Box_BulkAddGroupMembers", "Box_GroupFinder", "Box_BulkGroupGenerator"},
+        new string[] {"Box_WhatsAppAutoreplyBot", "Box_WhatsAppNumberFilter", "Box_WhatsAppWarmer", "Box_WhatsAppWarmerGroup", "Box_GoogleContactCSVGenerator"},
+        new string[] {"Box_GoogleMagDataExtractor", "Box_WebsiteEmailMobileExtractor", "Box_SocialMediaExtractor", "Box_GroupLinkVerify", "Box_Scheduler"}
+      };
+      string[][] actions = new string[][] {
+        new string[] {"GrabGroupMembers", "ContactListGrabber", "GrabActiveGroupMembers", "GrabChatList", "PollReport"},
+        new string[] {"GetWhatsAppGroupLinksfromweb", "AutoGroupJoiner", "BulkAddGroupMembers", "GroupFinder", "BulkGroupGenerator"},
+        new string[] {"WhatsAppAutoreplyBot", "WhatsAppNumberFilter", "WhatsAppWarmer", "WhatsAppWarmerGroup", "GoogleContactCSVGenerator"},
+        new string[] {"GoogleMagDataExtractor", "WebsiteEmailMobileExtractor", "SocialMediaExtractor", "GroupLinkVerify", "Scheduler"}
+      };
+      var allCards = new List<HtmlElement>();
       foreach (HtmlElement e in browser.Document.GetElementsByTagName("div"))
-        if (e.GetAttribute("className") == "card") cards.Add(e);
-      foreach (HtmlElement e in browser.Document.GetElementsByTagName("button")) {
-        var id = e.GetAttribute("data-id"); if (!String.IsNullOrEmpty(id)) ids.Add(id);
+        if (e.GetAttribute("className") == "card") allCards.Add(e);
+      if (allCards.Count != 20) { Console.WriteLine("Cards encontrados: " + allCards.Count); return 2; }
+      int previousY = -1;
+      for (int row = 0; row < expected.Length; row++) {
+        int yFirst = -1, previousX = -1; HtmlElement rowParent = null;
+        for (int col = 0; col < 5; col++) {
+          HtmlElement box = browser.Document.GetElementById(expected[row][col]);
+          if (box == null || box != allCards[row * 5 + col].Parent) { Console.WriteLine("Card ausente ou fora de ordem: " + expected[row][col]); return 3; }
+          if (rowParent == null) rowParent = box.Parent;
+          if (box.Parent != rowParent) { Console.WriteLine("Card fora da seção: " + box.Id); return 4; }
+          int count = 0;
+          foreach (HtmlElement button in box.GetElementsByTagName("button")) {
+            if (button.GetAttribute("data-id") == actions[row][col]) count++;
+          }
+          if (count != 1) { Console.WriteLine("Ação original ausente: " + box.Id); return 5; }
+          int x = 0, y = 0; HtmlElement element = box;
+          while (element != null) { x += element.OffsetRectangle.X; y += element.OffsetRectangle.Y; element = element.OffsetParent; }
+          if (yFirst < 0) yFirst = y;
+          if (Math.Abs(y - yFirst) > 3 || x <= previousX) { Console.WriteLine("Grade inválida na linha " + (row + 1) + ": " + box.Id + " x=" + x + " y=" + y); return 6; }
+          previousX = x;
+        }
+        if (yFirst <= previousY) { Console.WriteLine("Seções sobrepostas: " + row); return 7; }
+        previousY = yFirst;
       }
-      Console.WriteLine("Cards: " + cards.Count + "; ações distintas: " + ids.Count);
-      try {
-        var mode = browser.Document.InvokeScript("eval", new object[] { "(function(){var e=document.getElementById('Box_GetGroupMembers'); var s=window.getComputedStyle ? window.getComputedStyle(e,null) : e.currentStyle; var p=e.parentNode; return 'mode='+document.documentMode+' width='+s.width+' max='+s.maxWidth+' flex='+s.msFlex+' basis='+s.msFlexPreferredSize+' parent='+p.clientWidth+' body='+document.body.clientWidth;})()" });
-        Console.WriteLine("CSS " + mode);
-      } catch (Exception ex) { Console.WriteLine("CSS debug " + ex.Message); }
-      if (cards.Count != 20 || ids.Count != 20) return 2;
-      // Validate actual IE WebBrowser layout, rather than inferring it from CSS.
-      var firstRow = new List<int>(); var positions = new List<string>(); int top = -1;
-      foreach (HtmlElement card in cards) {
-        int x = 0, y = 0; HtmlElement element = card;
-        while (element != null) { x += element.OffsetRectangle.X; y += element.OffsetRectangle.Y; element = element.OffsetParent; }
-        positions.Add(card.Parent.Id + ":" + x + "," + y + "," + card.Parent.OffsetRectangle.Width);
-        if (top < 0) top = y;
-        if (Math.Abs(y - top) <= 3) firstRow.Add(x);
-      }
-      Console.WriteLine("Posições: " + String.Join(" | ", positions));
-      firstRow.Sort();
-      Console.WriteLine("Cards na primeira linha: " + firstRow.Count + "; posições: " + String.Join(",", firstRow));
-      if (firstRow.Count != 5) return 3;
-      for (int i = 1; i < firstRow.Count; i++) if (firstRow[i] <= firstRow[i-1] + 10) return 4;
+      Console.WriteLine("20 cards, 20 identificadores de ação originais, 4 linhas de 5 cards.");
       return 0;
     }
   }
@@ -63,4 +76,4 @@ try {
   if ($code -ne 0) { Write-Host "::error title=Dashboard::Teste falhou com código $code."; throw "Teste do dashboard falhou: $code." }
 }
 finally { Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue }
-Write-Host '::notice title=Ferramentas::Dashboard carregou com 20 ações e cinco cards na primeira linha; ações reais ainda exigem teste funcional.'
+Write-Host '::notice title=Ferramentas::20 cards, identificadores originais e quatro linhas de cinco confirmados; as ações reais exigem teste funcional.'
