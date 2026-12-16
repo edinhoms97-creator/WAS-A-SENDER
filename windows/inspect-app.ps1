@@ -4,9 +4,11 @@ trap { Write-Host ('::error title=Inspeção da interface real::' + $_.Exception
 # Nothing is injected into the executable here.
 $root = Join-Path $env:RUNNER_TEMP 'was-release'
 $zip = Join-Path $env:RUNNER_TEMP 'download/WAS-A-SENDER-MENSAGENS.zip'
-if (!(Test-Path -LiteralPath $zip)) { throw 'Pacote base não encontrado.' }
-Expand-Archive -LiteralPath $zip -DestinationPath $root -Force
 $app = Join-Path $root 'WAS A SENDER'
+if (!(Test-Path -LiteralPath $app)) {
+  if (!(Test-Path -LiteralPath $zip)) { throw 'Pacote base não encontrado.' }
+  Expand-Archive -LiteralPath $zip -DestinationPath $root -Force
+}
 $target = Join-Path $app 'WAS A SENDER.exe'
 if (!(Test-Path -LiteralPath $target)) { $target = Join-Path $app 'DiasSender.exe' }
 if (!(Test-Path -LiteralPath $target)) { throw 'Executável principal não encontrado.' }

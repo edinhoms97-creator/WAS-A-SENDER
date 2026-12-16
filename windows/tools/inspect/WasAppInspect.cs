@@ -127,6 +127,15 @@ public static class WasAppInspect {
         Directory.CreateDirectory(outDir);
         var shots = Path.Combine(outDir, "shots");
         Directory.CreateDirectory(shots);
+        // A watchdog keeps the inspection short even if an original dialog blocks Show().
+        var watchdog = new System.Threading.Thread(delegate() {
+            System.Threading.Thread.Sleep(150000);
+            try { File.AppendAllText(Path.Combine(outDir, "run.txt"), "vigia: tempo esgotado\n"); } catch { }
+            Console.WriteLine("vigia: tempo esgotado");
+            Environment.Exit(3);
+        });
+        watchdog.IsBackground = true;
+        watchdog.Start();
         Form form = null;
         try {
             var assembly = Assembly.LoadFrom(exe);
@@ -214,7 +223,7 @@ public static class WasAppInspect {
             SetWindowPos(form.Handle, IntPtr.Zero, 0, 0, form.Width, form.Height, 0x0040 | 0x0010);
             ShowWindow(form.Handle, 5);
             SetForegroundWindow(form.Handle);
-            Pump(9000);
+            Pump(6000);
             Save(Capture(form), Path.Combine(shots, "00-janela-principal.png"));
 
             int index = 1;
@@ -222,7 +231,7 @@ public static class WasAppInspect {
                 for (int i = 0; i < tab.TabPages.Count; i++) {
                     try {
                         tab.SelectedIndex = i;
-                        Pump(2200);
+                        Pump(1500);
                         var name = "tab-" + index.ToString("00") + "-" + Safe(tab.Name) + "-" + i + "-" + Safe(tab.TabPages[i].Text) + ".png";
                         Save(Capture(form), Path.Combine(shots, name));
                         Report.AppendLine("aba: " + tab.Name + "[" + i + "] " + Key(tab.TabPages[i].Text));

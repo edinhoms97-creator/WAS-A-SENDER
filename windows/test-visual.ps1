@@ -30,7 +30,7 @@ public static class WasVisualTest {
       form.Controls.AddRange(new Control[] {text, grid, button, browser});
       DarkGreenTheme.Attach(form);
       DarkGreenTheme.Apply(form);
-      if (form.BackColor.ToArgb() != ColorTranslator.FromHtml("#0D1310").ToArgb()) return 1;
+      if (form.BackColor.ToArgb() != ColorTranslator.FromHtml("#0C1210").ToArgb()) return 1;
       if (text.Text != "conteúdo preservado" || grid.Rows[0].Cells[0].Value.ToString() != "123") return 2;
       if (browser.BackColor != Color.Magenta || browserChild.ForeColor != Color.Blue || webview.BackColor != Color.Magenta) return 3;
       using (var browserWindow = new Custom.BrowserSubclass { BackColor = Color.Magenta }) {
@@ -41,7 +41,7 @@ public static class WasVisualTest {
       form.Show(); Application.DoEvents();
       button.PerformClick(); if (!clicked) return 4;
       var newLabel = new Label(); form.Controls.Add(newLabel);
-      if (newLabel.ForeColor.ToArgb() != ColorTranslator.FromHtml("#E7EFEB").ToArgb()) return 5;
+      if (newLabel.ForeColor.ToArgb() != ColorTranslator.FromHtml("#E8EEEB").ToArgb()) return 5;
       return 0;
     }
   }

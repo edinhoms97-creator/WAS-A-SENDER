@@ -1,19 +1,25 @@
-name: WAS A SENDER - interface real (evidências)
+name: WAS A SENDER - interface aprovada
 on:
   push:
     branches: [arena/edc8dac5-was-a-sender]
     paths:
       - .github/workflows/windows-ui.yml
+      - windows/build-ui.ps1
+      - windows/test-ui.ps1
+      - windows/WasUi.cs
+      - windows/DarkGreenTheme.cs
+      - windows/ui/**
       - windows/inspect-app.ps1
       - windows/tools/inspect/**
+      - windows/tools-icons/**
   workflow_dispatch:
 permissions:
   contents: write
   actions: read
 jobs:
-  evidencias:
+  interface:
     runs-on: windows-2022
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -22,7 +28,27 @@ jobs:
           path: ${{ runner.temp }}/download
           github-token: ${{ github.token }}
           run-id: 49673743809
+      - name: Aplicar a interface aprovada sobre a versão testada
+        shell: pwsh
+        run: ./windows/build-ui.ps1
+      - name: Testar ponte, tema e as 20 ferramentas na página real
+        if: always()
+        shell: pwsh
+        run: ./windows/test-ui.ps1
+      - name: Validar a grade original das ferramentas
+        if: always()
+        shell: pwsh
+        run: ./windows/test-tools-dashboard.ps1
+      - name: Testar mensagens e anexos salvos
+        if: always()
+        shell: pwsh
+        run: ./windows/test-saved-messages.ps1
+      - name: Testar licença, inicialização e janela principal
+        if: always()
+        shell: pwsh
+        run: ./windows/test-release.ps1
       - name: Coletar estrutura real e capturas de tela
+        if: always()
         shell: pwsh
         run: ./windows/inspect-app.ps1
       - name: Publicar evidências no ramo
@@ -34,8 +60,29 @@ jobs:
           git add -A windows/reference
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
-            git commit -m 'Coletar evidências da interface real (automático)'
+            git commit -m 'Evidências da interface aprovada (automático)'
             git push
           } else {
             Write-Host 'Sem alterações nas evidências.'
           }
+      - name: Empacotar avaliação da interface
+        if: always()
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'was-release'
+          @'
+          WAS A SENDER — INTERFACE APROVADA (IDENTIDADE DO INDEX.HTML)
+          Tela de Ferramentas, Configurações, Suporte, Contas/Navegador e exportação de log
+          aplicadas sobre o pacote testado. As 20 ferramentas continuam executando as ações
+          originais. O navegador Chromium, o lote de chaves/licença e o salvar/abrir de
+          mensagens e anexos não foram alterados.
+          Utilize o Keygen que já possui. Envie aos clientes apenas a pasta WAS A SENDER completa.
+          '@ | Set-Content -LiteralPath (Join-Path $root 'LEIA-ME-INTERFACE.txt') -Encoding utf8
+          Compress-Archive -Path (Join-Path $root '*') -DestinationPath (Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-INTERFACE.zip') -CompressionLevel Optimal
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: WAS-A-SENDER-INTERFACE
+          path: ${{ runner.temp }}/WAS-A-SENDER-INTERFACE.zip
+          if-no-files-found: warn
+          retention-days: 30

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>WAS A SENDER - Ferramentas (pré-visualização da camada de interface)</title>
+<link rel="stylesheet" href="../was-ui.css">
+<style>
+/* Apenas para leitura local: simula o contêiner Bootstrap da página original. */
+body { padding: 0; }
+</style>
+</head>
+<body>
+<div class="mainsection">
+  <div>
+    <h5 id="txt_data">Extrator de dados</h5>
+    <div class="col-md-12">
+      <div class="col-md-3" id="Box_GetGroupMembers">
+        <div class="card"><div class="card-block">
+          <img src="../../tools-icons/t1.png" alt="">
+          <h6 class="card-title">Extrair os membros dos grupos</h6>
+          <button type="button" class="btn" data-id="GrabGroupMembers" onclick="performAction(this)">INICIAR AGORA</button>
+        </div></div>
+      </div>
+      <div class="col-md-3" id="Box_ContactListGrabber">
+        <div class="card"><div class="card-block">
+          <img src="../../tools-icons/t2.png" alt="">
+          <h6 class="card-title">Extrair telefones da lista de contatos</h6>
+          <button type="button" class="btn" data-id="ContactListGrabber" onclick="performAction(this)">INICIAR AGORA</button>
+        </div></div>
+      </div>
+      <div class="col-md-3" id="Box_GrabActiveGroupMembers">
+        <div class="card"><div class="card-block">
+          <img src="../../tools-icons/t3.png" alt="">
+          <h6 class="card-title">Extrair membros ativos de grupo</h6>
+          <button type="button" class="btn" data-id="GrabActiveGroupMembers" onclick="performAction(this)">INICIAR AGORA</button>
+        </div></div>
+      </div>
+      <div class="col-md-3" id="Box_GrabChatList">
+        <div class="card"><div class="card-block">
+          <img src="../../tools-icons/t4.png" alt="">
+          <h6 class="card-title">Extrair contatos da lista de bate-papo</h6>
+          <button type="button" class="btn" data-id="GrabChatList" onclick="performAction(this)">INICIAR AGORA</button>
+        </div></div>
+      </div>
+      <div class="col-md-3" id="Box_PollReport">
+        <div class="card"><div class="card-block">
+          <img src="../../tools-icons/t5.png" alt="">
+          <h6 class="card-title">Obter resultados de enquetes de grupos</h6>
+          <button type="button" class="btn" data-id="PollReport" onclick="performAction(this)">INICIAR AGORA</button>
+        </div></div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <h5 id="txt_group_tools">Ferramentas de grupo</h5>
+    <div class="col-md-12">
+      <div class="col-md-3" id="Box_GetWhatsAppGroupLinksfromweb">
+        <div class="card"><div class="card-block">
+          <img src="../../tools-icons/t6.png" alt="">
+          <h6 class="card-title">Extrair links de grupos da plataforma na internet</h6>
+          <button type="button" class="btn" data-id="GetWhatsAppGroupLinksfromweb" onclick="performAction(this)">INICIAR AGORA</button>
+        </div></div>
+      </div>
+      <div class="col-md-3" id="Box_AutoGroupJoiner">
+        <div class="card"><div class="card-block">
+          <img src="../../tools-icons/t7.png" alt="">
+          <h6 class="card-title">Entrar automaticamente em grupos da plataforma</h6>
+          <button type="button" class="btn" data-id="AutoGroupJoiner" onclick="performAction(this)">INICIAR AGORA</button>
+        </div></div>
+      </div>
+      <div class="col-md-3" id="Box_BulkAddGroupMembers">
+        <div class="card"><div class="card-block">
+          <img src="../../tools-icons/t8.png" alt="">
+          <h6 class="card-title">Adicionar membros em massa em grupos</h6>
+          <button type="button" class="btn" data-id="BulkAddGroupMembers" onclick="performAction(this)">INICIAR AGORA</button>
+        </div></div>
+      </div>
+      <div class="col-md-3" id="Box_GroupFinder">
+        <div class="card"><div class="card-block">
+          <img src="../../tools-icons/t9.png" alt="">
+          <h6 class="card-title">Localizar grupos da plataforma</h6>
+          <button type="button" class="btn" data-id="GroupFinder" onclick="performAction(this)">INICIAR AGORA</button>
+        </div></div>
+      </div>
+      <div class="col-md-3" id="Box_BulkGroupGenerator">
+        <div class="card"><div class="card-block">
+          <img src="../../tools-icons/t10.png" alt="">
+          <h6 class="card-title">Gerar grupos da plataforma em massa</h6>
+          <button type="button" class="btn" data-id="BulkGroupGenerator" onclick="performAction(this)">INICIAR AGORA</button>
+        </div></div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <h5 id="txt_automation">Automações</h5>
+    <div class="col-md-12">
+      <div class="col-md-3" id="Box_WhatsAppAutoreplyBot">
+        <div class="card"><div class="card-block">
+          <img src="../../tools-icons/t11.png" alt="">
+          <h6 class="card-title">Robô de resposta automática</h6>
+          <button type="button" class="btn" data-id="WhatsAppAutoreplyBot" onclick="performAction(this)">INICIAR AGORA</button>
+        </div></div>
+      </div>
+      <div class="col-md-3" id="Box_WhatsAppNumberFilter">
+        <div class="card"><div class="card-block">
+          <img src="../../tools-icons/t12.png" alt="">
+          <h6 class="card-title">Filtrar números da plataforma válidos</h6>
+          <button type="button" class="btn" data-id="WhatsAppNumberFilter" onclick="performAction(this)">INICIAR AGORA</button>
+        </div></div>
+      </div>
+      <div class="col-md-3" id="Box_WhatsAppWarmer">
+        <div class="card"><div class="card-block">
+          <img src="../../tools-icons/t13.png" alt="">
+          <h6 class="card-title">Maturador de contas da plataforma</h6>
+          <button type="button" class="btn" data-id="WhatsAppWarmer" onclick="performAction(this)">INICIAR AGORA</button>
+        </div></div>
+      </div>
+      <div class="col-md-3" id="Box_WhatsAppWarmerGroup">
+        <div class="card"><div class="card-block">
+          <img src="../../tools-icons/t14.png" alt="">
+          <h6 class="card-title">Maturador de contas em Grupos</h6>
+          <button type="button" class="btn" data-id="WhatsAppWarmerGroup" onclick="performAction(this)">INICIAR AGORA</button>
+        </div></div>
+      </div>
+      <div class="col-md-3" id="Box_GoogleContactCSVGenerator">
+        <div class="card"><div class="card-block">
+          <img src="../../tools-icons/t15.png" alt="">
+          <h6 class="card-title">Gerar CSV de contatos do Google</h6>
+          <button type="button" class="btn" data-id="GoogleContactCSVGenerator" onclick="performAction(this)">INICIAR AGORA</button>
+        </div></div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <h5 id="txt_leads">Ferramentas de geração de leads</h5>
+    <div class="col-md-12">
+      <div class="col-md-3" id="Box_GoogleMagDataExtractor">
+        <div class="card"><div class="card-block">
+          <img src="../../tools-icons/t16.png" alt="">
+          <h6 class="card-title">Extrair dados do Google Maps</h6>
+          <button type="button" class="btn" data-id="GoogleMagDataExtractor" onclick="performAction(this)">INICIAR AGORA</button>
+        </div></div>
+      </div>
+      <div class="col-md-3" id="Box_WebsiteEmailMobileExtractor">
+        <div class="card"><div class="card-block">
+          <img src="../../tools-icons/t17.png" alt="">
+          <h6 class="card-title">Extrair telefone e e-mail de sites</h6>
+          <button type="button" class="btn" data-id="WebsiteEmailMobileExtractor" onclick="performAction(this)">INICIAR AGORA</button>
+        </div></div>
+      </div>
+      <div class="col-md-3" id="Box_SocialMediaExtractor">
+        <div class="card"><div class="card-block">
+          <img src="../../tools-icons/t18.png" alt="">
+          <h6 class="card-title">Extrair dados de redes sociais</h6>
+          <button type="button" class="btn" data-id="SocialMediaExtractor" onclick="performAction(this)">INICIAR AGORA</button>
+        </div></div>
+      </div>
+      <div class="col-md-3" id="Box_GroupLinkVerify">
+        <div class="card"><div class="card-block">
+          <img src="../../tools-icons/t19.png" alt="">
+          <h6 class="card-title">Verificar links de grupo em massa</h6>
+          <button type="button" class="btn" data-id="GroupLinkVerify" onclick="performAction(this)">INICIAR AGORA</button>
+        </div></div>
+      </div>
+      <div class="col-md-3" id="Box_Scheduler">
+        <div class="card"><div class="card-block">
+          <img src="../../tools-icons/t20.png" alt="">
+          <h6 class="card-title">Gerenciar envios agendados</h6>
+          <button type="button" class="btn" data-id="Scheduler" onclick="performAction(this)">INICIAR AGORA</button>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+/* Somente para a pré-visualização: o aplicativo real expõe a ponte COM em window.external.
+   Aqui um objeto local responde com dados identificados como pré-visualização. */
+window.__wasBridgeOverride = {
+    Invoke: function (command, payload) {
+        try {
+            if (command === 'status') {
+                return JSON.stringify({
+                    ok: true, version: 'pré-visualização', exe: 'pré-visualização local',
+                    os: navigator.platform || 'navegador', dotnet: '—',
+                    dataFolder: 'pré-visualização local', license: 'pré-visualização',
+                    browsers: [], forms: [], errors: []
+                });
+            }
+            if (command === 'settings.load') return JSON.stringify({ ok: true, json: null, path: 'pré-visualização local' });
+            if (command === 'settings.save') return JSON.stringify({ ok: true, path: 'pré-visualização local' });
+            if (command === 'log.export') return JSON.stringify({ ok: false, error: 'pré-visualização local' });
+            if (command === 'clipboard.copy') return JSON.stringify({ ok: false, error: 'pré-visualização local' });
+            return JSON.stringify({ ok: false, error: 'pré-visualização local' });
+        } catch (error) { return JSON.stringify({ ok: false, error: String(error) }); }
+    }
+};
+function performAction(button) {
+    var label = button.getAttribute('data-id');
+    var note = document.getElementById('previewNote');
+    if (note) note.innerHTML = 'Ação real disparada: <b>' + label + '</b>';
+}
+</script>
+<script src="../was-ui.js"></script>
+<div id="previewNote" style="position:fixed;left:12px;bottom:10px;font:12px/18px Segoe UI,Arial;color:#8fa098;background:#111815;border:1px solid #26332d;border-radius:8px;padding:6px 10px;z-index:9999">Pré-visualização da camada de interface — os dados reais vêm do aplicativo.</div>
+</body>
+</html>
