@@ -119,7 +119,7 @@ public static class WasUiPageTest {
       Check(ready == "true", 2, "camada de interface não inicializou (" + ready + ")");
       string errors = Eval(browser, "(window.__wasUiErrors||[]).join(' | ')");
       Check(errors == "", 3, "erros na interface: " + errors);
-      Check(Eval(browser, "document.getElementById('wasRoot') != null") == "true", 4, "contêiner da interface ausente");
+      Check(Eval(browser, "String(document.getElementById('wasRoot') != null)") == "true", 4, "contêiner da interface ausente");
       Check(Eval(browser, "document.querySelectorAll('.card').length") == "20", 5, "quantidade de cards diferente de 20");
       Check(Eval(browser, "document.querySelectorAll('.card button[data-id]').length") == "20", 6, "ações originais ausentes em algum card");
       string[] actions = {
@@ -136,7 +136,7 @@ public static class WasUiPageTest {
       string broken = Eval(browser, "(function(){var a=document.querySelectorAll('.card img'),r=[];for(var i=0;i<a.length;i++){if(!a[i].complete||!a[i].naturalWidth)r.push(i+1)}return r.join(',');})()");
       Check(broken == "", 10, "ícones sem renderização: " + broken);
       Check(Eval(browser, "(function(){var a=document.querySelectorAll('.card img'),n=0;for(var i=0;i<a.length;i++){if((a[i].getAttribute('src')||'').indexOf('/was-tools/t')>=0)n++}return String(n);})()") == "20", 11, "ícones da referência não aplicados");
-      Check(Eval(browser, "document.querySelectorAll('[id]').length == (function(){var a=document.querySelectorAll('[id]'),s={},u=0;for(var i=0;i<a.length;i++){if(s[a[i].id])u++;s[a[i].id]=1}return a.length-u;})()") == "true", 12, "identificadores duplicados na página");
+      Check(Eval(browser, "String(document.querySelectorAll('[id]').length == (function(){var a=document.querySelectorAll('[id]'),s={},u=0;for(var i=0;i<a.length;i++){if(s[a[i].id])u++;s[a[i].id]=1}return a.length-u;})())") == "true", 12, "identificadores duplicados na página");
       // zoom
       Eval(browser, "(function(){var b=document.getElementById('wasZoomBar').getElementsByTagName('button');b[1].click();})()");
       Pump(300);
@@ -147,9 +147,9 @@ public static class WasUiPageTest {
       // configurações
       Eval(browser, "(function(){document.querySelectorAll('.was-hdr-actions button')[1].click();})()");
       Pump(600);
-      Check(Eval(browser, "document.getElementById('wasSettingsView').className.indexOf('was-current') >= 0") == "true", 15, "tela de configurações não abriu");
-      Check(Eval(browser, "document.getElementById('wasFolder') != null") == "true", 16, "campo de pasta ausente");
-      Check(Eval(browser, "document.querySelectorAll('#wasDiagTable tr').length >= 5") == "true", 17, "diagnóstico vazio");
+      Check(Eval(browser, "String(document.getElementById('wasSettingsView').className.indexOf('was-current') >= 0)") == "true", 15, "tela de configurações não abriu");
+      Check(Eval(browser, "String(document.getElementById('wasFolder') != null)") == "true", 16, "campo de pasta ausente");
+      Check(Eval(browser, "String(document.querySelectorAll('#wasDiagTable tr').length >= 5)") == "true", 17, "diagnóstico vazio");
       // suporte
       Eval(browser, "(function(){document.querySelectorAll('.was-hdr-actions button')[2].click();})()");
       Pump(800);
@@ -157,14 +157,14 @@ public static class WasUiPageTest {
       Check(support.IndexOf("5511977888609") >= 0, 18, "número oficial ausente no suporte");
       Check(support.IndexOf("smartmacro77@gmail.com") >= 0, 19, "e-mail oficial ausente no suporte");
       Check(Eval(browser, "(function(){var i=document.querySelector('#wasSupportView .was-qr img');return i&&i.complete&&i.naturalWidth>0?'true':'false';})()") == "true", 20, "QR Code não renderizou");
-      Check(Eval(browser, "document.getElementById('wasSupportPill').textContent.indexOf('Versão do software') >= 0") == "true", 21, "diagnóstico do suporte ausente");
+      Check(Eval(browser, "String(document.getElementById('wasSupportPill').textContent.indexOf('Versao do software') >= 0 || document.getElementById('wasSupportPill').textContent.indexOf('Versão do software') >= 0)") == "true", 21, "diagnóstico do suporte ausente");
       // contas
       Eval(browser, "(function(){document.querySelectorAll('.was-hdr-actions button')[0].click();})()");
       Pump(400);
-      Check(Eval(browser, "document.getElementById('wasBack').className.indexOf('was-open') >= 0") == "true", 22, "janela de contas não abriu");
+      Check(Eval(browser, "String(document.getElementById('wasBack').className.indexOf('was-open') >= 0)") == "true", 22, "janela de contas não abriu");
       Eval(browser, "(function(){var b=document.getElementById('wasBack').getElementsByTagName('button');for(var i=0;i<b.length;i++){if(b[i].className.indexOf('was-modal-close')>=0){b[i].click();break}}})()");
       Pump(200);
-      Check(Eval(browser, "document.getElementById('wasBack').className.indexOf('was-open') < 0") == "true", 23, "janela de contas não fechou");
+      Check(Eval(browser, "String(document.getElementById('wasBack').className.indexOf('was-open') < 0)") == "true", 23, "janela de contas não fechou");
       // clique no card dispara a ação real
       string hit = Eval(browser, "(function(){var box=document.getElementById('Box_GroupFinder');var b=box.getElementsByTagName('button')[0];window.__wasHit=0;b.click=function(){window.__wasHit++};box.click();return String(window.__wasHit);})()");
       Check(hit == "1", 24, "clique no card não disparou a ação real: " + hit);

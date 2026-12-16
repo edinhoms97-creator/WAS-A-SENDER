@@ -34,7 +34,8 @@ jobs:
       - name: Testar ponte, tema e as 20 ferramentas na página real
         if: always()
         shell: pwsh
-        run: ./windows/test-ui.ps1
+        run: |
+          ./windows/test-ui.ps1 *>&1 | Tee-Object -FilePath windows/reference/testes-ui.txt
       - name: Validar a grade original das ferramentas
         if: always()
         shell: pwsh
