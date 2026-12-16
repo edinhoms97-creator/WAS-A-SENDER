@@ -1,6 +1,6 @@
 {
 "exe":"D:\\a\\_temp\\was-release\\WAS A SENDER\\WAS A SENDER.exe",
-"generatedAt":"2026-12-16T02:11:48",
+"generatedAt":"2026-12-16T02:17:05",
 "version":"1.0.0.0",
 "form":{"type":"WASender.WaSenderForm","text":"WAS A SENDER","size":"1328x768","client":"1328x768","backColor":"ff323232","font":"[Font: Name=Microsoft Sans Serif, Size=8.25, Units=3, GdiCharSet=0, GdiVerticalFont=False]"},
 "fields":[
@@ -293,7 +293,7 @@
 {"name":"scrollPosition","type":"System.Drawing.Point","control":false},
 {"name":"deviceDpi","type":"System.Int32","control":false}],
 "tree":[
-,{"depth":1,"field":"materialButton35","name":"materialButton35","type":"MaterialSkin.Controls.MaterialButton","text":"","parent":"WaSenderForm","path":"WaSenderForm > materialButton35","bounds":"772,14,41,36","anchor":"Top, Right","dock":"None","visible":false,"enabled":true}
+{"depth":1,"field":"materialButton35","name":"materialButton35","type":"MaterialSkin.Controls.MaterialButton","text":"","parent":"WaSenderForm","path":"WaSenderForm > materialButton35","bounds":"772,14,41,36","anchor":"Top, Right","dock":"None","visible":false,"enabled":true}
 ,{"depth":1,"field":"materialButton34","name":"materialButton34","type":"MaterialSkin.Controls.MaterialButton","text":"Accounts","parent":"WaSenderForm","path":"WaSenderForm > materialButton34","bounds":"828,14,135,36","anchor":"Top, Right","dock":"None","visible":false,"enabled":true}
 ,{"depth":1,"field":"materialButton31","name":"materialButton31","type":"MaterialSkin.Controls.MaterialButton","text":"","parent":"WaSenderForm","path":"WaSenderForm > materialButton31","bounds":"981,14,45,36","anchor":"Top, Right","dock":"None","visible":false,"enabled":true}
 ,{"depth":1,"field":"comboBox1","name":"comboBox1","type":"System.Windows.Forms.ComboBox","text":"","parent":"WaSenderForm","path":"WaSenderForm > comboBox1","bounds":"1045,21,92,21","anchor":"Top, Right","dock":"None","visible":false,"enabled":true}
