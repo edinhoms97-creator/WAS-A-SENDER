@@ -53,7 +53,7 @@ public static class ToolsDashboardTest {
           if (rowParent == null) rowParent = box.Parent;
           if (box.Parent != rowParent) { Console.WriteLine("Card fora da seção: " + box.Id); return 4; }
           var images = box.GetElementsByTagName("img");
-          if (images.Count != 1 || !images[0].GetAttribute("src").Contains("/was-tools/t" + (row * 5 + col + 1) + ".svg")) {
+          if (images.Count != 1 || !images[0].GetAttribute("src").Contains("/was-tools/t" + (row * 5 + col + 1) + ".png")) {
             Console.WriteLine("Ícone da referência não carregado: " + box.Id); return 8;
           }
           int count = 0;

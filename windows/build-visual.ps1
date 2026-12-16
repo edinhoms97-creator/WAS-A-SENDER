@@ -15,7 +15,7 @@ if (([regex]::Matches($dashboardText, 'class="card"')).Count -ne 20) { throw 'Os
 $iconsDir = Join-Path $app 'HelpDocs/images/was-tools'
 New-Item -ItemType Directory -Path $iconsDir -Force | Out-Null
 for ($i = 1; $i -le 20; $i++) {
-  $icon = Join-Path $env:GITHUB_WORKSPACE "windows/tools-icons/t$i.svg"
+  $icon = Join-Path $env:GITHUB_WORKSPACE "windows/tools-icons/t$i.png"
   if (!(Test-Path -LiteralPath $icon)) { throw "Ícone de ferramenta ausente: t$i" }
   Copy-Item -LiteralPath $icon -Destination $iconsDir
 }

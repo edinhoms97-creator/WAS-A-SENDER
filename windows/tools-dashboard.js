@@ -26,6 +26,6 @@
             this.onerror = null;
             this.src = this.getAttribute('data-original-src');
         };
-        image.src = 'images/was-tools/t' + (i + 1) + '.svg';
+        image.src = 'images/was-tools/t' + (i + 1) + '.png';
     }
 }());
