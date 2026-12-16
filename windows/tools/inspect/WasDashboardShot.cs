@@ -61,6 +61,18 @@ public static class WasDashboardShot {
                     Pump(1200);
                     Capture(form, Path.Combine(outDir, names[step]));
                 }
+                // Also review the new screens of the same page: Configurações and Suporte.
+                try {
+                    browser.Document.InvokeScript("eval", new object[] { "window.scrollTo(0,0)" });
+                    Pump(400);
+                    for (int view = 1; view <= 2; view++) {
+                        string clicked = Convert.ToString(browser.Document.InvokeScript("eval", new object[] {
+                            "(function(){var b=document.querySelectorAll('.was-hdr-actions button');if(b.length>" + view + "){b[" + view + "].click();return 'ok'}return 'sem botao'})()" }));
+                        Pump(1600);
+                        Capture(form, Path.Combine(outDir, view == 1 ? "configuracoes.png" : "suporte.png"));
+                        status += " tela" + view + "=" + clicked;
+                    }
+                } catch (Exception view) { status += " telas: " + view.Message; }
                 File.WriteAllText(Path.Combine(outDir, "render.txt"), status);
                 form.Close();
             }
