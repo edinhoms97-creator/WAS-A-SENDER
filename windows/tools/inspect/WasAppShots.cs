@@ -17,6 +17,8 @@ public static class WasAppShots {
     [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr handle, int command);
     [DllImport("user32.dll")] private static extern bool MoveWindow(IntPtr handle, int x, int y, int width, int height, bool repaint);
     [DllImport("user32.dll")] private static extern bool SetProcessDPIAware();
+    [DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] private static extern void mouse_event(uint flags, uint dx, uint dy, uint data, IntPtr extra);
 
     [STAThread]
     public static int Main(string[] args) {
@@ -50,14 +52,22 @@ public static class WasAppShots {
                 SetForegroundWindow(handle);
                 Thread.Sleep(4000);
                 Capture(handle, Path.Combine(outDir, "00-janela-principal.png"), log);
-                for (int i = 1; i <= tabs; i++) {
+                // The original window keeps its sections on a vertical rail on the left.
+                for (int i = 0; i < tabs; i++) {
                     try {
                         SetForegroundWindow(handle);
                         Thread.Sleep(400);
-                        SendKeys.SendWait("^{TAB}");
-                        Thread.Sleep(2500);
-                        Capture(handle, Path.Combine(outDir, "tab-" + i.ToString("00") + ".png"), log);
-                    } catch (Exception error) { log.AppendLine("falha na aba " + i + ": " + error.Message); }
+                        GetWindowRect(handle, out rect);
+                        int railX = rect.Left + 31;
+                        int railY = rect.Top + 91 + (46 * i);
+                        SetCursorPos(railX, railY);
+                        Thread.Sleep(150);
+                        mouse_event(0x0002, 0, 0, 0, IntPtr.Zero);
+                        mouse_event(0x0004, 0, 0, 0, IntPtr.Zero);
+                        Thread.Sleep(3000);
+                        Capture(handle, Path.Combine(outDir, "aba-" + (i + 1).ToString("00") + ".png"), log);
+                        log.AppendLine("clique na seção " + (i + 1) + " em " + railX + "," + railY);
+                    } catch (Exception error) { log.AppendLine("falha na aba " + (i + 1) + ": " + error.Message); }
                 }
             }
         } catch (Exception error) {

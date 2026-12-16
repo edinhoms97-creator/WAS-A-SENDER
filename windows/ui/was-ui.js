@@ -151,6 +151,11 @@
         else toast('Abrindo o WhatsApp…');
     }
 
+    function storage() {
+        try { return (window.localStorage && typeof window.localStorage.getItem === 'function') ? window.localStorage : null; }
+        catch (error) { return null; }
+    }
+
     function settingsSave() {
         var payload = JSON.stringify(STATE.settings);
         var result = call('settings.save', payload);
@@ -159,8 +164,10 @@
             toast('Configurações salvas');
             return true;
         }
-        try { window.localStorage.setItem('wasUiSettings', payload); STATE.settingsSource = 'navegador local'; toast('Configurações salvas'); return true; }
-        catch (error) { report(error); toast('Não foi possível salvar: ' + (result.error || error.message)); return false; }
+        var local = storage();
+        if (local) { try { local.setItem('wasUiSettings', payload); STATE.settingsSource = 'navegador local'; toast('Configurações salvas'); return true; } catch (error) { report(error); } }
+        toast('Não foi possível salvar: ' + (result.error || 'armazenamento indisponível'));
+        return false;
     }
 
     function settingsLoad() {
@@ -168,7 +175,8 @@
         var raw = null;
         if (result.ok && result.json) { raw = result.json; STATE.settingsSource = result.path || 'arquivo do aplicativo'; }
         else {
-            try { raw = window.localStorage.getItem('wasUiSettings'); if (raw) STATE.settingsSource = 'navegador local'; } catch (error) { report(error); }
+            var local = storage();
+            if (local) { try { raw = local.getItem('wasUiSettings'); if (raw) STATE.settingsSource = 'navegador local'; } catch (error) { report(error); } }
         }
         if (!raw) return;
         try {
@@ -783,16 +791,17 @@
         if (chips) chips.style.visibility = view === 'tools' ? 'visible' : 'hidden';
         if (zoom) zoom.style.visibility = view === 'tools' ? 'visible' : 'hidden';
         closeModal();
-        try {
-            if (STATE.settings.restoreLastView) window.localStorage.setItem('wasUiView', view);
-        } catch (error) { /* armazenamento opcional */ }
+        var local = storage();
+        if (local) { try { if (STATE.settings.restoreLastView) local.setItem('wasUiView', view); } catch (error) { /* armazenamento opcional */ } }
         if (!silent) {
             if (view === 'settings') { refreshStatus(function (status) { fillSettings(status); }); }
             if (view === 'support') { refreshStatus(function (status) { fillSupport(status); }); }
         }
     }
     function lastView() {
-        try { return window.localStorage.getItem('wasUiView') || 'tools'; } catch (error) { return 'tools'; }
+        var local = storage();
+        if (!local) return 'tools';
+        try { return local.getItem('wasUiView') || 'tools'; } catch (error) { return 'tools'; }
     }
 
     /* ---------- rolagem: destaca a seção visível ---------- */

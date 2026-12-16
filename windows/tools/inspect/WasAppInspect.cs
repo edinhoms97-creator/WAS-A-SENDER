@@ -43,9 +43,12 @@ public static class WasAppInspect {
         return string.Join(" > ", parts.ToArray());
     }
 
+    private static bool treeStarted;
+
     private static void Walk(Control parent, int depth) {
         foreach (Control child in parent.Controls) {
-            if (Json.Length > 0) Json.Append(',');
+            if (treeStarted) Json.Append(',');
+            treeStarted = true;
             Json.Append("{\"depth\":").Append(depth);
             Json.Append(",\"field\":"); Text(FieldName(child));
             Json.Append(",\"name\":"); Text(child.Name);

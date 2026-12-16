@@ -64,6 +64,15 @@ namespace WasVisual {
 
         private static void PaintControl(Control control) {
             // MaterialSkin draws its own controls using the application's ColorScheme.
+            // Cards are the exception: the original designer colour is light, so the card
+            // surface must follow the approved palette.
+            if (control.GetType().FullName == "MaterialSkin.Controls.MaterialCard") {
+                control.BackColor = Palette.Card;
+                control.ForeColor = Palette.Text;
+                Round(control, 10);
+                control.Paint += PaintCardBorder;
+                return;
+            }
             if (IsMaterial(control)) return;
             var grid = control as DataGridView;
             if (grid != null) { PaintGrid(grid); return; }
