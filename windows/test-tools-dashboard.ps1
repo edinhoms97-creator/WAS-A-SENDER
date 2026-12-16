@@ -48,6 +48,10 @@ public static class ToolsDashboardTest {
 '@ | Set-Content -LiteralPath $source -Encoding utf8
 $out = & $csc /nologo /target:exe /out:$exe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll $source 2>&1
 if ($LASTEXITCODE -ne 0) { $out | ForEach-Object { Write-Host "::error::$_" }; throw 'Falha ao compilar teste do dashboard.' }
-try { & $exe; if ($LASTEXITCODE -ne 0) { throw "Teste do dashboard falhou: $LASTEXITCODE." } }
+try {
+  $report = & $exe 2>&1; $code = $LASTEXITCODE
+  $report | ForEach-Object { Write-Host ("::notice title=Dashboard::$_") }
+  if ($code -ne 0) { Write-Host "::error title=Dashboard::Teste falhou com código $code."; throw "Teste do dashboard falhou: $code." }
+}
 finally { Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue }
 Write-Host '::notice title=Ferramentas::Dashboard carregou com 20 ações e cinco cards na primeira linha; ações reais ainda exigem teste funcional.'
