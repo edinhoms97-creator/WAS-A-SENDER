@@ -291,6 +291,21 @@ body { background-color: #0c1210; }
 }
 .was-inp:focus { border-color: #3aa77c; }
 .was-inp[readonly] { color: #9aa8a2; }
+/* A página original traz Bootstrap/MDB: os campos da interface precisam vencer
+   aquelas regras para manter o desenho aprovado. */
+#wasRoot .was-inp, #wasRoot input.was-inp, #wasRoot select.was-inp {
+    height: 30px !important; min-height: 30px !important; line-height: 28px !important;
+    background: #0e1411 !important; background-color: #0e1411 !important;
+    border: 1px solid #2e3b35 !important; border-radius: 7px !important;
+    color: #e8eeeb !important; font-size: 13px !important; font-family: inherit !important;
+    padding: 0 9px !important; width: 100% !important; box-sizing: border-box !important;
+    display: inline-block !important; vertical-align: middle; margin: 0 !important;
+    box-shadow: none !important; float: none !important;
+}
+#wasRoot .was-row .was-inp { width: 70% !important; }
+#wasRoot .was-inp[readonly] { color: #9aa8a2 !important; }
+#wasRoot .was-btn { box-shadow: none !important; }
+#wasRoot .was-card, #wasRoot .was-table { float: none !important; }
 select.was-inp { padding: 0 6px; height: 30px; }
 .was-row { margin: 6px 0 0 0; }
 .was-row .was-inp { display: inline-block; width: 70%; vertical-align: middle; }
