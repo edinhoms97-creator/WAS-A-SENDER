@@ -43,8 +43,12 @@ public static class WasDashboardShot {
                         scrollHeight = document.Body.ScrollRectangle.Height;
                         clientHeight = document.Body.ClientRectangle.Height;
                         status += " altura=" + scrollHeight + " janela=" + clientHeight;
-                        var errors = document.InvokeScript("eval", new object[] { "(window.__wasErrors||[]).join(' | ')" });
-                        if (errors != null) status += " errosJS=" + errors;
+                        var ready = document.InvokeScript("eval", new object[] { "String(!!window.__wasUiReady)" });
+                        status += " interfacePronta=" + ready;
+                        var chips = document.InvokeScript("eval", new object[] { "String((document.querySelectorAll('#wasChips .was-chip')||[]).length)" });
+                        status += " secoes=" + chips;
+                        var errors = document.InvokeScript("eval", new object[] { "String((window.__wasUiErrors||[]).join(' | '))" });
+                        status += " errosJS=" + errors;
                     }
                 } catch (Exception parse) { status += " metrica: " + parse.Message; }
                 Capture(form, Path.Combine(outDir, "topo.png"));

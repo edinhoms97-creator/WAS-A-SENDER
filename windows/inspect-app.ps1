@@ -49,6 +49,14 @@ if (Test-Path -LiteralPath $languages) {
   }
 }
 
+# The real application is started so the Windows presentation can be reviewed.
+$shots = Join-Path $app 'WasAppShots.exe'
+$compiled = & $csc /nologo /target:exe /out:$shots $references (Join-Path $env:GITHUB_WORKSPACE 'windows/tools/inspect/WasAppShots.cs') 2>&1
+if ($LASTEXITCODE -ne 0) { $compiled | ForEach-Object { Write-Host ("::error title=Compilação das capturas::$_") }; throw 'Não foi possível compilar as capturas do aplicativo.' }
+Push-Location $app
+try { & $shots $target (Join-Path $out 'app-shots') 3 } finally { Pop-Location }
+Get-Process 'WAS A SENDER', 'DiasSender' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+
 # Same legacy engine the application uses, with and without Internet Explorer 11 emulation.
 $shot = Join-Path $app 'WasDashboardShot.exe'
 $compiled = & $csc /nologo /target:exe /out:$shot $references (Join-Path $env:GITHUB_WORKSPACE 'windows/tools/inspect/WasDashboardShot.cs') 2>&1

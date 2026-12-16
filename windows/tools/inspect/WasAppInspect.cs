@@ -2,23 +2,18 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
-using System.Drawing.Imaging;
 using System.IO;
 using System.Reflection;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
 
 // Read-only inspection of the real WAS A SENDER window: control tree, field names,
-// grid columns, tab pages and pixel screenshots of every tab. Nothing is modified.
+// grid columns and tab pages. Nothing is modified and no dialog is opened.
 public static class WasAppInspect {
     private static readonly Dictionary<Control, string> Fields = new Dictionary<Control, string>();
     private static readonly StringBuilder Json = new StringBuilder();
     private static readonly StringBuilder Report = new StringBuilder();
 
-    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr handle);
-    [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr handle, int command);
-    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr handle, IntPtr after, int x, int y, int cx, int cy, uint flags);
 
     private static void Text(string value) {
         if (value == null) { Json.Append("null"); return; }
@@ -50,6 +45,7 @@ public static class WasAppInspect {
 
     private static void Walk(Control parent, int depth) {
         foreach (Control child in parent.Controls) {
+            if (Json.Length > 0) Json.Append(',');
             Json.Append("{\"depth\":").Append(depth);
             Json.Append(",\"field\":"); Text(FieldName(child));
             Json.Append(",\"name\":"); Text(child.Name);
@@ -89,53 +85,14 @@ public static class WasAppInspect {
         }
     }
 
-    private static string Safe(string value) {
-        var builder = new StringBuilder();
-        foreach (char c in (value ?? "")) builder.Append(char.IsLetterOrDigit(c) ? c : '-');
-        var text = builder.ToString().Trim('-');
-        while (text.Contains("--")) text = text.Replace("--", "-");
-        if (text.Length > 40) text = text.Substring(0, 40);
-        return text.Length == 0 ? "tela" : text;
-    }
 
-    private static Bitmap Capture(Form form) {
-        try {
-            var bitmap = new Bitmap(form.Width, form.Height);
-            using (var graphics = Graphics.FromImage(bitmap)) {
-                try { graphics.CopyFromScreen(form.Location, new Point(0, 0), form.Size); }
-                catch { form.DrawToBitmap(bitmap, new Rectangle(Point.Empty, form.Size)); }
-            }
-            return bitmap;
-        } catch { return null; }
-    }
 
-    private static void Save(Bitmap bitmap, string path) {
-        if (bitmap == null) { Report.AppendLine("captura indisponível: " + path); return; }
-        using (bitmap) bitmap.Save(path, ImageFormat.Png);
-        Report.AppendLine("captura: " + Path.GetFileName(path) + " " + bitmap.Width + "x" + bitmap.Height);
-    }
 
-    private static void Pump(int milliseconds) {
-        var watch = Stopwatch.StartNew();
-        while (watch.ElapsedMilliseconds < milliseconds) { Application.DoEvents(); System.Threading.Thread.Sleep(25); }
-    }
-
-    [STAThread]
+[STAThread]
     public static int Main(string[] args) {
         string exe = args[0];
         string outDir = args[1];
         Directory.CreateDirectory(outDir);
-        var shots = Path.Combine(outDir, "shots");
-        Directory.CreateDirectory(shots);
-        // A watchdog keeps the inspection short even if an original dialog blocks Show().
-        var watchdog = new System.Threading.Thread(delegate() {
-            System.Threading.Thread.Sleep(150000);
-            try { File.AppendAllText(Path.Combine(outDir, "run.txt"), "vigia: tempo esgotado\n"); } catch { }
-            Console.WriteLine("vigia: tempo esgotado");
-            Environment.Exit(3);
-        });
-        watchdog.IsBackground = true;
-        watchdog.Start();
         Form form = null;
         try {
             var assembly = Assembly.LoadFrom(exe);
@@ -212,34 +169,8 @@ public static class WasAppInspect {
             Json.Append("]\n}\n");
             File.WriteAllText(Path.Combine(outDir, "inspection.json"), Json.ToString(), new UTF8Encoding(false));
 
-            // Screenshots: one per tab page of every tab container, plus the initial window.
-            form.StartPosition = FormStartPosition.Manual;
-            form.Location = new Point(0, 0);
-            if (form.WindowState == FormWindowState.Maximized) form.WindowState = FormWindowState.Normal;
-            if (form.Width < 1200) form.Width = 1200;
-            if (form.Height < 800) form.Height = 800;
-            form.ShowInTaskbar = false;
-            form.Show();
-            SetWindowPos(form.Handle, IntPtr.Zero, 0, 0, form.Width, form.Height, 0x0040 | 0x0010);
-            ShowWindow(form.Handle, 5);
-            SetForegroundWindow(form.Handle);
-            Pump(6000);
-            Save(Capture(form), Path.Combine(shots, "00-janela-principal.png"));
-
-            int index = 1;
-            foreach (var tab in All<TabControl>(form)) {
-                for (int i = 0; i < tab.TabPages.Count; i++) {
-                    try {
-                        tab.SelectedIndex = i;
-                        Pump(1500);
-                        var name = "tab-" + index.ToString("00") + "-" + Safe(tab.Name) + "-" + i + "-" + Safe(tab.TabPages[i].Text) + ".png";
-                        Save(Capture(form), Path.Combine(shots, name));
-                        Report.AppendLine("aba: " + tab.Name + "[" + i + "] " + Key(tab.TabPages[i].Text));
-                        index++;
-                    } catch (Exception error) { Report.AppendLine("falha na aba " + tab.Name + "[" + i + "]: " + error.Message); }
-                }
-            }
-            if (form.WindowState == FormWindowState.Maximized) { }
+            form.Dispose();
+            form = null;
         } catch (Exception error) {
             File.WriteAllText(Path.Combine(outDir, "error.txt"), error.ToString(), new UTF8Encoding(false));
             Report.AppendLine("erro: " + error.Message);
@@ -248,7 +179,7 @@ public static class WasAppInspect {
             File.WriteAllText(Path.Combine(outDir, "run.txt"), Report.ToString(), new UTF8Encoding(false));
             return 1;
         }
-        try { form.Close(); form.Dispose(); } catch { }
+        if (form != null) { try { form.Close(); } catch { } try { form.Dispose(); } catch { } }
         File.WriteAllText(Path.Combine(outDir, "run.txt"), Report.ToString(), new UTF8Encoding(false));
         Console.WriteLine(Report.ToString());
         return 0;

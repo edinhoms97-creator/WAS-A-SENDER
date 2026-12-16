@@ -614,6 +614,12 @@
 
         parent.insertBefore(root, original);
         scroll.appendChild(original);
+        // The original grid is absolutely positioned inside the legacy page; inside the
+        // new screen it must follow the normal flow, below the header and the sections.
+        original.style.position = 'static';
+        original.style.top = 'auto';
+        original.style.left = 'auto';
+        original.style.width = '100%';
         original.style.padding = '0';
         original.style.margin = '0';
 
