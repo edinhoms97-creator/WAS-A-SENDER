@@ -1,1 +1,1 @@
-modo: IE11 altura=790 janela=749 interfacePronta=true secoes=4 errosJS=
+modo: IE11 altura=790 janela=749 interfacePronta=true secoes=4 errosJS= tela1=ok tela2=ok
