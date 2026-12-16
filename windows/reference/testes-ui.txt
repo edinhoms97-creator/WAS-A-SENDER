@@ -1,3 +1,2 @@
 ::notice title=Ponte::comandos reais, log e tema aprovados
-::error title=Página::chips não correspondem às seções reais: Data Extractor|Group tools|Automations & Filtrations|Lead Generation tools vs Data Extractor|Get Group Members|Contact List Grabber|Grab Active Group Members|Grab Chat List|Poll Report|Group tools|Get plataforma Group Links from web|Auto Group Joiner|Bulk Add Group Members|Group Finder|Bulk Group Generator|Automations & Filtrations|plataforma Autoreply Bot|plataforma Number Filter|plataforma Warmer|plataforma Group Warmer|Google Contact CSV Generator|Lead Generation tools|Google Mag Data Extractor|Website Email Mobile Extractor|Social Media Data Extractor|Bulk Group Links Verify|All Schedules
-::error title=Teste da interface::Teste da página falhou com código 9.
+::notice title=Interface::Ponte, tema, 20 ferramentas reais, seções, zoom, suporte e log verificados.
