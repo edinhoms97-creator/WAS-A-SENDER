@@ -1,0 +1,1688 @@
+﻿<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="initial-scale=0.1">
+  
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  <title>UNTITLED</title>
+  
+  <!-- Bootstrap core CSS -->
+  <link href="css/bootstrap.min.css" rel="stylesheet">
+  <!-- Material Design Bootstrap -->
+  <link href="css/mdb.min.css" rel="stylesheet">
+
+  <link href="css/animated-counter-prograssbar.css" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.7.0/css/all.css" integrity="sha384-lZN37f5QGtY3VHgisS14W3ExzMWZxybE1SJSEsQp9S+oqd12jhcu+A56Ebc1zFSJ" crossorigin="anonymous">
+  
+<style>
+
+.col-md-4 {
+    -ms-flex: 0 0 25%;
+    flex: 0 0 33.333333%;
+    max-width: 33.333333%;
+	}
+  .col-md-6 {
+    -ms-flex: 0 0 50%;
+    flex: 0 0 50%;
+    max-width: 50%;
+	}
+  .col-md-4 {
+    -ms-flex: 0 0 25%;
+    flex: 0 0 33.333333%;
+    max-width: 33.333333%;
+	}
+  .col-md-3 {
+    -ms-flex: 0 0 25%;
+    flex: 0 0 25%;
+    max-width: 25%;
+    margin-bottom: 15px;
+    margin-top: 0px;
+
+	}
+  .col-md-4 {
+    margin-bottom: 15px;
+    margin-top: 15px;
+  }
+  .full-width
+  {
+    width: 100%;
+    margin: 0;
+  }
+  .card-title
+  {
+    color: rgb(83, 83, 83);
+  }
+  .card{
+    box-shadow: 2px 2px 2px 2px rgb(241, 241, 241), 1px 1px 10px 5px rgb(228, 228, 228) !important;
+    
+  }
+  .progress
+  {
+    margin: 0;
+  }
+  .Poor{
+    background-color: yellow;
+    color: #750202;
+  }
+  .Weak{
+    background-color: #ffcf00;
+    color: #000000;
+  }
+  .Good
+  {
+    background-color: #90ff7c;
+    color: #656565;
+  }
+  .Better
+  {
+    background-color: #29e408;
+    color: #ffffff;
+  }
+  .Best
+  {
+    background-color: #126d01;
+    color: #ffffff;
+  }
+  .DontKnow
+  {
+    background-color: #8d8d8d;
+    color: #ffffff;
+  }
+  .center {
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .text-center
+  {
+    text-align: center;
+  }
+
+  .p-3
+  {
+    padding:10px !important;
+  }
+
+.card .card-body h5
+{
+
+}
+
+</style>
+
+
+
+<style id="was-ui-style">
+/* WAS A SENDER — identidade visual do index.html aplicada ao HelpDocs do aplicativo.
+   Motor alvo: WebBrowser legado do Windows (IE11 emulado). Sem variáveis CSS, sem grid,
+   sem filtros exóticos. Nada aqui altera o funcionamento das ferramentas: apenas a pele. */
+
+html, body {
+    background: #0c1210 !important;
+    background-color: #0c1210 !important;
+    color: #e8eeeb !important;
+    font-family: Inter, Roboto, "Segoe UI", system-ui, -apple-system, Arial, sans-serif !important;
+    -webkit-font-smoothing: antialiased;
+}
+body { margin: 0 !important; padding: 0 !important; }
+#wasRoot * { box-sizing: border-box; }
+
+/* thinner, dark scrollbars in the legacy engine */
+html, body, .was-scroll {
+    scrollbar-face-color: #2a3731;
+    scrollbar-shadow-color: #0c1210;
+    scrollbar-highlight-color: #3b4843;
+    scrollbar-3dlight-color: #0c1210;
+    scrollbar-darkshadow-color: #0c1210;
+    scrollbar-track-color: #111915;
+    scrollbar-arrow-color: #9aa8a2;
+}
+
+#wasRoot { padding: 19px 22px 22px 23px; min-height: 100%; background: #0c1210; }
+
+/* ---------- cabeçalho ---------- */
+.was-hdr { display: block; }
+.was-hdr h1 { font-size: 24px; line-height: 29px; font-weight: 600; color: #fff; letter-spacing: -.1px; margin: 0; padding: 0; }
+.was-hdr p { font-size: 14px; color: #9aa8a2; margin: 2px 0 0 0; line-height: 19px; }
+.was-hdr-row { display: block; white-space: nowrap; }
+.was-hdr-row .was-hdr { display: inline-block; vertical-align: middle; max-width: 62%; white-space: normal; }
+.was-hdr-actions { display: inline-block; vertical-align: middle; text-align: right; width: 38%; white-space: normal; }
+.was-pill {
+    display: inline-block; background: #1a221e; border: 1px solid #26332d; border-radius: 999px;
+    padding: 4px 10px; font-size: 11.5px; color: #aab5b0; line-height: 16px; margin: 0 0 0 8px; vertical-align: middle;
+}
+.was-pill b { color: #dff7ec; font-weight: 600; }
+
+/* ---------- botões ---------- */
+.was-btn {
+    display: inline-block; font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: .25px;
+    text-transform: uppercase; border-radius: 6px; border: 1px solid transparent; padding: 0 12px; height: 30px;
+    line-height: 28px; cursor: pointer; text-decoration: none; white-space: nowrap; vertical-align: middle;
+    background: #1d2b25; color: #e6ece9; text-align: center;
+}
+.was-btn:hover { text-decoration: none; }
+.was-btn-green { background: #237052; background: linear-gradient(#237052, #1c5f45); border-color: #3aa77c; color: #f2fff9; }
+.was-btn-green:hover { background: #2a8360; }
+.was-btn-soft { background: #17402f; background: linear-gradient(#17402f, #133628); border-color: #2f8f68; color: #f2fff9; }
+.was-btn-soft:hover { background: #1d4d39; }
+.was-btn-dark { background: #151d19; border-color: #36453e; color: #e6ece9; }
+.was-btn-dark:hover { background: #1d2722; }
+.was-btn-sm { height: 26px; line-height: 24px; font-size: 11px; padding: 0 10px; }
+.was-btn[disabled] { opacity: .5; cursor: default; }
+
+/* ---------- barra de ferramentas ---------- */
+.was-toolbar { display: block; margin: 15px 0 0 0; white-space: nowrap; }
+.was-toolbar-left { display: inline-block; vertical-align: middle; white-space: nowrap; }
+.was-toolbar-right { display: inline-block; vertical-align: middle; float: right; white-space: nowrap; }
+
+.was-chip {
+    display: inline-block; height: 26px; line-height: 24px; padding: 0 12px; margin: 0 8px 8px 0;
+    border-radius: 999px; border: 1px solid #2c3a34; background: #131b17; font-size: 12px; color: #d3dcd8;
+    cursor: pointer; font-family: inherit;
+}
+.was-chip:hover { border-color: #47705e; }
+.was-chip.was-on { background: #1b5440; background: linear-gradient(#1b5440, #164634); border-color: #3aa77c; color: #fff; }
+
+.was-zoom {
+    display: inline-block; height: 28px; line-height: 26px; border: 1px solid #2c3a34; border-radius: 6px;
+    background: #111815; padding: 0 6px; font-size: 11.5px; color: #a8b5af; margin-left: 6px; vertical-align: middle;
+}
+.was-zoom span { vertical-align: middle; }
+.was-zoom b { color: #eef3f0; font-weight: 500; }
+.was-zoom button {
+    width: 22px; height: 22px; line-height: 20px; border: 0; background: transparent; color: #dfe7e3;
+    font-size: 15px; cursor: pointer; border-radius: 5px; font-family: inherit; padding: 0; margin: 0 1px;
+    vertical-align: middle;
+}
+.was-zoom button:hover { background: #22312a; color: #3ddc97; }
+.was-zoom .was-zoom-val { display: inline-block; min-width: 34px; text-align: center; color: #eef3f0; }
+
+/* ---------- cartões de ferramenta (marcação original preservada) ---------- */
+.was-scroll { margin-top: 8px; padding-right: 2px; overflow-y: auto; overflow-x: hidden; }
+.mainsection { padding: 0 !important; margin: 0 !important; }
+
+.mainsection > div { margin: 0 0 4px 0 !important; padding: 0 !important; }
+.mainsection h5[id^="txt_"] {
+    color: #e6ece9 !important; font-size: 12.5px !important; font-weight: 500 !important;
+    line-height: 16px !important; margin: 10px 0 6px 0 !important; padding: 0 !important; letter-spacing: .1px;
+}
+.mainsection .col-md-12, .mainsection .col-md-3 {
+    padding: 0 !important; margin: 0 !important; display: inline-block; vertical-align: top;
+}
+.mainsection .col-md-3 {
+    width: 19.2% !important; min-width: 0 !important; max-width: 19.2% !important;
+    -ms-flex: 0 0 19.2% !important; flex: 0 0 19.2% !important;
+}
+.mainsection .col-md-12 { font-size: 0; }
+.mainsection .card {
+    background: #151f1b !important;
+    background: linear-gradient(#141d19, #101713) !important;
+    border: 1px solid #26332d !important; border-radius: 9px !important; box-shadow: none !important;
+    height: 108px; padding: 11px 9px 9px 9px; margin: 0 6px 12px 0 !important; text-align: center;
+    width: auto !important; position: relative; font-size: 12px; overflow: hidden;
+}
+.mainsection .card:hover { border-color: #3a7d62 !important; box-shadow: 0 0 14px rgba(46, 185, 133, .12) !important; }
+.mainsection .card-block { padding: 0 !important; margin: 0 !important; height: 100%; }
+.mainsection .card img {
+    width: 25px !important; height: 25px !important; display: inline-block; object-fit: contain;
+    margin: 0 auto 5px auto !important; vertical-align: middle;
+}
+.mainsection .card-title {
+    color: #e4eeea !important; font-size: 11.5px !important; line-height: 14px !important; font-weight: 400;
+    margin: 0 0 7px 0 !important; height: 42px; overflow: hidden; display: block;
+}
+.mainsection .card .btn, .mainsection .card button {
+    display: block !important; width: 100% !important; background: #1f6148 !important;
+    background: linear-gradient(#1f6148, #195239) !important; color: #eafff5 !important;
+    border: 1px solid #2f8f68 !important; border-radius: 4px !important; font-size: 10.5px !important;
+    font-weight: 600 !important; letter-spacing: .2px; padding: 4px 3px !important; margin: 0 !important;
+    box-shadow: none !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    text-transform: uppercase; cursor: pointer; height: 23px; line-height: 15px;
+}
+.mainsection .card .btn:hover, .mainsection .card button:hover { background: #27805f !important; }
+
+/* ---------- telas novas (Configurações / Suporte) ---------- */
+.was-screen { display: none; }
+.was-screen.was-current { display: block; }
+.was-card {
+    background: #151f1b; background: linear-gradient(#151f1b, #111916);
+    border: 1px solid #1f2e28; border-radius: 10px; padding: 14px 15px; margin: 0 0 16px 0;
+}
+.was-card h3 { font-size: 16.5px; font-weight: 600; color: #fff; margin: 0 0 4px 0; line-height: 22px; }
+.was-card .was-sub { font-size: 13px; color: #9aa8a2; line-height: 18px; margin: 0 0 10px 0; }
+.was-cols { font-size: 0; }
+.was-col { display: inline-block; vertical-align: top; font-size: 13px; }
+.was-col-2 { width: 49%; margin-right: 2%; }
+.was-col-2-last { width: 49%; }
+.was-lbl { display: block; font-size: 13px; color: #9aa8a2; line-height: 16px; margin: 12px 0 5px 0; }
+.was-inp {
+    height: 30px; background: #0e1411; border: 1px solid #2e3b35; border-radius: 7px; padding: 0 9px;
+    font-size: 13px; color: #e8eeeb; width: 100%; font-family: inherit; outline: none;
+}
+.was-inp:focus { border-color: #3aa77c; }
+.was-inp[readonly] { color: #9aa8a2; }
+select.was-inp { padding: 0 6px; height: 30px; }
+.was-row { margin: 6px 0 0 0; }
+.was-row .was-inp { display: inline-block; width: 70%; vertical-align: middle; }
+.was-row .was-btn { vertical-align: middle; margin-left: 6px; }
+
+.was-switch-row { display: block; margin: 12px 0 0 0; cursor: pointer; }
+.was-switch-row .was-switch, .was-switch-row .was-switch-label { display: inline-block; vertical-align: middle; }
+.was-switch {
+    width: 34px; height: 20px; border-radius: 10px; background: #35403b; border: 1px solid #3d4a44;
+    position: relative; margin-right: 9px; cursor: pointer;
+}
+.was-switch i { position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #aab4af; }
+.was-switch.was-on { background: #2fb985; border-color: #3fd09a; }
+.was-switch.was-on i { left: 16px; background: #fff; }
+.was-switch-label { font-size: 13px; color: #e4ebe8; line-height: 20px; }
+
+.was-list-item {
+    border: 1px solid #1f2e28; border-radius: 8px; background: #0e1411; padding: 9px 11px; margin: 0 0 8px 0;
+}
+.was-list-item b { display: block; font-size: 13px; color: #fff; font-weight: 600; }
+.was-list-item span { font-size: 11.5px; color: #8fa098; }
+.was-list-item .was-btn { float: right; margin-top: -2px; }
+.was-empty { text-align: center; color: #8fa098; font-size: 12.5px; padding: 18px 0; }
+
+.was-kv { font-size: 12.5px; color: #cdd7d3; line-height: 20px; }
+.was-kv b { color: #fff; font-weight: 600; }
+.was-sep { height: 1px; background: #26332d; margin: 14px 0; }
+
+/* suporte */
+.was-qr {
+    width: 162px; height: 162px; border-radius: 12px; background: #fff; padding: 12px; margin: 16px auto 0 auto;
+    box-shadow: 0 0 0 4px #121a16, 0 0 0 5px #2f6b52; text-align: center;
+}
+.was-qr img { width: 138px; height: 138px; display: block; }
+.was-num { font-size: 20px; font-weight: 600; color: #fff; line-height: 24px; text-align: center; margin: 14px 0 0 0; }
+.was-mail { font-size: 20px; font-weight: 600; color: #2fb985; line-height: 26px; text-align: center; margin: 26px 0 0 0; word-break: break-all; }
+.was-center { text-align: center; }
+.was-support-actions { text-align: center; margin: 11px 0 0 0; }
+.was-support-actions .was-btn { margin: 0 5px; }
+.was-hours { font-size: 13.5px; color: #dfe7e3; line-height: 20px; }
+
+/* ---------- modal ---------- */
+.was-back {
+    position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: #030605; z-index: 9500;
+    -ms-filter: "progid:DXImageTransform.Microsoft.Alpha(Opacity=88)"; filter: alpha(opacity=88);
+    display: none;
+}
+.was-back.was-open { display: block; }
+.was-modal {
+    position: absolute; left: 50%; top: 40px; width: 520px; margin-left: -260px;
+    background: #151f1b; background: linear-gradient(#151f1b, #101714);
+    border: 1px solid #2a3a33; border-radius: 12px; box-shadow: 0 24px 70px rgba(0, 0, 0, .7);
+    max-height: 84%; overflow: auto;
+}
+.was-modal-narrow { width: 440px; margin-left: -220px; }
+.was-modal h3 { font-size: 16px; font-weight: 600; color: #fff; margin: 0; padding: 14px 16px 12px 16px; border-bottom: 1px solid #1f2e28; }
+.was-modal-close {
+    float: right; width: 26px; height: 26px; line-height: 24px; text-align: center; border: 0; border-radius: 6px;
+    background: transparent; color: #b8c4be; font-size: 16px; cursor: pointer; margin: 6px 8px 0 0; font-family: inherit;
+}
+.was-modal-close:hover { background: #22312a; color: #fff; }
+.was-modal-body { padding: 16px; font-size: 13px; color: #cdd7d3; }
+.was-modal-foot { text-align: right; margin: 16px 0 0 0; }
+.was-modal-foot .was-btn { margin-left: 8px; }
+
+/* ---------- aviso flutuante ---------- */
+.was-toast {
+    position: fixed; left: 50%; bottom: 22px; margin-left: -140px; width: 280px; text-align: center;
+    background: #17241e; border: 1px solid #2f8f68; color: #eafff5; border-radius: 8px; padding: 9px 14px;
+    font-size: 12.5px; z-index: 9600; display: none; box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+}
+.was-toast.was-open { display: block; }
+
+/* ---------- tabela de diagnóstico ---------- */
+.was-table { width: 100%; border: 1px solid #26332d; border-radius: 6px; background: #0e1411; border-collapse: collapse; }
+.was-table th {
+    background: #151d19; color: #aebbb5; font-size: 11.5px; font-weight: 500; text-align: left;
+    padding: 6px 9px; border-bottom: 1px solid #26332d; border-right: 1px solid #1d2923;
+}
+.was-table td { padding: 0 9px; font-size: 12px; color: #cdd7d3; height: 26px; border-right: 1px solid #1d2923; border-bottom: 1px solid #1d2923; }
+.was-table tr:last-child td { border-bottom: 0; }
+.was-table td:last-child, .was-table th:last-child { border-right: 0; }
+.was-mono { font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 11.5px; }
+
+</style>
+</head>
+  <body >
+  <br>
+  <main style="width:100%">
+    <div class="mainsection" style="position: absolute;top:0;left: 0;width: 100%;padding:10px">
+	
+	<div class="" style="margin-bottom: 10px;">
+	  <div class="" style="padding:10px;">
+		<h5 class="" id="txt_DataExtractor">Data Extractor</h5>
+		
+			<div class="col-md-12">
+				<div class="row">
+				
+					<div class="col-md-3" id="Box_GetGroupMembers">
+					  <div class="card">
+						<div class="card-block p-3">
+							<div class="row">
+							  <div class="col-md-12">
+								<img src="images/GetWhatsAppGroup_Members_BLACK.png" class="center">
+							  </div>
+							</div>
+						  
+						  <h5 class="card-title text-center" id="txtGetGroupMembers">Get Group Members </h5>
+						  <button  type="button" data-id="GrabGroupMembers"  data-toggle="modal" class="btn btn-primary full-width"  >
+							<i class="fas fa-external-link-alt" data-id="GrabGroupMembers" ></i>
+							
+							<span data-id="GrabGroupMembers"  class="grabnow">GRAB NOW</span>
+						  </button>
+						</div>
+						
+					  </div>
+					</div>
+					
+					
+					
+					 <div class="col-md-3" id="Box_ContactListGrabber">
+					  <div class="card">
+						<div class="card-block p-3">
+						  
+							<div class="row">
+							  <div class="col-md-12">
+								<img src="images/WContactList_BLACK.png" class="center">
+							  </div>
+							</div>
+						  <h5 class="card-title text-center" id="txtContactListGrabber">Contact List Grabber</h5>
+						  <button  type="button" data-toggle="modal" class="btn btn-primary full-width"  data-id="ContactListGrabber">
+							<i class="fas fa-external-link-alt" data-id="ContactListGrabber"></i> <span class="grabnow" data-id="ContactListGrabber">GRAB NOW</span></button>
+						</div>
+					  </div>
+					</div>
+					
+					
+					<div class="col-md-3" id="Box_GrabActiveGroupMembers">
+					  <div class="card">
+						<div class="card-block p-3">
+						  
+							<div class="row">
+							  <div class="col-md-12">
+								<img src="images/ActiveGroupMember_BLACK.png" class="center">
+							  </div>
+							</div>
+						  <h5 class="card-title text-center" id="txtGrabActiveGroupMembers">Grab Active Group Members</h5>
+						  <button  type="button" data-toggle="modal" class="btn btn-primary full-width"  data-id="GrabActiveGroupMembers">
+							<i class="fas fa-external-link-alt" data-id="GrabActiveGroupMembers"></i> <span class="grabnow" data-id="GrabActiveGroupMembers">GRAB NOW</span></button>
+						</div>
+					  </div>
+					</div>
+					
+					
+					<div class="col-md-3" id="Box_GrabChatList">
+					  <div class="card">
+						<div class="card-block p-3">
+						  
+							<div class="row">
+							  <div class="col-md-12">
+								<img src="images/ChatList_BLACK.png" class="center">
+							  </div>
+							</div>
+						  <h5 class="card-title text-center" id="txtGrabChatList">Grab Chat List</h5>
+						  <button  type="button" data-toggle="modal" class="btn btn-primary full-width"  data-id="GrabChatList">
+							<i class="fas fa-external-link-alt" data-id="GrabChatList"></i> <span class="grabnow" data-id="GrabChatList">GRAB NOW</span></button>
+						</div>
+					  </div>
+					</div>
+					
+					<div class="col-md-3" id="Box_PollReport">
+					  <div class="card">
+						<div class="card-block p-3">
+						  
+							<div class="row">
+							  <div class="col-md-12">
+								<img src="images/PollReport_BLACK.png" class="center">
+							  </div>
+							</div>
+						  <h5 class="card-title text-center" id="txtPollReport">Poll Report</h5>
+						  <button  type="button" data-toggle="modal" class="btn btn-primary full-width"  data-id="PollReport">
+							<i class="fas fa-external-link-alt" data-id="PollReport"></i> <span class="startnow" data-id="PollReport">START NOW</span></button>
+						</div>
+					  </div>
+					</div>
+					
+					
+					
+				
+				</div>
+			</div>
+		
+		
+	  </div>
+	</div>
+	
+	<div class="" style="margin-bottom: 10px;">
+	  <div class="" style="padding:10px;">
+		<h5 class="" id="txt_Grouptools">Group tools</h5>
+		
+			<div class="col-md-12">
+				<div class="row">
+				
+					<div class="col-md-3" id="Box_GetWhatsAppGroupLinksfromweb">
+					  <div class="card">
+						<div class="card-block p-3">
+						  
+							<div class="row">
+							  <div class="col-md-12">
+								<img src="images/GetGroupLinksFromWeb_BLACK.png" class="center">
+							  </div>
+							</div>
+						  
+						  <h5 class="card-title text-center" id="txtGetWhatsAppGroupLinksfromweb">Get plataforma Group Links from web</h5>
+						  <button  type="button"  data-toggle="modal" class="btn btn-primary full-width"  data-id="GetWhatsAppGroupLinksfromweb">
+							<i class="fas fa-external-link-alt" data-id="GetWhatsAppGroupLinksfromweb"></i> <span class="grabnow" data-id="GetWhatsAppGroupLinksfromweb">GRAB NOW</span></button>
+						</div>
+					  </div>
+					</div>
+					
+					
+					
+					<div class="col-md-3" id="Box_AutoGroupJoiner">
+					  <div class="card">
+						<div class="card-block p-3">
+						  
+							<div class="row">
+							  <div class="col-md-12">
+								<img src="images/GroupJoiner_BLACK.png" class="center">
+							  </div>
+							</div>
+						  <h5 class="card-title text-center" id="txtAutoGroupJoiner">Auto Group Joiner</h5>
+						  <button  type="button" data-toggle="modal" class="btn btn-primary full-width"  data-id="AutoGroupJoiner">
+							<i class="fas fa-external-link-alt" data-id="AutoGroupJoiner"></i> <span class="startnow" data-id="AutoGroupJoiner">START NOW</span></button>
+						</div>
+					  </div>
+					</div>
+					
+					<div class="col-md-3" id="Box_BulkAddGroupMembers">
+					  <div class="card">
+						<div class="card-block p-3">
+						  
+							<div class="row">
+							  <div class="col-md-12">
+								<img src="images/AddGroupMember_BLACK.png" class="center">
+							  </div>
+							</div>
+						  <h5 class="card-title text-center" id="txtBulkAddGroupMembers">Bulk Add Group Members</h5>
+						  <button  type="button" data-toggle="modal" class="btn btn-primary full-width" data-id="BulkAddGroupMembers" >
+							<i class="fas fa-external-link-alt" data-id="BulkAddGroupMembers"></i> <span class="startnow" data-id="BulkAddGroupMembers">START NOW</span></button>
+						</div>
+					  </div>
+					</div>
+					
+					<div class="col-md-3" id="Box_GroupFinder">
+					  <div class="card">
+						<div class="card-block p-3">
+						  
+							<div class="row">
+							  <div class="col-md-12">
+								<img src="images/GriupFinder_BLACK.png" class="center">
+							  </div>
+							</div>
+						  <h5 class="card-title text-center" id="txtGroupFinder">Group Finder</h5>
+						  <button  type="button" data-toggle="modal" class="btn btn-primary full-width"  data-id="GroupFinder" >
+							<i class="fas fa-external-link-alt" data-id="GroupFinder" ></i> <span class="startnow" data-id="GroupFinder" >START NOW</span></button>
+						</div>
+					  </div>
+					</div>
+
+					<div class="col-md-3" id="Box_BulkGroupGenerator">
+					  <div class="card">
+						<div class="card-block p-3">
+						  
+							<div class="row">
+							  <div class="col-md-12">
+								<img src="images/CreateBulkWhatsAppGroup_BLACK.png" class="center">
+							  </div>
+							</div>
+						  <h5 class="card-title text-center" id="txtBulkGroupGenerator">Bulk Group Generator</h5>
+						  <button  type="button" data-toggle="modal" class="btn btn-primary full-width"  data-id="BulkGroupGenerator">
+							<i class="fas fa-external-link-alt" data-id="BulkGroupGenerator"></i> <span class="startnow" data-id="BulkGroupGenerator">START NOW</span></button>
+						</div>
+					  </div>
+					</div>
+					
+					<div class="col-md-3" id="Box_GroupLinkVerify">
+					  <div class="card">
+						<div class="card-block p-3">
+							<div class="row">
+							  <div class="col-md-12">
+								<img src="images/WhatsAppGroupLink_Verify_BLACK.png" class="center">
+							  </div>
+							</div>
+						  <h5 class="card-title text-center" id="txtGroupLinkVerify">Bulk Group Links Verify</h5>
+						  <button  type="button" data-toggle="modal" class="btn btn-primary full-width"  data-id="GroupLinkVerify">
+							<i class="fas fa-external-link-alt" data-id="GroupLinkVerify"></i> <span class="startnow" data-id="GroupLinkVerify">START NOW</span></button>
+						</div>
+					  </div>
+					</div>
+					
+				
+				</div>
+			</div>
+		
+		
+	  </div>
+	</div>
+	
+	<div class="" style="margin-bottom: 10px;">
+	  <div class="" style="padding:10px;">
+		<h5 class="" id="txt_Automations_n_Filtrations">Automations & Filtrations</h5>
+		
+			<div class="col-md-12">
+				<div class="row">
+				
+					<div class="col-md-3" id="Box_WhatsAppAutoreplyBot">
+					  <div class="card">
+						<div class="card-block p-3">
+						  
+							<div class="row">
+							  <div class="col-md-12">
+								<img src="images/WhatsAPpBot_BLACK.png" class="center">
+							  </div>
+							</div>
+						  
+						  <h5 class="card-title text-center" id="txtWhatsAppAutoreplyBot">plataforma Autoreply Bot</h5>
+						  <button  type="button" data-toggle="modal" class="btn btn-primary full-width"  data-id="WhatsAppAutoreplyBot">
+							<i class="fas fa-external-link-alt" data-id="WhatsAppAutoreplyBot"></i> <span class="startnow" data-id="WhatsAppAutoreplyBot">START NOW</span></button>
+						</div>
+					  </div>
+					</div>
+					
+					
+					
+					<div class="col-md-3" id="Box_WhatsAppNumberFilter">
+					  <div class="card">
+						<div class="card-block p-3">
+						  
+							<div class="row">
+							  <div class="col-md-12">
+								<img src="images/NumberFilter_BLACK.png" class="center">
+							  </div>
+							</div>
+						  <h5 class="card-title text-center" id="txtWhatsAppNumberFilter">plataforma Number Filter</h5>
+						  <button  type="button" data-toggle="modal" class="btn btn-primary full-width" data-id="WhatsAppNumberFilter" >
+							<i class="fas fa-external-link-alt" data-id="WhatsAppNumberFilter"></i> <span class="startnow" data-id="WhatsAppNumberFilter">START NOW</span></button>
+						</div>
+					  </div>
+					</div>
+					
+					
+					 <div class="col-md-3" id="Box_WhatsAppWarmer">
+					  <div class="card">
+						<div class="card-block p-3">
+						  
+							<div class="row">
+							  <div class="col-md-12">
+								<img src="images/warmer2.png" class="center">
+							  </div>
+							</div>
+						  <h5 class="card-title text-center" id="txtWhatsAppWarmer">plataforma Warmer</h5>
+						  <button  type="button" data-toggle="modal" class="btn btn-primary full-width"  data-id="WhatsAppWarmer">
+							<i class="fas fa-external-link-alt" data-id="WhatsAppWarmer"></i> <span class="startnow" data-id="WhatsAppWarmer">START NOW</span></button>
+						</div>
+					  </div>
+					</div>
+					
+					
+					<div class="col-md-3" id="Box_WhatsAppWarmerGroup">
+					  <div class="card">
+						<div class="card-block p-3">
+						  
+							<div class="row">
+							  <div class="col-md-12">
+								<img src="images/group_warmer.png" class="center">
+							  </div>
+							</div>
+						  <h5 class="card-title text-center" id="txtWhatsAppWarmerGroup">plataforma Group Warmer</h5>
+						  <button  type="button" data-toggle="modal" class="btn btn-primary full-width"  data-id="WhatsAppWarmerGroup">
+							<i class="fas fa-external-link-alt" data-id="WhatsAppWarmerGroup"></i> <span class="startnow" data-id="WhatsAppWarmerGroup">START NOW</span></button>
+						</div>
+					  </div>
+					</div>
+					
+					<div class="col-md-3" id="Box_Scheduler">
+					  <div class="card">
+						<div class="card-block p-3">
+							<div class="row">
+							  <div class="col-md-12">
+								<img src="images/Scheduler_BLACK.png" class="center">
+							  </div>
+							</div>
+						  <h5 class="card-title text-center" id="txtScheduler">All Schedules</h5>
+						  <button  type="button" data-toggle="modal" class="btn btn-primary full-width"  data-id="Scheduler">
+							<i class="fas fa-external-link-alt" data-id="Scheduler"></i> <span class="startnow" data-id="Scheduler">START NOW</span></button>
+						</div>
+					  </div>
+					</div>
+					
+				
+				</div>
+			</div>
+		
+		
+	  </div>
+	</div>
+
+	
+	<div class="" style="margin-bottom: 10px;">
+	  <div style="padding:10px;">
+		<h5 class="" id="txt_LeadGenerationtools">Lead Generation tools</h5>
+		
+			<div class="col-md-12">
+				<div class="row">
+				
+					<div class="col-md-3" id="Box_GoogleMagDataExtractor">
+					  <div class="card">
+						<div class="card-block p-3">
+						  
+							<div class="row">
+							  <div class="col-md-12">
+								<img src="images/GoogleMap_BLACK.png" class="center">
+							  </div>
+							</div>
+						  <h5 class="card-title text-center" id="txtGoogleMagDataExtractor">Google Mag Data Extractor</h5>
+						  <button  type="button" data-toggle="modal" class="btn btn-primary full-width"  data-id="GoogleMagDataExtractor">
+							<i class="fas fa-external-link-alt" data-id="GoogleMagDataExtractor"></i> <span class="grabnow" data-id="GoogleMagDataExtractor">GRAB NOW</span></button>
+						</div>
+					  </div>
+					</div>
+					
+					<div class="col-md-3" id="Box_WebsiteEmailMobileExtractor">
+					  <div class="card">
+						<div class="card-block p-3">
+						  
+							<div class="row">
+							  <div class="col-md-12">
+								<img src="images/WebExtract.png" class="center">
+							  </div>
+							</div>
+						  <h5 class="card-title text-center" id="txtWebsiteEmailMobileExtractor">Website Email Mobile Extractor</h5>
+						  <button  type="button" data-toggle="modal" class="btn btn-primary full-width"   data-id="WebsiteEmailMobileExtractor">
+							<i class="fas fa-external-link-alt"  data-id="WebsiteEmailMobileExtractor"></i> <span class="startnow"  data-id="WebsiteEmailMobileExtractor">START NOW</span></button>
+						</div>
+					  </div>
+					</div>
+					
+					<div class="col-md-3" id="Box_SocialMediaExtractor">
+					  <div class="card">
+						<div class="card-block p-3">
+							<div class="row">
+							  <div class="col-md-12">
+								<img src="images/Social_Media_Data_Extractor.png" class="center">
+							  </div>
+							</div>
+						  <h5 class="card-title text-center" id="txtSocialMediaExtractor">Social Media Data Extractor</h5>
+						  <button  type="button" data-toggle="modal" class="btn btn-primary full-width"  data-id="SocialMediaExtractor">
+							<i class="fas fa-external-link-alt" data-id="SocialMediaExtractor"></i> <span class="startnow" data-id="SocialMediaExtractor">START NOW</span></button>
+						</div>
+					  </div>
+					</div>
+					
+					<div class="col-md-3" id="Box_GoogleContactCSVGenerator">
+					  <div class="card">
+						<div class="card-block p-3">
+						  
+							<div class="row">
+							  <div class="col-md-12">
+								<img src="images/CSV_BLACK.png" class="center">
+							  </div>
+							</div>
+						  <h5 class="card-title text-center" id="txtGoogleContactCSVGenerator">Google Contact CSV Generator</h5>
+						  <button  type="button" data-toggle="modal" class="btn btn-primary full-width"  data-id="GoogleContactCSVGenerator">
+							<i class="fas fa-external-link-alt" data-id="GoogleContactCSVGenerator"></i> <span class="startnow" data-id="GoogleContactCSVGenerator">START NOW</span></button>
+						</div>
+					  </div>
+					</div>
+					
+					
+					
+				
+				</div>
+			</div>
+		
+		
+	  </div>
+	</div>	
+	
+    
+  </div>
+  </main>
+
+  <div class="box" style="position: fixed;right: 0;top: 0;">
+    <div aria-label="Vertical button group" role="group" class="btn-group-vertical"> 
+      <button class="btn btn-primary zoom" type="button" style="margin: 0;padding: 5px;"><i class="fas fa-search-plus"></i></button> 
+      <button class="btn btn-primary zoom-out" type="button" style="padding: 5px;"><i class="fas fa-search-minus"></i></button>
+    </div>
+  </div>
+
+
+
+
+
+
+  
+  <script type="text/javascript" src="js/jquery.min.js"></script>
+   <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.11.0/umd/popper.min.js" integrity="sha384-b/U6ypiBEHpOf/4+1nzFpr53nxSS+GLCkfwBdFNTxtclqqenISfwAzpKaMNFNmj4" crossorigin="anonymous"></script>
+  <script type="text/javascript" src="js/bootstrap.min.js"></script>
+  <script type="text/javascript" src="js/mdb.min.js"></script>
+  
+  <script type="text/javascript">
+
+    $(document).ready(function(){
+      var zoom = 1;
+      
+		$('.zoom').on('click', function(){
+			zoom += 0.1;
+      $('.mainsection').css('zoom',zoom)
+		});
+		$('.zoom-out').on('click', function(){
+			zoom -= 0.1;
+      $('.mainsection').css('zoom',zoom)
+		});
+    })
+    $("body").on("contextmenu",function(){
+       return false;
+    }); 
+  </script>
+
+  <script type="text/javascript">
+
+    function changeLabel(elementid,text)
+    {
+      $('#'+ elementid).text(text)
+    }
+    function changeLabelByClass(elementid,text)
+    {
+      $('.'+ elementid).text(text)
+    }
+
+    function setEnableDesable(elementid,text)
+    {
+      if(text=="True")
+      {
+        $('#'+ elementid).show()
+      }
+      if(text=="False")
+      {
+        $('#'+ elementid).hide()
+      }
+      
+    }
+
+var ctrlKeyDown = false;
+
+$(document).ready(function(){    
+    $(document).on("keydown", keydown);
+    $(document).on("keyup", keyup);
+});
+
+function keydown(e) { 
+
+    if ((e.which || e.keyCode) == 116 || ((e.which || e.keyCode) == 82 && ctrlKeyDown)) {
+        // Pressing F5 or Ctrl+R
+        e.preventDefault();
+    } else if ((e.which || e.keyCode) == 17) {
+        // Pressing  only Ctrl
+        ctrlKeyDown = true;
+    }
+};
+
+function keyup(e){
+    // Key up Ctrl
+    if ((e.which || e.keyCode) == 17) 
+        ctrlKeyDown = false;
+};
+  </script>
+
+
+<script id="was-ui-script">
+/* WAS A SENDER — camada de interface do HelpDocs.
+   ES5 puro (motor legado). Não cria dados: todo número exibido vem do aplicativo
+   (ponte COM) ou da própria página. As 20 ferramentas continuam sendo os elementos
+   originais, apenas reposicionados e reestilizados. */
+(function () {
+    'use strict';
+
+    var SUPPORT_NUMBER = '5511977888609';
+    var SUPPORT_MAIL = 'smartmacro77@gmail.com';
+    var ERRORS = [];
+    window.__wasUiErrors = ERRORS;
+    window.__wasUiReady = false;
+
+    var STATE = {
+        view: 'tools',
+        settings: { folder: '', restoreLastView: true, includeSettingsInLog: true },
+        settingsSource: 'padrão',
+        status: null,
+        rows: [],
+        zoom: 100,
+        modalOpen: false
+    };
+
+    function report(error) {
+        var message = error && error.message ? error.message : String(error);
+        if (ERRORS.length < 40) ERRORS.push(message);
+    }
+
+    function $(id) { return document.getElementById(id); }
+    function make(tag, cls, text) {
+        var node = document.createElement(tag);
+        if (cls) node.className = cls;
+        if (text !== undefined && text !== null) node.appendChild(document.createTextNode(String(text)));
+        return node;
+    }
+    function on(node, type, handler) {
+        if (!node) return;
+        if (node.addEventListener) node.addEventListener(type, handler, false);
+        else node.attachEvent('on' + type, handler);
+    }
+    function clear(node) { while (node && node.firstChild) node.removeChild(node.firstChild); }
+    function esc(value) {
+        return String(value === undefined || value === null ? '' : value)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    /* ---------- ponte com o aplicativo real ---------- */
+    function bridge() {
+        try {
+            if (window.__wasBridgeOverride) return window.__wasBridgeOverride;
+            if (window.external && typeof window.external.Invoke === 'function') return window.external;
+        } catch (error) { /* no host object */ }
+        return null;
+    }
+    function call(command, payload) {
+        var host = bridge();
+        if (!host) return { ok: false, error: 'O aplicativo não expôs a ponte de integração.' };
+        try {
+            var raw = host.Invoke(command, payload === undefined || payload === null ? '' : String(payload));
+            if (raw === undefined || raw === null || raw === '') return { ok: false, error: 'Resposta vazia do aplicativo.' };
+            return JSON.parse(String(raw));
+        } catch (error) {
+            return { ok: false, error: error && error.message ? error.message : String(error) };
+        }
+    }
+
+    /* ---------- aviso flutuante ---------- */
+    var toastTimer = null;
+    function toast(message) {
+        var box = $('wasToast');
+        if (!box) return;
+        box.innerHTML = esc(message);
+        box.className = 'was-toast was-open';
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { box.className = 'was-toast'; }, 2600);
+    }
+
+    /* ---------- modal ---------- */
+    function closeModal() {
+        var back = $('wasBack');
+        if (!back) return;
+        back.className = 'was-back';
+        STATE.modalOpen = false;
+        var body = $('wasModalBody');
+        if (body) clear(body);
+    }
+    function openModal(title, builder, narrow) {
+        var back = $('wasBack');
+        var modal = $('wasModal');
+        var body = $('wasModalBody');
+        if (!back || !modal || !body) return null;
+        $('wasModalTitle').innerHTML = esc(title);
+        modal.className = 'was-modal' + (narrow ? ' was-modal-narrow' : '');
+        clear(body);
+        if (typeof builder === 'function') builder(body);
+        back.className = 'was-back was-open';
+        STATE.modalOpen = true;
+        return body;
+    }
+    function modalFooter(container, buttons) {
+        var foot = make('div', 'was-modal-foot');
+        for (var i = 0; i < buttons.length; i++) {
+            (function (definition) {
+                var button = make('button', 'was-btn ' + (definition.cls || 'was-btn-dark'), definition.label);
+                button.type = 'button';
+                on(button, 'click', function () { definition.action(); });
+                foot.appendChild(button);
+            })(buttons[i]);
+        }
+        container.appendChild(foot);
+        return foot;
+    }
+
+    /* ---------- utilidades ---------- */
+    function switchRow(label, checked, handler) {
+        var row = make('div', 'was-switch-row');
+        var toggle = make('span', 'was-switch' + (checked ? ' was-on' : ''));
+        toggle.appendChild(make('i'));
+        var text = make('span', 'was-switch-label', label);
+        row.appendChild(toggle);
+        row.appendChild(text);
+        on(row, 'click', function () {
+            var active = toggle.className.indexOf('was-on') >= 0;
+            toggle.className = 'was-switch' + (active ? '' : ' was-on');
+            if (handler) handler(!active);
+        });
+        return row;
+    }
+
+    function copyText(text, okMessage) {
+        var result = call('clipboard.copy', text);
+        if (result.ok) { toast(okMessage || 'Copiado!'); return; }
+        try {
+            var area = document.createElement('textarea');
+            area.value = text;
+            area.style.position = 'absolute';
+            area.style.left = '-2000px';
+            document.body.appendChild(area);
+            area.select();
+            document.execCommand('copy');
+            document.body.removeChild(area);
+            toast(okMessage || 'Copiado!');
+        } catch (error) {
+            toast('Não foi possível copiar: ' + (error.message || error));
+        }
+    }
+
+    function openUrl(url) {
+        var result = call('open.url', url);
+        if (!result.ok) { try { window.open(url, '_blank'); } catch (error) { report(error); } }
+        else toast('Abrindo o WhatsApp…');
+    }
+
+    function settingsSave() {
+        var payload = JSON.stringify(STATE.settings);
+        var result = call('settings.save', payload);
+        if (result.ok) {
+            STATE.settingsSource = result.path || 'arquivo do aplicativo';
+            toast('Configurações salvas');
+            return true;
+        }
+        try { window.localStorage.setItem('wasUiSettings', payload); STATE.settingsSource = 'navegador local'; toast('Configurações salvas'); return true; }
+        catch (error) { report(error); toast('Não foi possível salvar: ' + (result.error || error.message)); return false; }
+    }
+
+    function settingsLoad() {
+        var result = call('settings.load');
+        var raw = null;
+        if (result.ok && result.json) { raw = result.json; STATE.settingsSource = result.path || 'arquivo do aplicativo'; }
+        else {
+            try { raw = window.localStorage.getItem('wasUiSettings'); if (raw) STATE.settingsSource = 'navegador local'; } catch (error) { report(error); }
+        }
+        if (!raw) return;
+        try {
+            var parsed = JSON.parse(raw);
+            for (var key in parsed) {
+                if (parsed.hasOwnProperty(key) && typeof STATE.settings[key] !== 'undefined') STATE.settings[key] = parsed[key];
+            }
+        } catch (error) { report(error); }
+    }
+
+    function refreshStatus(callback) {
+        var result = call('status');
+        if (result.ok) STATE.status = result;
+        else STATE.status = null;
+        if (callback) callback(STATE.status);
+        return STATE.status;
+    }
+
+    function logPayload() {
+        return JSON.stringify({
+            view: STATE.view,
+            zoom: STATE.zoom,
+            settings: STATE.settings,
+            pageErrors: ERRORS,
+            browser: navigator.userAgent,
+            page: String(window.location.href),
+            generatedAt: new Date().toISOString()
+        });
+    }
+
+    function exportLog() {
+        var result = call('log.export', logPayload());
+        if (result.ok) { toast('Log exportado: ' + (result.path || 'arquivo salvo')); return; }
+        var text = [
+            'WAS A SENDER - Log de diagnostico',
+            'Gerado em: ' + new Date().toLocaleString(),
+            'Pagina: ' + window.location.href,
+            'Navegador: ' + navigator.userAgent,
+            'Tela: ' + STATE.view + ' (zoom ' + STATE.zoom + '%)',
+            'Configuracoes: ' + JSON.stringify(STATE.settings),
+            'Ponte com o aplicativo: ' + (bridge() ? 'ativa' : 'indisponivel'),
+            'Erros da interface: ' + (ERRORS.length ? ERRORS.join(' | ') : 'nenhum'),
+            '',
+            'Falha ao salvar pelo aplicativo: ' + (result.error || 'desconhecida')
+        ].join('\r\n');
+        try {
+            var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            if (window.navigator && window.navigator.msSaveBlob) {
+                window.navigator.msSaveBlob(blob, 'was_a_sender_log.txt');
+                toast('Log exportado pelo navegador');
+            } else {
+                var link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = 'was_a_sender_log.txt';
+                link.click();
+                toast('Log exportado');
+            }
+        } catch (error) { report(error); toast('Exportação indisponível'); }
+    }
+
+    /* ---------- telas ---------- */
+    function buildSupportView(root) {
+        var screen = make('div', 'was-screen');
+        screen.id = 'wasSupportView';
+
+        var cols = make('div', 'was-cols');
+        var left = make('div', 'was-card was-col was-col-2');
+        left.appendChild(make('h3', null, 'Atendimento via WhatsApp'));
+        left.appendChild(make('div', 'was-sub', 'Escaneie o QR Code abaixo ou adicione o número para iniciar o atendimento'));
+        var qr = make('div', 'was-qr');
+        var image = document.createElement('img');
+        image.src = 'images/was-ui/support-qr.png';
+        image.alt = 'QR Code do atendimento WAS A SENDER';
+        qr.appendChild(image);
+        left.appendChild(qr);
+        left.appendChild(make('div', 'was-num', SUPPORT_NUMBER));
+        var actions = make('div', 'was-support-actions');
+        var copyNumber = make('button', 'was-btn was-btn-soft was-btn-sm', 'COPIAR NÚMERO');
+        copyNumber.type = 'button';
+        on(copyNumber, 'click', function () { copyText(SUPPORT_NUMBER, 'Número copiado!'); });
+        var openWhats = make('button', 'was-btn was-btn-soft was-btn-sm', 'ABRIR NO WHATSAPP');
+        openWhats.type = 'button';
+        on(openWhats, 'click', function () { openUrl('https://wa.me/' + SUPPORT_NUMBER); });
+        actions.appendChild(copyNumber);
+        actions.appendChild(openWhats);
+        left.appendChild(actions);
+
+        var right = make('div', 'was-card was-col was-col-2-last');
+        right.appendChild(make('h3', null, 'Suporte por E-mail'));
+        right.appendChild(make('div', 'was-sub', 'Para dúvidas complexas, envio de logs, sugestões ou relatórios'));
+        right.appendChild(make('div', 'was-mail', SUPPORT_MAIL));
+        var mailActions = make('div', 'was-support-actions');
+        var copyMail = make('button', 'was-btn was-btn-soft was-btn-sm', 'COPIAR E-MAIL');
+        copyMail.type = 'button';
+        on(copyMail, 'click', function () { copyText(SUPPORT_MAIL, 'E-mail copiado!'); });
+        mailActions.appendChild(copyMail);
+        right.appendChild(mailActions);
+        right.appendChild(make('div', 'was-sep'));
+        var hoursTitle = make('div', null, 'Horário de Atendimento');
+        hoursTitle.style.cssText = 'font-size:14px;font-weight:600;color:#fff;line-height:19px';
+        right.appendChild(hoursTitle);
+        right.appendChild(make('div', 'was-hours', 'Segunda a Sexta: 09:00 às 18:00'));
+        right.appendChild(make('div', 'was-hours', 'Sábado: 09:00 às 13:00'));
+        right.appendChild(make('div', 'was-sub', 'Respostas em até 24 horas úteis.'));
+
+        cols.appendChild(left);
+        cols.appendChild(right);
+        screen.appendChild(cols);
+
+        var diag = make('div', 'was-card');
+        diag.appendChild(make('h3', null, 'Informações de Diagnóstico e Dicas úteis'));
+        var hint = make('div', 'was-sub', 'Dica de Suporte: sempre envie prints das telas e o arquivo de log (.txt) gerado pelo botão abaixo para agilizar o atendimento.');
+        diag.appendChild(hint);
+        var pill = make('div', 'was-pill');
+        pill.id = 'wasSupportPill';
+        pill.innerHTML = 'Versão do software: <b>—</b> • Licença: <b>—</b> • Sistema: <b>—</b>';
+        diag.appendChild(pill);
+        var buttons = make('div', null);
+        buttons.style.marginTop = '12px';
+        var exportButton = make('button', 'was-btn was-btn-dark was-btn-sm', 'EXPORTAR LOG DE ERROS');
+        exportButton.type = 'button';
+        on(exportButton, 'click', exportLog);
+        var dataButton = make('button', 'was-btn was-btn-dark was-btn-sm', 'ABRIR PASTA DE DADOS');
+        dataButton.type = 'button';
+        dataButton.style.marginLeft = '8px';
+        on(dataButton, 'click', function () {
+            var result = call('open.datafolder');
+            if (!result.ok) toast(result.error || 'Pasta de dados indisponível');
+        });
+        buttons.appendChild(exportButton);
+        buttons.appendChild(dataButton);
+        diag.appendChild(buttons);
+        screen.appendChild(diag);
+
+        root.appendChild(screen);
+        return screen;
+    }
+
+    function fillSupport(status) {
+        var pill = $('wasSupportPill');
+        if (!pill) return;
+        var version = status && status.version ? status.version : '—';
+        var license = status && status.license ? status.license : '—';
+        var system = status && status.os ? status.os : (navigator.platform || '—');
+        pill.innerHTML = 'Versão do software: <b>' + esc(version) + '</b> • Licença: <b>' + esc(license) +
+            '</b> • Sistema: <b>' + esc(system) + '</b>';
+    }
+
+    function buildSettingsView(root) {
+        var screen = make('div', 'was-screen');
+        screen.id = 'wasSettingsView';
+
+        var cols = make('div', 'was-cols');
+
+        var leftCol = make('div', 'was-col was-col-2');
+        var general = make('div', 'was-card');
+        general.appendChild(make('h3', null, 'Preferências Gerais'));
+        general.appendChild(make('span', 'was-lbl', 'Pasta padrão para relatórios, logs e anexos exportados'));
+        var folderRow = make('div', 'was-row');
+        var folderInput = document.createElement('input');
+        folderInput.className = 'was-inp';
+        folderInput.id = 'wasFolder';
+        folderInput.type = 'text';
+        folderInput.readOnly = true;
+        folderInput.value = STATE.settings.folder || '';
+        var changeFolder = make('button', 'was-btn was-btn-green was-btn-sm', 'ALTERAR PASTA');
+        changeFolder.type = 'button';
+        on(changeFolder, 'click', function () {
+            var result = call('folder.pick', STATE.settings.folder || '');
+            if (result.ok && result.path) {
+                STATE.settings.folder = result.path;
+                folderInput.value = result.path;
+                toast('Pasta padrão alterada');
+            } else if (!result.ok && result.error) toast(result.error);
+        });
+        folderRow.appendChild(folderInput);
+        folderRow.appendChild(changeFolder);
+        general.appendChild(folderRow);
+        general.appendChild(switchRow('Incluir as configurações no log exportado', STATE.settings.includeSettingsInLog, function (value) {
+            STATE.settings.includeSettingsInLog = value;
+        }));
+        general.appendChild(switchRow('Reabrir a última tela ao iniciar', STATE.settings.restoreLastView, function (value) {
+            STATE.settings.restoreLastView = value;
+        }));
+        leftCol.appendChild(general);
+
+        var session = make('div', 'was-card');
+        session.appendChild(make('h3', null, 'Sessões e Conexão'));
+        var sessionList = make('div', null);
+        sessionList.id = 'wasSessionList';
+        session.appendChild(sessionList);
+        var refreshSession = make('button', 'was-btn was-btn-soft was-btn-sm', 'REVALIDAR TODAS AS CONTAS');
+        refreshSession.type = 'button';
+        refreshSession.style.marginTop = '10px';
+        on(refreshSession, 'click', function () {
+            toast('Consultando o aplicativo…');
+            refreshStatus(function () { fillSettings(STATE.status); fillSupport(STATE.status); toast('Sessões atualizadas'); });
+        });
+        session.appendChild(refreshSession);
+        leftCol.appendChild(session);
+        cols.appendChild(leftCol);
+
+        var rightCol = make('div', 'was-col was-col-2-last');
+        var diagnostics = make('div', 'was-card');
+        diagnostics.appendChild(make('h3', null, 'Segurança de Envio e Diagnóstico'));
+        diagnostics.appendChild(make('div', 'was-sub', 'Dados lidos do aplicativo em execução. Nada é estimado.'));
+        var table = make('table', 'was-table');
+        table.id = 'wasDiagTable';
+        diagnostics.appendChild(table);
+        var diagButtons = make('div', null);
+        diagButtons.style.marginTop = '12px';
+        var openData = make('button', 'was-btn was-btn-dark was-btn-sm', 'ABRIR PASTA DE DADOS');
+        openData.type = 'button';
+        on(openData, 'click', function () {
+            var result = call('open.datafolder');
+            if (!result.ok) toast(result.error || 'Pasta indisponível');
+        });
+        var clearCache = make('button', 'was-btn was-btn-dark was-btn-sm', 'LIMPAR CACHE DA INTERFACE');
+        clearCache.type = 'button';
+        clearCache.style.marginLeft = '8px';
+        on(clearCache, 'click', function () {
+            var result = call('cache.clear', 'ui');
+            if (result.ok) toast('Cache limpo: ' + (result.freed || '0 KB') + ' liberados');
+            else toast(result.error || 'Não foi possível limpar');
+        });
+        diagButtons.appendChild(openData);
+        diagButtons.appendChild(clearCache);
+        diagnostics.appendChild(diagButtons);
+        rightCol.appendChild(diagnostics);
+
+        var footer = make('div', 'was-card');
+        footer.appendChild(make('div', 'was-sub', 'Origem das configurações: ' + STATE.settingsSource));
+        var footerRow = make('div', null);
+        var save = make('button', 'was-btn was-btn-green', 'SALVAR CONFIGURAÇÕES');
+        save.type = 'button';
+        on(save, 'click', function () { settingsSave(); fillSettings(STATE.status); });
+        var reset = make('button', 'was-btn was-btn-dark', 'RESTAURAR PADRÕES');
+        reset.type = 'button';
+        reset.style.marginLeft = '8px';
+        on(reset, 'click', function () {
+            STATE.settings.folder = '';
+            STATE.settings.includeSettingsInLog = true;
+            STATE.settings.restoreLastView = true;
+            var input = $('wasFolder');
+            if (input) input.value = '';
+            settingsSave();
+            toast('Padrões restaurados');
+        });
+        footerRow.appendChild(save);
+        footerRow.appendChild(reset);
+        footer.appendChild(footerRow);
+        rightCol.appendChild(footer);
+        cols.appendChild(rightCol);
+
+        screen.appendChild(cols);
+        root.appendChild(screen);
+        return screen;
+    }
+
+    function fillSettings(status) {
+        var list = $('wasSessionList');
+        if (list) {
+            clear(list);
+            var browsers = status && status.browsers ? status.browsers : [];
+            if (!browsers.length) {
+                list.appendChild(make('div', 'was-empty', 'Nenhuma janela do navegador integrado foi encontrada neste momento.'));
+            } else {
+                for (var i = 0; i < browsers.length; i++) {
+                    (function (entry, index) {
+                        var item = make('div', 'was-list-item');
+                        item.appendChild(make('b', null, entry.title || 'Navegador integrado'));
+                        item.appendChild(make('span', null, entry.visible ? 'Janela aberta no aplicativo' : 'Janela minimizada no aplicativo'));
+                        var focus = make('button', 'was-btn was-btn-soft was-btn-sm', 'IR PARA A JANELA');
+                        focus.type = 'button';
+                        on(focus, 'click', function () {
+                            var result = call('window.focus', String(index));
+                            if (!result.ok) toast(result.error || 'Janela indisponível');
+                        });
+                        item.appendChild(focus);
+                        list.appendChild(item);
+                    })(browsers[i], i);
+                }
+            }
+        }
+        var table = $('wasDiagTable');
+        if (table) {
+            clear(table);
+            var header = make('tr');
+            header.appendChild(make('th', null, 'Item'));
+            header.appendChild(make('th', null, 'Valor real'));
+            table.appendChild(header);
+            var rows = [
+                ['Versão', status && status.version],
+                ['Licença', status && status.license],
+                ['Sistema operacional', status && status.os],
+                ['Runtime .NET', status && status.dotnet],
+                ['Executável', status && status.exe],
+                ['Pasta de dados', status && status.dataFolder],
+                ['Configurações', STATE.settingsSource],
+                ['Pasta padrão', STATE.settings.folder || 'não definida']
+            ];
+            for (var r = 0; r < rows.length; r++) {
+                var row = make('tr');
+                row.appendChild(make('td', null, rows[r][0]));
+                var value = rows[r][1];
+                var cell = make('td', 'was-mono', value === undefined || value === null || value === '' ? '—' : String(value));
+                row.appendChild(cell);
+                table.appendChild(row);
+            }
+        }
+    }
+
+    /* ---------- contas / navegador ---------- */
+    function openAccounts() {
+        openModal('Contas e navegador integrado', function (body) {
+            body.appendChild(make('div', 'was-lbl', 'Janelas reais do aplicativo'));
+            var holder = make('div');
+            holder.id = 'wasAccountsList';
+            body.appendChild(holder);
+            var note = make('div', 'was-sub', 'Para conectar outra conta, use o botão de navegador do próprio aplicativo e escaneie o QR Code do WhatsApp Web na janela do Chromium. O WAS A SENDER mantém a sessão original.');
+            note.style.marginTop = '10px';
+            body.appendChild(note);
+            modalFooter(body, [
+                { label: 'ATUALIZAR', action: function () {
+                    refreshStatus(function (status) { fillAccounts(status); toast('Lista atualizada'); });
+                } },
+                { label: 'FECHAR', cls: 'was-btn-dark', action: closeModal }
+            ]);
+            refreshStatus(function (status) { fillAccounts(status); });
+        }, true);
+    }
+    function fillAccounts(status) {
+        var holder = $('wasAccountsList');
+        if (!holder) return;
+        clear(holder);
+        var browsers = status && status.browsers ? status.browsers : [];
+        if (!browsers.length) {
+            holder.appendChild(make('div', 'was-empty', 'O aplicativo não informou janelas de navegador abertas.'));
+            return;
+        }
+        for (var i = 0; i < browsers.length; i++) {
+            (function (entry, index) {
+                var item = make('div', 'was-list-item');
+                item.appendChild(make('b', null, entry.title || 'Navegador integrado'));
+                item.appendChild(make('span', null, 'Processo ' + (entry.process || '—') + ' • ' + (entry.visible ? 'visível' : 'minimizada')));
+                var focus = make('button', 'was-btn was-btn-soft was-btn-sm', 'ABRIR');
+                focus.type = 'button';
+                on(focus, 'click', function () {
+                    var result = call('window.focus', String(index));
+                    if (!result.ok) toast(result.error || 'Janela indisponível');
+                });
+                item.appendChild(focus);
+                holder.appendChild(item);
+            })(browsers[i], i);
+        }
+    }
+
+    /* ---------- montagem ---------- */
+    function headerText(text, fallback) {
+        var clean = (text || '').replace(/\s+/g, ' ').replace(/^[\s.:\-]+|[\s.:\-]+$/g, '');
+        return clean.length ? clean : fallback;
+    }
+
+    function build() {
+        if ($('wasRoot')) return true;
+        var original = document.querySelector('.mainsection');
+        if (!original) return false;
+        var cards = original.getElementsByTagName('div');
+        var boxes = 0;
+        for (var i = 0; i < cards.length; i++) if (cards[i].id && cards[i].id.indexOf('Box_') === 0) boxes++;
+        if (boxes === 0) return false;
+
+        var parent = original.parentNode;
+        var root = make('div');
+        root.id = 'wasRoot';
+
+        var headerRow = make('div', 'was-hdr-row');
+        var header = make('div', 'was-hdr');
+        header.appendChild(make('h1', null, 'Ferramentas'));
+        header.appendChild(make('p', null, 'Acesse extratores de dados, ferramentas de grupo, automações e geração de leads'));
+        var headerActions = make('div', 'was-hdr-actions');
+        var accountsButton = make('button', 'was-btn was-btn-dark was-btn-sm', 'CONTAS E NAVEGADOR');
+        accountsButton.type = 'button';
+        on(accountsButton, 'click', openAccounts);
+        var settingsButton = make('button', 'was-btn was-btn-dark was-btn-sm', 'CONFIGURAÇÕES');
+        settingsButton.type = 'button';
+        settingsButton.style.marginLeft = '6px';
+        on(settingsButton, 'click', function () { showView('settings'); });
+        var supportButton = make('button', 'was-btn was-btn-dark was-btn-sm', 'SUPORTE');
+        supportButton.type = 'button';
+        supportButton.style.marginLeft = '6px';
+        on(supportButton, 'click', function () { showView('support'); });
+        headerActions.appendChild(accountsButton);
+        headerActions.appendChild(settingsButton);
+        headerActions.appendChild(supportButton);
+        headerRow.appendChild(header);
+        headerRow.appendChild(headerActions);
+        root.appendChild(headerRow);
+
+        var toolbar = make('div', 'was-toolbar');
+        var leftTools = make('div', 'was-toolbar-left');
+        leftTools.id = 'wasChips';
+        var rightTools = make('div', 'was-toolbar-right');
+        rightTools.id = 'wasZoomBar';
+        toolbar.appendChild(leftTools);
+        toolbar.appendChild(rightTools);
+        root.appendChild(toolbar);
+
+        var toolsScreen = make('div', 'was-screen was-current');
+        toolsScreen.id = 'wasToolsView';
+        var scroll = make('div', 'was-scroll');
+        scroll.id = 'wasToolsScroll';
+        toolsScreen.appendChild(scroll);
+        root.appendChild(toolsScreen);
+
+        var settingsScreen = buildSettingsView(root);
+        var supportScreen = buildSupportView(root);
+
+        var back = make('div', 'was-back');
+        back.id = 'wasBack';
+        var modal = make('div', 'was-modal');
+        modal.id = 'wasModal';
+        var closeButton = make('button', 'was-modal-close', '✕');
+        closeButton.type = 'button';
+        on(closeButton, 'click', closeModal);
+        modal.appendChild(closeButton);
+        var title = make('h3');
+        title.id = 'wasModalTitle';
+        modal.appendChild(title);
+        var body = make('div', 'was-modal-body');
+        body.id = 'wasModalBody';
+        modal.appendChild(body);
+        back.appendChild(modal);
+        root.appendChild(back);
+        on(back, 'click', function (event) {
+            var target = event.target || event.srcElement;
+            if (target === back) closeModal();
+        });
+
+        var toastBox = make('div', 'was-toast');
+        toastBox.id = 'wasToast';
+        root.appendChild(toastBox);
+
+        parent.insertBefore(root, original);
+        scroll.appendChild(original);
+        original.style.padding = '0';
+        original.style.margin = '0';
+
+        try { prepareCards(); } catch (error) { report(error); }
+
+        STATE.rows = [];
+        var children = original.children || [];
+        for (var c = 0; c < children.length; c++) {
+            var child = children[c];
+            if (child.tagName !== 'DIV') continue;
+            var heading = child.getElementsByTagName('h5');
+            if (!heading.length) continue;
+            STATE.rows.push(child);
+            addSectionSpacing(child);
+        }
+        try { buildChips(); } catch (error) { report(error); }
+        try { buildZoom(); } catch (error) { report(error); }
+        try { wireCards(); } catch (error) { report(error); }
+        showView(STATE.settings.restoreLastView && lastView() === 'settings' ? 'settings' : 'tools', true);
+        fillSupport(STATE.status);
+        fillSettings(STATE.status);
+        return !!(settingsScreen && supportScreen);
+    }
+
+    var TOOL_ORDER = [
+        'Box_GetGroupMembers', 'Box_ContactListGrabber', 'Box_GrabActiveGroupMembers', 'Box_GrabChatList', 'Box_PollReport',
+        'Box_GetWhatsAppGroupLinksfromweb', 'Box_AutoGroupJoiner', 'Box_BulkAddGroupMembers', 'Box_GroupFinder', 'Box_BulkGroupGenerator',
+        'Box_WhatsAppAutoreplyBot', 'Box_WhatsAppNumberFilter', 'Box_WhatsAppWarmer', 'Box_WhatsAppWarmerGroup', 'Box_GoogleContactCSVGenerator',
+        'Box_GoogleMagDataExtractor', 'Box_WebsiteEmailMobileExtractor', 'Box_SocialMediaExtractor', 'Box_GroupLinkVerify', 'Box_Scheduler'
+    ];
+
+    // Move the original nodes (never copies) so the four sections follow the approved
+    // order, keeping identifiers, handlers and data attached to each real action.
+    function prepareCards() {
+        var csv = $('Box_GoogleContactCSVGenerator');
+        var automation = $('Box_WhatsAppWarmerGroup');
+        var verify = $('Box_GroupLinkVerify');
+        var scheduler = $('Box_Scheduler');
+        var social = $('Box_SocialMediaExtractor');
+        if (!csv || !automation || !verify || !scheduler || !social) return;
+        if (!automation.parentNode || !social.parentNode) return;
+        automation.parentNode.appendChild(csv);
+        social.parentNode.appendChild(verify);
+        social.parentNode.appendChild(scheduler);
+        for (var i = 0; i < TOOL_ORDER.length; i++) {
+            var box = $(TOOL_ORDER[i]);
+            if (!box) continue;
+            var images = box.getElementsByTagName('img');
+            if (!images.length) continue;
+            var image = images[0];
+            if (image.getAttribute('data-was-icon') === '1') continue;
+            image.setAttribute('data-original-src', image.getAttribute('src') || '');
+            image.onerror = function () {
+                this.onerror = null;
+                this.src = this.getAttribute('data-original-src');
+            };
+            image.src = 'images/was-tools/t' + (i + 1) + '.png';
+            image.setAttribute('data-was-icon', '1');
+        }
+    }
+
+    function addSectionSpacing(row) {
+        row.style.margin = '0 0 2px 0';
+    }
+
+    function buildChips() {
+        var holder = $('wasChips');
+        if (!holder) return;
+        clear(holder);
+        for (var i = 0; i < STATE.rows.length; i++) {
+            (function (index) {
+                var heading = STATE.rows[index].getElementsByTagName('h5')[0];
+                var label = headerText(heading ? heading.innerHTML.replace(/<[^>]+>/g, '') : '', 'Seção ' + (index + 1));
+                var chip = make('button', 'was-chip' + (index === 0 ? ' was-on' : ''), label);
+                chip.type = 'button';
+                on(chip, 'click', function () {
+                    var row = STATE.rows[index];
+                    if (!row) return;
+                    if (row.scrollIntoView) row.scrollIntoView(true);
+                    highlightChip(index);
+                });
+                holder.appendChild(chip);
+            })(i);
+        }
+    }
+    function highlightChip(index) {
+        var holder = $('wasChips');
+        if (!holder) return;
+        for (var i = 0; i < holder.children.length; i++) {
+            holder.children[i].className = 'was-chip' + (i === index ? ' was-on' : '');
+        }
+    }
+
+    function buildZoom() {
+        var holder = $('wasZoomBar');
+        if (!holder) return;
+        clear(holder);
+        var box = make('div', 'was-zoom');
+        box.appendChild(make('span', null, 'Zoom: '));
+        var out = make('button', null, '−');
+        out.type = 'button';
+        out.title = 'Diminuir';
+        on(out, 'click', function () { setZoom(STATE.zoom - 10); });
+        var value = make('span', 'was-zoom-val', '100%');
+        value.id = 'wasZoomValue';
+        var inButton = make('button', null, '+');
+        inButton.type = 'button';
+        inButton.title = 'Aumentar';
+        on(inButton, 'click', function () { setZoom(STATE.zoom + 10); });
+        box.appendChild(out);
+        box.appendChild(value);
+        box.appendChild(inButton);
+        holder.appendChild(box);
+        var reset = make('button', 'was-btn was-btn-dark was-btn-sm', 'REDEFINIR');
+        reset.type = 'button';
+        reset.style.marginLeft = '6px';
+        on(reset, 'click', function () { setZoom(100); });
+        holder.appendChild(reset);
+        setZoom(100);
+    }
+
+    function setZoom(value) {
+        if (value < 50) value = 50;
+        if (value > 150) value = 150;
+        STATE.zoom = value;
+        var grid = document.querySelector('.mainsection');
+        if (grid && grid.style) grid.style.zoom = (value / 100);
+        var label = $('wasZoomValue');
+        if (label) label.innerHTML = value + '%';
+    }
+
+    function wireCards() {
+        var boxes = document.querySelectorAll('[id^="Box_"]');
+        for (var i = 0; i < boxes.length; i++) {
+            (function (box) {
+                var buttons = box.getElementsByTagName('button');
+                if (!buttons.length) return;
+                var real = buttons[0];
+                on(box, 'click', function (event) {
+                    var target = event.target || event.srcElement;
+                    if (target === real) return;
+                    if (real.click) real.click();
+                });
+                if (real.title === '' || !real.title) real.title = 'Executar esta ferramenta';
+                box.setAttribute('data-was-card', '1');
+                real.setAttribute('data-was-action', '1');
+            })(boxes[i]);
+        }
+    }
+
+    function showView(view, silent) {
+        STATE.view = view;
+        var map = { tools: 'wasToolsView', settings: 'wasSettingsView', support: 'wasSupportView' };
+        for (var key in map) {
+            if (!map.hasOwnProperty(key)) continue;
+            var screen = $(map[key]);
+            if (!screen) continue;
+            screen.className = 'was-screen' + (key === view ? ' was-current' : '');
+        }
+        var chips = $('wasChips'), zoom = $('wasZoomBar');
+        if (chips) chips.style.visibility = view === 'tools' ? 'visible' : 'hidden';
+        if (zoom) zoom.style.visibility = view === 'tools' ? 'visible' : 'hidden';
+        closeModal();
+        try {
+            if (STATE.settings.restoreLastView) window.localStorage.setItem('wasUiView', view);
+        } catch (error) { /* armazenamento opcional */ }
+        if (!silent) {
+            if (view === 'settings') { refreshStatus(function (status) { fillSettings(status); }); }
+            if (view === 'support') { refreshStatus(function (status) { fillSupport(status); }); }
+        }
+    }
+    function lastView() {
+        try { return window.localStorage.getItem('wasUiView') || 'tools'; } catch (error) { return 'tools'; }
+    }
+
+    /* ---------- rolagem: destaca a seção visível ---------- */
+    function spy() {
+        try {
+            if (STATE.view !== 'tools' || !STATE.rows.length) return;
+            var line = 150;
+            var active = 0;
+            for (var i = 0; i < STATE.rows.length; i++) {
+                var rect = STATE.rows[i].getBoundingClientRect();
+                if (rect.top <= line) active = i;
+            }
+            highlightChip(active);
+        } catch (error) { report(error); }
+    }
+
+    /* ---------- inicialização ---------- */
+    function start() {
+        settingsLoad();
+        refreshStatus(function (status) { fillSupport(status); });
+        var attempts = 0;
+        function attempt() {
+            attempts++;
+            var built = false;
+            try { built = build(); } catch (error) { report(error); }
+            if (built) {
+                window.__wasUiReady = true;
+                window.wasUi = { version: '1.0.0', view: function () { return STATE.view; }, state: STATE };
+                window.wasUiRefresh = function () {
+                    refreshStatus(function (status) { fillSupport(status); fillSettings(status); });
+                    return true;
+                };
+                return;
+            }
+            if (attempts < 60) setTimeout(attempt, 350);
+        }
+        attempt();
+        on(document, 'keydown', function (event) {
+            var key = event.keyCode || event.which;
+            if (key === 27) closeModal();
+        });
+        on(window, 'scroll', spy);
+        on(window, 'resize', spy);
+    }
+
+    if (document.readyState === 'complete' || document.readyState === 'interactive') setTimeout(start, 0);
+    else on(document, 'DOMContentLoaded', start);
+})();
+
+</script>
+</body>
+
+</html>

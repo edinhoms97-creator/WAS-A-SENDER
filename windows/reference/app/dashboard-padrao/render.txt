@@ -1,0 +1,1 @@
+modo: padrão altura=173 janela=173 errosJS=
