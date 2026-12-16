@@ -29,6 +29,10 @@ public static class ToolsDashboardTest {
       }
       Console.WriteLine("Cards: " + cards.Count + "; ações distintas: " + ids.Count);
       if (cards.Count != 20 || ids.Count != 20) return 2;
+      for (HtmlElement p = cards[0], next = null; p != null; p = next) {
+        Console.WriteLine("Node " + p.TagName + " class=" + p.GetAttribute("className") + " width=" + p.OffsetRectangle.Width + " x=" + p.OffsetRectangle.X);
+        next = p.Parent;
+      }
       // Validate actual IE WebBrowser layout, rather than inferring it from CSS.
       var firstRow = new List<int>(); int top = -1;
       foreach (HtmlElement card in cards) {
