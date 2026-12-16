@@ -1,0 +1,41 @@
+name: WAS A SENDER - interface real (evidências)
+on:
+  push:
+    branches: [arena/edc8dac5-was-a-sender]
+    paths:
+      - .github/workflows/windows-ui.yml
+      - windows/inspect-app.ps1
+      - windows/tools/inspect/**
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  evidencias:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: WAS-A-SENDER-MENSAGENS
+          path: ${{ runner.temp }}/download
+          github-token: ${{ github.token }}
+          run-id: 49673743809
+      - name: Coletar estrutura real e capturas de tela
+        shell: pwsh
+        run: ./windows/inspect-app.ps1
+      - name: Publicar evidências no ramo
+        if: always()
+        shell: pwsh
+        run: |
+          git config user.name 'WAS A SENDER - automacao'
+          git config user.email 'actions@users.noreply.github.com'
+          git add -A windows/reference
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m 'Coletar evidências da interface real (automático)'
+            git push
+          } else {
+            Write-Host 'Sem alterações nas evidências.'
+          }
