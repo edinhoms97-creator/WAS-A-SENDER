@@ -1,0 +1,17 @@
+/* The tools dashboard is the legacy Windows WebBrowser page, not Chromium.
+   Keep the original markup, translated strings and data-id click targets. */
+html, body { background: #090f0d !important; color: #e7efec !important; font-family: 'Segoe UI', Arial, sans-serif !important; }
+.mainsection { padding: 14px !important; }
+.mainsection > div { margin-bottom: 10px !important; }
+.mainsection > div > div { padding: 0 !important; }
+.mainsection h5[id^="txt_"] { color: #e7efec !important; font-size: 15px !important; font-weight: 600 !important; margin: 10px 0 !important; }
+.mainsection .col-md-12 { padding-left: 5px; padding-right: 5px; }
+.mainsection .col-md-3 { -ms-flex: 0 0 20% !important; flex: 0 0 20% !important; max-width: 20% !important; padding-left: 5px !important; padding-right: 5px !important; margin: 0 0 10px !important; }
+.mainsection .card { background: #14231e !important; border: 1px solid #30463e !important; border-radius: 7px !important; box-shadow: none !important; }
+.mainsection .card-block { padding: 9px !important; }
+.mainsection .card img { width: 32px !important; height: 32px !important; object-fit: contain; }
+.mainsection .card-title { color: #e4eeea !important; font-size: 13px !important; line-height: 16px !important; min-height: 34px; margin: 6px 0 !important; }
+.mainsection .btn { background: #1b654f !important; color: #f1fbf7 !important; border: 1px solid #2f8065 !important; border-radius: 4px !important; font-size: 11px !important; margin: 0 !important; padding: 5px 4px !important; box-shadow: none !important; white-space: normal; }
+.mainsection .btn:hover, .mainsection .btn:focus { background: #278369 !important; }
+@media (max-width: 850px) { .mainsection .col-md-3 { -ms-flex: 0 0 33.333% !important; flex: 0 0 33.333% !important; max-width: 33.333% !important; } }
+@media (max-width: 500px) { .mainsection .col-md-3 { -ms-flex: 0 0 50% !important; flex: 0 0 50% !important; max-width: 50% !important; } }

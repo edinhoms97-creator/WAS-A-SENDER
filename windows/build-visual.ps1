@@ -7,6 +7,15 @@ $app = Join-Path $root 'WAS A SENDER'
 $keygen = Join-Path $root 'GERADOR PRIVADO/Keygen.exe'
 $gate = Join-Path $app 'WasLicensing.dll'
 $messages = Join-Path $app 'WasSavedMessages.dll'
+# Style only the legacy tools dashboard; Chromium assets are not changed.
+$dashboard = Join-Path $app 'HelpDocs/Dashboard.html'
+$dashboardText = [IO.File]::ReadAllText($dashboard)
+if (([regex]::Matches($dashboardText, '(?i)</head>')).Count -ne 1) { throw 'Dashboard de ferramentas em formato inesperado.' }
+if (([regex]::Matches($dashboardText, 'class="card"')).Count -ne 20) { throw 'Os 20 cards originais não foram encontrados.' }
+$style = [IO.File]::ReadAllText((Join-Path $env:GITHUB_WORKSPACE 'windows/tools-dashboard.css'))
+$dashboardUpdated = $dashboardText -replace '(?i)</head>', ("<style>`r`n" + $style + "`r`n</style>`r`n</head>")
+[IO.File]::WriteAllText($dashboard, $dashboardUpdated, (New-Object System.Text.UTF8Encoding($true)))
+if ($dashboardUpdated.Replace(("<style>`r`n" + $style + "`r`n</style>`r`n"), '') -cne $dashboardText) { throw 'Conteúdo original do dashboard foi modificado.' }
 $before = @{}; foreach ($item in @($keygen,$gate,$messages)) { $before[$item] = (Get-FileHash -LiteralPath $item -Algorithm SHA256).Hash }
 $csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
 $dll = Join-Path $app 'WasVisual.dll'

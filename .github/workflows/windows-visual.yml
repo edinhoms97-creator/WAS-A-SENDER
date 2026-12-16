@@ -2,7 +2,7 @@ name: WAS A SENDER - tema verde em desenvolvimento
 on:
   push:
     branches: [arena/0bac8e66-was-a-sender]
-    paths: [.github/workflows/windows-visual.yml, windows/DarkGreenTheme.cs, windows/build-visual.ps1, windows/test-visual.ps1]
+    paths: [.github/workflows/windows-visual.yml, windows/DarkGreenTheme.cs, windows/tools-dashboard.css, windows/build-visual.ps1, windows/test-visual.ps1]
   workflow_dispatch:
 permissions:
   contents: read
