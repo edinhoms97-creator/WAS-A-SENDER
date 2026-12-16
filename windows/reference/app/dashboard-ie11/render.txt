@@ -1,1 +1,1 @@
-modo: IE11 altura=773 janela=732 errosJS=
+modo: IE11 altura=798 janela=749 interfacePronta=true secoes=4 errosJS=Unable to get property 'getItem' of undefined or null reference

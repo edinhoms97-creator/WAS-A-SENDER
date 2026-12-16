@@ -201,9 +201,14 @@ html, body, .was-scroll {
 
 /* ---------- cartões de ferramenta (marcação original preservada) ---------- */
 .was-scroll { margin-top: 8px; padding-right: 2px; overflow-y: auto; overflow-x: hidden; }
-.mainsection { padding: 0 !important; margin: 0 !important; }
-
-.mainsection > div { margin: 0 0 4px 0 !important; padding: 0 !important; }
+/* A página original posiciona a grade de forma absoluta; dentro da nova tela ela volta
+   ao fluxo normal para que o cabeçalho e as abas fiquem visíveis. */
+#wasToolsScroll .mainsection, .mainsection {
+    position: static !important; top: auto !important; left: auto !important;
+    width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important;
+}
+.mainsection > div { margin: 0 0 2px 0 !important; padding: 0 !important; }
+.mainsection > div > div { padding: 0 !important; margin: 0 !important; }
 .mainsection h5[id^="txt_"] {
     color: #e6ece9 !important; font-size: 12.5px !important; font-weight: 500 !important;
     line-height: 16px !important; margin: 10px 0 6px 0 !important; padding: 0 !important; letter-spacing: .1px;
@@ -220,18 +225,23 @@ html, body, .was-scroll {
     background: #151f1b !important;
     background: linear-gradient(#141d19, #101713) !important;
     border: 1px solid #26332d !important; border-radius: 9px !important; box-shadow: none !important;
-    height: 108px; padding: 11px 9px 9px 9px; margin: 0 6px 12px 0 !important; text-align: center;
+    height: 112px !important; padding: 10px 8px 8px 8px; margin: 0 6px 12px 0 !important; text-align: center;
     width: auto !important; position: relative; font-size: 12px; overflow: hidden;
 }
+.mainsection .card .row { margin: 0 !important; }
+.mainsection .card .col-md-12 {
+    padding: 0 !important; margin: 0 !important; float: none !important; width: auto !important;
+    display: block !important; max-width: none !important;
+}
 .mainsection .card:hover { border-color: #3a7d62 !important; box-shadow: 0 0 14px rgba(46, 185, 133, .12) !important; }
-.mainsection .card-block { padding: 0 !important; margin: 0 !important; height: 100%; }
+.mainsection .card-block, .mainsection .p-3 { padding: 0 !important; margin: 0 !important; }
 .mainsection .card img {
     width: 25px !important; height: 25px !important; display: inline-block; object-fit: contain;
     margin: 0 auto 5px auto !important; vertical-align: middle;
 }
 .mainsection .card-title {
     color: #e4eeea !important; font-size: 11.5px !important; line-height: 14px !important; font-weight: 400;
-    margin: 0 0 7px 0 !important; height: 42px; overflow: hidden; display: block;
+    margin: 0 0 5px 0 !important; height: 29px; overflow: hidden; display: block; text-align: center !important;
 }
 .mainsection .card .btn, .mainsection .card button {
     display: block !important; width: 100% !important; background: #1f6148 !important;
@@ -239,8 +249,10 @@ html, body, .was-scroll {
     border: 1px solid #2f8f68 !important; border-radius: 4px !important; font-size: 10.5px !important;
     font-weight: 600 !important; letter-spacing: .2px; padding: 4px 3px !important; margin: 0 !important;
     box-shadow: none !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    text-transform: uppercase; cursor: pointer; height: 23px; line-height: 15px;
+    text-transform: uppercase; cursor: pointer; height: 23px; line-height: 21px;
 }
+.mainsection .card .btn i, .mainsection .card button i { font-size: 10px; margin-right: 2px; }
+.mainsection .card .btn .grabnow, .mainsection .card button .grabnow { font-size: 10.5px; }
 .mainsection .card .btn:hover, .mainsection .card button:hover { background: #27805f !important; }
 
 /* ---------- telas novas (Configurações / Suporte) ---------- */
@@ -1460,6 +1472,12 @@ function keyup(e){
 
         parent.insertBefore(root, original);
         scroll.appendChild(original);
+        // The original grid is absolutely positioned inside the legacy page; inside the
+        // new screen it must follow the normal flow, below the header and the sections.
+        original.style.position = 'static';
+        original.style.top = 'auto';
+        original.style.left = 'auto';
+        original.style.width = '100%';
         original.style.padding = '0';
         original.style.margin = '0';
 

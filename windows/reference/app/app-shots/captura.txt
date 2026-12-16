@@ -1,0 +1,4 @@
+captura: 00-janela-principal.png 1044x728
+captura: tab-01.png 1044x728
+captura: tab-02.png 1044x728
+captura: tab-03.png 1044x728
