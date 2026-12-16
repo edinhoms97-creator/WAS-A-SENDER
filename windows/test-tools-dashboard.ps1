@@ -31,6 +31,10 @@ public static class ToolsDashboardTest {
         var id = e.GetAttribute("data-id"); if (!String.IsNullOrEmpty(id)) ids.Add(id);
       }
       Console.WriteLine("Cards: " + cards.Count + "; ações distintas: " + ids.Count);
+      try {
+        var mode = browser.Document.InvokeScript("eval", new object[] { "(function(){var e=document.getElementById('Box_GetGroupMembers'); var s=window.getComputedStyle ? window.getComputedStyle(e,null) : e.currentStyle; var p=e.parentNode; return 'mode='+document.documentMode+' width='+s.width+' max='+s.maxWidth+' flex='+s.msFlex+' basis='+s.msFlexPreferredSize+' parent='+p.clientWidth+' body='+document.body.clientWidth;})()" });
+        Console.WriteLine("CSS " + mode);
+      } catch (Exception ex) { Console.WriteLine("CSS debug " + ex.Message); }
       if (cards.Count != 20 || ids.Count != 20) return 2;
       // Validate actual IE WebBrowser layout, rather than inferring it from CSS.
       var firstRow = new List<int>(); var positions = new List<string>(); int top = -1;
