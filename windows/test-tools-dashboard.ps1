@@ -40,6 +40,10 @@ public static class ToolsDashboardTest {
       foreach (HtmlElement e in browser.Document.GetElementsByTagName("div"))
         if (e.GetAttribute("className") == "card") allCards.Add(e);
       if (allCards.Count != 20) { Console.WriteLine("Cards encontrados: " + allCards.Count); return 2; }
+      var brokenImages = browser.Document.InvokeScript("eval", new object[] {
+        "(function(){var a=document.querySelectorAll('.mainsection .card img'),bad=[];for(var i=0;i<a.length;i++){if(!a[i].complete || !a[i].naturalWidth)bad.push(i+1)}return bad.join(',')})()"
+      });
+      if (brokenImages == null || brokenImages.ToString() != "") { Console.WriteLine("Imagens sem renderização: " + brokenImages); return 9; }
       int previousY = -1;
       for (int row = 0; row < expected.Length; row++) {
         int yFirst = -1, previousX = -1; HtmlElement rowParent = null;
