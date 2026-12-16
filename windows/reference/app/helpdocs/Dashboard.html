@@ -140,7 +140,16 @@ html, body, .was-scroll {
     scrollbar-arrow-color: #9aa8a2;
 }
 
-#wasRoot { padding: 19px 22px 22px 23px; min-height: 100%; background: #0c1210; }
+#wasRoot {
+    padding: 19px 22px 22px 23px; min-height: 100%;
+    background-color: #0c1210;
+    background-image:
+        radial-gradient(900px 520px at 102% 100%, rgba(34, 140, 92, .42), rgba(0, 0, 0, 0) 62%),
+        radial-gradient(700px 420px at -5% 105%, rgba(22, 100, 66, .28), rgba(0, 0, 0, 0) 60%),
+        radial-gradient(800px 400px at 50% -20%, rgba(20, 70, 50, .18), rgba(0, 0, 0, 0) 60%);
+    background-repeat: no-repeat;
+}
+body { background-color: #0c1210; }
 
 /* ---------- cabeçalho ---------- */
 .was-hdr { display: block; }
@@ -183,7 +192,10 @@ html, body, .was-scroll {
     cursor: pointer; font-family: inherit;
 }
 .was-chip:hover { border-color: #47705e; }
-.was-chip.was-on { background: #1b5440; background: linear-gradient(#1b5440, #164634); border-color: #3aa77c; color: #fff; }
+.was-chip.was-on {
+    background: #1b5440; background: linear-gradient(#1b5440, #164634);
+    border-color: #3aa77c; color: #fff; box-shadow: 0 0 12px rgba(46, 185, 133, .16);
+}
 
 .was-zoom {
     display: inline-block; height: 28px; line-height: 26px; border: 1px solid #2c3a34; border-radius: 6px;

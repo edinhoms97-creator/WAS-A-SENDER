@@ -1,7 +1,7 @@
-janela sem área: D:\a\WAS-A-SENDER\WAS-A-SENDER\windows\reference\app\app-shots\00-janela-principal.png
-janela sem área: D:\a\WAS-A-SENDER\WAS-A-SENDER\windows\reference\app\app-shots\aba-01.png
-clique na seção 1 em 31,91
-janela sem área: D:\a\WAS-A-SENDER\WAS-A-SENDER\windows\reference\app\app-shots\aba-02.png
-clique na seção 2 em 31,137
-janela sem área: D:\a\WAS-A-SENDER\WAS-A-SENDER\windows\reference\app\app-shots\aba-03.png
-clique na seção 3 em 31,183
+captura: 00-janela-principal.png 1040x744
+captura: secao-01.png 1040x744
+clique na seção 1 em 23,83
+captura: secao-02.png 1040x744
+clique na seção 2 em 23,129
+captura: secao-03.png 1040x744
+clique na seção 3 em 23,175
