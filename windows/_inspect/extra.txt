@@ -1,0 +1,1574 @@
+
+ALL WaSenderForm::Body_MouseDown11(Object, HtmlElementEventArgs)
+  0000 nop 
+  0001 ldarg.2 
+  0002 callvirt HtmlElementEventArgs::get_MouseButtonsPressed
+  0007 stloc.s V_21
+  0009 ldloc.s V_21
+  000b ldc.i4 1048576 (0x00100000)
+  0010 beq.s IL_0017: ldarg.0
+  0012 br IL_0432: ret
+  0017 ldarg.0 
+  0018 ldfld WaSenderForm::webBrowser11
+  001d callvirt WebBrowser::get_Document
+  0022 ldarg.2 
+  0023 callvirt HtmlElementEventArgs::get_ClientMousePosition
+  0028 callvirt HtmlDocument::GetElementFromPoint
+  002d stloc.0 
+  002e ldloc.0 
+  002f ldstr "data-id"
+  0034 callvirt HtmlElement::GetAttribute
+  0039 stloc.1 
+  003a ldloc.1 
+  003b ldstr ""
+  0040 call String::op_Inequality
+  0045 ldc.i4.0 
+  0046 ceq 
+  0048 stloc.s V_22
+  004a ldloc.s V_22
+  004c brtrue IL_0430: br.s IL_0432
+  0051 nop 
+  0052 ldloc.1 
+  0053 ldstr "GrabGroupMembers"
+  0058 call String::op_Equality
+  005d ldc.i4.0 
+  005e ceq 
+  0060 stloc.s V_22
+  0062 ldloc.s V_22
+  0064 brtrue.s IL_0082: ldloc.1
+  0066 nop 
+  0067 ldarg.0 
+  0068 newobj GetGroupMember::.ctor
+  006d stloc.2 
+  006e ldarg.0 
+  006f call Control::Hide
+  0074 nop 
+  0075 ldloc.2 
+  0076 callvirt Control::Show
+  007b nop 
+  007c nop 
+  007d br IL_042f: nop
+  0082 ldloc.1 
+  0083 ldstr "GetWhatsAppGroupLinksfromweb"
+  0088 call String::op_Equality
+  008d ldc.i4.0 
+  008e ceq 
+  0090 stloc.s V_22
+  0092 ldloc.s V_22
+  0094 brtrue.s IL_00b2: ldloc.1
+  0096 nop 
+  0097 ldarg.0 
+  0098 newobj GrabGroupLinks::.ctor
+  009d stloc.3 
+  009e ldarg.0 
+  009f call Control::Hide
+  00a4 nop 
+  00a5 ldloc.3 
+  00a6 callvirt Control::Show
+  00ab nop 
+  00ac nop 
+  00ad br IL_042f: nop
+  00b2 ldloc.1 
+  00b3 ldstr "WhatsAppAutoreplyBot"
+  00b8 call String::op_Equality
+  00bd ldc.i4.0 
+  00be ceq 
+  00c0 stloc.s V_22
+  00c2 ldloc.s V_22
+  00c4 brtrue.s IL_00e5: ldloc.1
+  00c6 nop 
+  00c7 ldarg.0 
+  00c8 ldc.i4.0 
+  00c9 newobj WaAutoReplyForm::.ctor
+  00ce stloc.s V_4
+  00d0 ldarg.0 
+  00d1 call Control::Hide
+  00d6 nop 
+  00d7 ldloc.s V_4
+  00d9 callvirt Control::Show
+  00de nop 
+  00df nop 
+  00e0 br IL_042f: nop
+  00e5 ldloc.1 
+  00e6 ldstr "ContactListGrabber"
+  00eb call String::op_Equality
+  00f0 ldc.i4.0 
+  00f1 ceq 
+  00f3 stloc.s V_22
+  00f5 ldloc.s V_22
+  00f7 brtrue.s IL_0117: ldloc.1
+  00f9 nop 
+  00fa ldarg.0 
+  00fb newobj ContactGrabber::.ctor
+  0100 stloc.s V_5
+  0102 ldarg.0 
+  0103 call Control::Hide
+  0108 nop 
+  0109 ldloc.s V_5
+  010b callvirt Control::Show
+  0110 nop 
+  0111 nop 
+  0112 br IL_042f: nop
+  0117 ldloc.1 
+  0118 ldstr "GoogleMagDataExtractor"
+  011d call String::op_Equality
+  0122 ldc.i4.0 
+  0123 ceq 
+  0125 stloc.s V_22
+  0127 ldloc.s V_22
+  0129 brtrue.s IL_0149: ldloc.1
+  012b nop 
+  012c ldarg.0 
+  012d newobj GmExtractorForm::.ctor
+  0132 stloc.s V_6
+  0134 ldarg.0 
+  0135 call Control::Hide
+  013a nop 
+  013b ldloc.s V_6
+  013d callvirt Control::Show
+  0142 nop 
+  0143 nop 
+  0144 br IL_042f: nop
+  0149 ldloc.1 
+  014a ldstr "AutoGroupJoiner"
+  014f call String::op_Equality
+  0154 ldc.i4.0 
+  0155 ceq 
+  0157 stloc.s V_22
+  0159 ldloc.s V_22
+  015b brtrue.s IL_017c: ldloc.1
+  015d nop 
+  015e ldarg.0 
+  015f ldnull 
+  0160 newobj GroupsJoiner::.ctor
+  0165 stloc.s V_7
+  0167 ldarg.0 
+  0168 call Control::Hide
+  016d nop 
+  016e ldloc.s V_7
+  0170 callvirt Control::Show
+  0175 nop 
+  0176 nop 
+  0177 br IL_042f: nop
+  017c ldloc.1 
+  017d ldstr "WhatsAppNumberFilter"
+  0182 call String::op_Equality
+  0187 ldc.i4.0 
+  0188 ceq 
+  018a stloc.s V_22
+  018c ldloc.s V_22
+  018e brtrue.s IL_01ae: ldloc.1
+  0190 nop 
+  0191 ldarg.0 
+  0192 newobj NumberFilter::.ctor
+  0197 stloc.s V_8
+  0199 ldarg.0 
+  019a call Control::Hide
+  019f nop 
+  01a0 ldloc.s V_8
+  01a2 callvirt Control::Show
+  01a7 nop 
+  01a8 nop 
+  01a9 br IL_042f: nop
+  01ae ldloc.1 
+  01af ldstr "GrabActiveGroupMembers"
+  01b4 call String::op_Equality
+  01b9 ldc.i4.0 
+  01ba ceq 
+  01bc stloc.s V_22
+  01be ldloc.s V_22
+  01c0 brtrue.s IL_01e0: ldloc.1
+  01c2 nop 
+  01c3 ldarg.0 
+  01c4 newobj GrabGroupActiveMembers::.ctor
+  01c9 stloc.s V_9
+  01cb ldarg.0 
+  01cc call Control::Hide
+  01d1 nop 
+  01d2 ldloc.s V_9
+  01d4 callvirt Control::Show
+  01d9 nop 
+  01da nop 
+  01db br IL_042f: nop
+  01e0 ldloc.1 
+  01e1 ldstr "GrabChatList"
+  01e6 call String::op_Equality
+  01eb ldc.i4.0 
+  01ec ceq 
+  01ee stloc.s V_22
+  01f0 ldloc.s V_22
+  01f2 brtrue.s IL_0212: ldloc.1
+  01f4 nop 
+  01f5 ldarg.0 
+  01f6 newobj GrabChatList::.ctor
+  01fb stloc.s V_10
+  01fd ldarg.0 
+  01fe call Control::Hide
+  0203 nop 
+  0204 ldloc.s V_10
+  0206 callvirt Control::Show
+  020b nop 
+  020c nop 
+  020d br IL_042f: nop
+  0212 ldloc.1 
+  0213 ldstr "BulkAddGroupMembers"
+  0218 call String::op_Equality
+  021d ldc.i4.0 
+  021e ceq 
+  0220 stloc.s V_22
+  0222 ldloc.s V_22
+  0224 brtrue.s IL_0244: ldloc.1
+  0226 nop 
+  0227 ldarg.0 
+  0228 newobj GroupMemberAdder::.ctor
+  022d stloc.s V_11
+  022f ldarg.0 
+  0230 call Control::Hide
+  0235 nop 
+  0236 ldloc.s V_11
+  0238 callvirt Control::Show
+  023d nop 
+  023e nop 
+  023f br IL_042f: nop
+  0244 ldloc.1 
+  0245 ldstr "GroupFinder"
+  024a call String::op_Equality
+  024f ldc.i4.0 
+  0250 ceq 
+  0252 stloc.s V_22
+  0254 ldloc.s V_22
+  0256 brtrue.s IL_0276: ldloc.1
+  0258 nop 
+  0259 ldarg.0 
+  025a newobj GroupFinder::.ctor
+  025f stloc.s V_12
+  0261 ldarg.0 
+  0262 call Control::Hide
+  0267 nop 
+  0268 ldloc.s V_12
+  026a callvirt Control::Show
+  026f nop 
+  0270 nop 
+  0271 br IL_042f: nop
+  0276 ldloc.1 
+  0277 ldstr "BulkGroupGenerator"
+  027c call String::op_Equality
+  0281 ldc.i4.0 
+  0282 ceq 
+  0284 stloc.s V_22
+  0286 ldloc.s V_22
+  0288 brtrue.s IL_02a8: ldloc.1
+  028a nop 
+  028b ldarg.0 
+  028c newobj GroupGenerator::.ctor
+  0291 stloc.s V_13
+  0293 ldarg.0 
+  0294 call Control::Hide
+  0299 nop 
+  029a ldloc.s V_13
+  029c callvirt Control::Show
+  02a1 nop 
+  02a2 nop 
+  02a3 br IL_042f: nop
+  02a8 ldloc.1 
+  02a9 ldstr "GoogleContactCSVGenerator"
+  02ae call String::op_Equality
+  02b3 ldc.i4.0 
+  02b4 ceq 
+  02b6 stloc.s V_22
+  02b8 ldloc.s V_22
+  02ba brtrue.s IL_02da: ldloc.1
+  02bc nop 
+  02bd ldarg.0 
+  02be newobj GoogleCSVGenerator::.ctor
+  02c3 stloc.s V_14
+  02c5 ldarg.0 
+  02c6 call Control::Hide
+  02cb nop 
+  02cc ldloc.s V_14
+  02ce callvirt Control::Show
+  02d3 nop 
+  02d4 nop 
+  02d5 br IL_042f: nop
+  02da ldloc.1 
+  02db ldstr "WebsiteEmailMobileExtractor"
+  02e0 call String::op_Equality
+  02e5 ldc.i4.0 
+  02e6 ceq 
+  02e8 stloc.s V_22
+  02ea ldloc.s V_22
+  02ec brtrue.s IL_030c: ldloc.1
+  02ee nop 
+  02ef ldarg.0 
+  02f0 newobj WebScrapper::.ctor
+  02f5 stloc.s V_15
+  02f7 ldarg.0 
+  02f8 call Control::Hide
+  02fd nop 
+  02fe ldloc.s V_15
+  0300 callvirt Control::Show
+  0305 nop 
+  0306 nop 
+  0307 br IL_042f: nop
+  030c ldloc.1 
+  030d ldstr "WhatsAppWarmer"
+  0312 call String::op_Equality
+  0317 ldc.i4.0 
+  0318 ceq 
+  031a stloc.s V_22
+  031c ldloc.s V_22
+  031e brtrue.s IL_033f: ldloc.1
+  0320 nop 
+  0321 ldarg.0 
+  0322 ldc.i4.0 
+  0323 newobj Warmer::.ctor
+  0328 stloc.s V_16
+  032a ldarg.0 
+  032b call Control::Hide
+  0330 nop 
+  0331 ldloc.s V_16
+  0333 callvirt Control::Show
+  0338 nop 
+  0339 nop 
+  033a br IL_042f: nop
+  033f ldloc.1 
+  0340 ldstr "WhatsAppWarmerGroup"
+  0345 call String::op_Equality
+  034a ldc.i4.0 
+  034b ceq 
+  034d stloc.s V_22
+  034f ldloc.s V_22
+  0351 brtrue.s IL_0372: ldloc.1
+  0353 nop 
+  0354 ldarg.0 
+  0355 ldc.i4.1 
+  0356 newobj Warmer::.ctor
+  035b stloc.s V_16
+  035d ldarg.0 
+  035e call Control::Hide
+  0363 nop 
+  0364 ldloc.s V_16
+  0366 callvirt Control::Show
+  036b nop 
+  036c nop 
+  ...
+
+ALL WaSenderForm::LoadDocument()
+  0000 nop 
+  0001 ldarg.0 
+  0002 ldfld WaSenderForm::webBrowser11
+  0007 ldc.i4.0 
+  0008 callvirt Control::set_Visible
+  000d nop 
+  000e ldarg.0 
+  000f ldfld WaSenderForm::pictureBox1
+  0014 ldc.i4.1 
+  0015 callvirt Control::set_Visible
+  001a nop 
+  001b call Directory::GetCurrentDirectory
+  0020 stloc.0 
+  0021 ldstr "file:///{0}/HelpDocs/Dashboard.html"
+  0026 ldloc.0 
+  0027 call String::Format
+  002c newobj Uri::.ctor
+  0031 stloc.1 
+  0032 ldarg.0 
+  0033 ldfld WaSenderForm::webBrowser11
+  0038 ldarg.0 
+  0039 ldftn WaSenderForm::browser11_DocumentCompleted
+  003f newobj WebBrowserDocumentCompletedEventHandler::.ctor
+  0044 callvirt WebBrowser::add_DocumentCompleted
+  0049 nop 
+  004a ldarg.0 
+  004b ldfld WaSenderForm::webBrowser11
+  0050 ldloc.1 
+  0051 callvirt WebBrowser::set_Url
+  0056 nop 
+  0057 ret 
+
+ALL WaSenderForm::defaultColorSchime()
+  0000 nop 
+  0001 ldarg.0 
+  0002 ldfld WaSenderForm::lblSection
+  0007 call Color::get_Transparent
+  000c callvirt Control::set_BackColor
+  0011 nop 
+  0012 ldarg.0 
+  0013 ldfld WaSenderForm::lblSection
+  0018 call Color::get_White
+  001d callvirt Control::set_ForeColor
+  0022 nop 
+  0023 ldarg.0 
+  0024 ldfld WaSenderForm::label1
+  0029 call Color::get_Transparent
+  002e callvirt Control::set_BackColor
+  0033 nop 
+  0034 ldarg.0 
+  0035 ldfld WaSenderForm::label1
+  003a call Color::get_White
+  003f callvirt Control::set_ForeColor
+  0044 nop 
+  0045 ret 
+
+ALL AllSchedules::.ctor(WaSenderForm)
+  0000 ldarg.0 
+  0001 ldnull 
+  0002 stfld AllSchedules::components
+  0007 ldarg.0 
+  0008 call MyMaterialPopOp::.ctor
+  000d nop 
+  000e nop 
+  000f ldarg.0 
+  0010 call AllSchedules::InitializeComponent
+  0015 nop 
+  0016 ldarg.0 
+  0017 ldsfld Strings::AppIcon
+  001c call Form::set_Icon
+  0021 nop 
+  0022 ldarg.0 
+  0023 ldarg.1 
+  0024 stfld AllSchedules::waSenderForm
+  0029 nop 
+  002a ret 
+
+ALL About::.ctor(GeneralSettings)
+  0000 ldarg.0 
+  0001 ldnull 
+  0002 stfld About::components
+  0007 ldarg.0 
+  0008 call MyMaterialPopOp::.ctor
+  000d nop 
+  000e nop 
+  000f ldarg.0 
+  0010 call About::InitializeComponent
+  0015 nop 
+  0016 ldarg.0 
+  0017 ldsfld Strings::AppIcon
+  001c call Form::set_Icon
+  0021 nop 
+  0022 ldarg.0 
+  0023 ldarg.1 
+  0024 stfld About::generalSettings
+  0029 ldarg.0 
+  002a ldfld About::lblSoftwarename
+  002f ldsfld Strings::AppName
+  0034 callvirt Control::set_Text
+  0039 nop 
+  003a ldarg.0 
+  003b ldfld About::materialLabel2
+  0040 ldstr "2027/1"
+  0045 callvirt Control::set_Text
+  004a nop 
+  004b call Config::getEndDate
+  0050 stloc.0 
+  0051 ldloca.s V_0
+  0053 call Nullable`1::get_HasValue
+  0058 stloc.1 
+  0059 ldloc.1 
+  005a brtrue.s IL_0074: nop
+  005c nop 
+  005d ldarg.0 
+  005e ldfld About::materialLabel5
+  0063 ldstr "Never"
+  0068 callvirt Control::set_Text
+  006d nop 
+  006e nop 
+  006f br IL_0127: ldarg.0
+  0074 nop 
+  0075 ldarg.0 
+  0076 ldfld About::materialLabel5
+  007b ldc.i4.s 9
+  007d newarr System.Object
+  0082 stloc.2 
+  0083 ldloc.2 
+  0084 ldc.i4.0 
+  0085 ldloca.s V_0
+  0087 call Nullable`1::get_Value
+  008c stloc.3 
+  008d ldloca.s V_3
+  008f call DateTime::get_Day
+  0094 stloc.s V_4
+  0096 ldloca.s V_4
+  0098 call Int32::ToString
+  009d stelem.ref 
+  009e ldloc.2 
+  009f ldc.i4.1 
+  00a0 ldstr "-"
+  00a5 stelem.ref 
+  00a6 ldloc.2 
+  00a7 ldc.i4.2 
+  00a8 ldloca.s V_0
+  00aa call Nullable`1::get_Value
+  00af stloc.3 
+  00b0 ldloca.s V_3
+  00b2 ldstr "MMM"
+  00b7 call DateTime::ToString
+  00bc stelem.ref 
+  00bd ldloc.2 
+  00be ldc.i4.3 
+  00bf ldstr "-"
+  00c4 stelem.ref 
+  00c5 ldloc.2 
+  00c6 ldc.i4.4 
+  00c7 ldloca.s V_0
+  00c9 call Nullable`1::get_Value
+  00ce stloc.3 
+  00cf ldloca.s V_3
+  00d1 call DateTime::get_Year
+  00d6 box System.Int32
+  00db stelem.ref 
+  00dc ldloc.2 
+  00dd ldc.i4.5 
+  00de ldstr " "
+  00e3 stelem.ref 
+  00e4 ldloc.2 
+  00e5 ldc.i4.6 
+  00e6 ldloca.s V_0
+  00e8 call Nullable`1::get_Value
+  00ed stloc.3 
+  00ee ldloca.s V_3
+  00f0 call DateTime::get_Hour
+  00f5 box System.Int32
+  00fa stelem.ref 
+  00fb ldloc.2 
+  00fc ldc.i4.7 
+  00fd ldstr ":"
+  0102 stelem.ref 
+  0103 ldloc.2 
+  0104 ldc.i4.8 
+  0105 ldloca.s V_0
+  0107 call Nullable`1::get_Value
+  010c stloc.3 
+  010d ldloca.s V_3
+  010f call DateTime::get_Minute
+  0114 box System.Int32
+  0119 stelem.ref 
+  011a ldloc.2 
+  011b call String::Concat
+  0120 callvirt Control::set_Text
+  0125 nop 
+  0126 nop 
+  0127 ldarg.0 
+  0128 ldfld About::materialButton2
+  012d ldsfld Strings::DeActivateLicence
+  0132 callvirt Control::set_Text
+  0137 nop 
+  0138 nop 
+  0139 ret 
+
+ALL Strings::.cctor()
+  0000 ldstr ""
+  0005 stsfld Strings::languageJson
+  000a ldsfld Config::AppName
+  000f stsfld Strings::AppName
+  0014 call Application::get_ExecutablePath
+  0019 call Icon::ExtractAssociatedIcon
+  001e stsfld Strings::AppIcon
+  0023 ldc.i4.3 
+  0024 call Strings::getLanguage
+  0029 stsfld Strings::selectedLanguage
+  002e ldc.i4.1 
+  002f stsfld Strings::Allow_Users_to_Change_Language
+  0034 ldc.i4.0 
+  0035 stsfld Strings::EnableButtons
+  003a ldc.i4.1 
+  003b stsfld Strings::Get_Group_Member
+  0040 ldc.i4.1 
+  0041 stsfld Strings::Grab_WhatsApp_Group_Links_from_web
+  0046 ldc.i4.1 
+  0047 stsfld Strings::WhatsApp_Auto_Responder_Bot
+  004c ldc.i4.1 
+  004d stsfld Strings::Contact_List_Grabber
+  0052 ldc.i4.1 
+  0053 stsfld Strings::Google_Map_Data_Extractor
+  0058 ldc.i4.1 
+  0059 stsfld Strings::Auto_Group_Joiner
+  005e ldc.i4.1 
+  005f stsfld Strings::WhatsApp_Number_Filter
+  0064 ldc.i4.1 
+  0065 stsfld Strings::Grab_Active_Group_Members
+  006a ldc.i4.1 
+  006b stsfld Strings::Grab_Chat_List
+  0070 ldc.i4.1 
+  0071 stsfld Strings::Bulk_Add_Group_Members
+  0076 ldc.i4.1 
+  0077 stsfld Strings::Group_Finder
+  007c ldc.i4.1 
+  007d stsfld Strings::Bulk_Group_Generator
+  0082 ldc.i4.1 
+  0083 stsfld Strings::Google_Contact_CSV_Generator
+  0088 ldc.i4.1 
+  0089 stsfld Strings::Website_Email_Mobile_Extractor
+  008e ldc.i4.1 
+  008f stsfld Strings::WhatsApp_Warmer
+  0094 ldc.i4.1 
+  0095 stsfld Strings::Poll_Report
+  ...
+
+ALL WaSenderForm::setLanguages()
+  0000 nop 
+  0001 ldarg.0 
+  0002 ldfld WaSenderForm::webBrowser11
+  0007 callvirt WebBrowser::get_Document
+  000c ldstr "changeLabel"
+  0011 ldc.i4.2 
+  0012 newarr System.String
+  0017 stloc.0 
+  0018 ldloc.0 
+  0019 ldc.i4.0 
+  001a ldstr "txtGetGroupMembers"
+  001f stelem.ref 
+  0020 ldloc.0 
+  0021 ldc.i4.1 
+  0022 ldsfld Strings::GetGroupMember
+  0027 stelem.ref 
+  0028 ldloc.0 
+  0029 callvirt HtmlDocument::InvokeScript
+  002e pop 
+  002f ldarg.0 
+  0030 ldfld WaSenderForm::webBrowser11
+  0035 callvirt WebBrowser::get_Document
+  003a ldstr "changeLabel"
+  003f ldc.i4.2 
+  0040 newarr System.String
+  0045 stloc.0 
+  0046 ldloc.0 
+  0047 ldc.i4.0 
+  0048 ldstr "txtGetWhatsAppGroupLinksfromweb"
+  004d stelem.ref 
+  004e ldloc.0 
+  004f ldc.i4.1 
+  0050 ldsfld Strings::GrabWhatsAppGroupLinksfromwebpage
+  0055 stelem.ref 
+  0056 ldloc.0 
+  0057 callvirt HtmlDocument::InvokeScript
+  005c pop 
+  005d ldarg.0 
+  005e ldfld WaSenderForm::webBrowser11
+  0063 callvirt WebBrowser::get_Document
+  0068 ldstr "changeLabel"
+  006d ldc.i4.2 
+  006e newarr System.String
+  0073 stloc.0 
+  0074 ldloc.0 
+  0075 ldc.i4.0 
+  0076 ldstr "txtWhatsAppAutoreplyBot"
+  007b stelem.ref 
+  007c ldloc.0 
+  007d ldc.i4.1 
+  007e ldsfld Strings::WhatsAppAutoResponderBot
+  0083 stelem.ref 
+  0084 ldloc.0 
+  0085 callvirt HtmlDocument::InvokeScript
+  008a pop 
+  008b ldarg.0 
+  008c ldfld WaSenderForm::webBrowser11
+  0091 callvirt WebBrowser::get_Document
+  0096 ldstr "changeLabel"
+  009b ldc.i4.2 
+  009c newarr System.String
+  00a1 stloc.0 
+  00a2 ldloc.0 
+  00a3 ldc.i4.0 
+  00a4 ldstr "txtGoogleMagDataExtractor"
+  00a9 stelem.ref 
+  00aa ldloc.0 
+  00ab ldc.i4.1 
+  00ac ldsfld Strings::GoogleMapDataEExtractor
+  00b1 stelem.ref 
+  00b2 ldloc.0 
+  00b3 callvirt HtmlDocument::InvokeScript
+  00b8 pop 
+  00b9 ldarg.0 
+  00ba ldfld WaSenderForm::webBrowser11
+  00bf callvirt WebBrowser::get_Document
+  00c4 ldstr "changeLabel"
+  00c9 ldc.i4.2 
+  00ca newarr System.String
+  00cf stloc.0 
+  00d0 ldloc.0 
+  00d1 ldc.i4.0 
+  00d2 ldstr "txtAutoGroupJoiner"
+  00d7 stelem.ref 
+  00d8 ldloc.0 
+  00d9 ldc.i4.1 
+  00da ldsfld Strings::AutoGroupJoiner
+  00df stelem.ref 
+  00e0 ldloc.0 
+  00e1 callvirt HtmlDocument::InvokeScript
+  00e6 pop 
+  00e7 ldarg.0 
+  00e8 ldfld WaSenderForm::webBrowser11
+  00ed callvirt WebBrowser::get_Document
+  00f2 ldstr "changeLabel"
+  00f7 ldc.i4.2 
+  00f8 newarr System.String
+  00fd stloc.0 
+  00fe ldloc.0 
+  00ff ldc.i4.0 
+  0100 ldstr "txtWhatsAppNumberFilter"
+  0105 stelem.ref 
+  0106 ldloc.0 
+  0107 ldc.i4.1 
+  0108 ldsfld Strings::WhatsAppNumberFilter
+  010d stelem.ref 
+  010e ldloc.0 
+  010f callvirt HtmlDocument::InvokeScript
+  0114 pop 
+  0115 ldarg.0 
+  0116 ldfld WaSenderForm::webBrowser11
+  011b callvirt WebBrowser::get_Document
+  0120 ldstr "changeLabel"
+  0125 ldc.i4.2 
+  0126 newarr System.String
+  012b stloc.0 
+  012c ldloc.0 
+  012d ldc.i4.0 
+  012e ldstr "txtGrabActiveGroupMembers"
+  0133 stelem.ref 
+  0134 ldloc.0 
+  ...
+
+ALL WaSenderForm::CommonGeneratePolls(WebBrowser, List`1)
+  0000 nop 
+  0001 ldsfld Storage::DocumentHtmlString
+  0006 stloc.0 
+  0007 ldsfld Storage::DocumentButtonStypeStrig
+  000c stloc.1 
+  000d nop 
+  000e ldarg.2 
+  000f callvirt List`1::GetEnumerator
+  0014 stloc.s V_4
+  0016 br.s IL_008a: ldloca.s V_4
+  0018 ldloca.s V_4
+  001a call Enumerator::get_Current
+  001f stloc.2 
+  0020 nop 
+  0021 ldstr "🗳️"
+  0026 stloc.3 
+  0027 ldstr "🗳️ "
+  002c ldloc.2 
+  002d callvirt PollModel::get_PollName
+  0032 call String::Concat
+  0037 stloc.3 
+  0038 ldloc.0 
+  0039 stloc.s V_5
+  003b ldc.i4.8 
+  003c newarr System.String
+  0041 stloc.s V_6
+  0043 ldloc.s V_6
+  0045 ldc.i4.0 
+  0046 ldloc.s V_5
+  0048 stelem.ref 
+  0049 ldloc.s V_6
+  004b ldc.i4.1 
+  004c ldstr "<button style='margin:5px;"
+  0051 stelem.ref 
+  0052 ldloc.s V_6
+  0054 ldc.i4.2 
+  0055 ldloc.1 
+  0056 stelem.ref 
+  0057 ldloc.s V_6
+  0059 ldc.i4.3 
+  005a ldstr "' type='button' id='"
+  005f stelem.ref 
+  0060 ldloc.s V_6
+  0062 ldc.i4.4 
+  0063 ldloc.2 
+  0064 callvirt PollModel::get_id
+  0069 stelem.ref 
+  006a ldloc.s V_6
+  006c ldc.i4.5 
+  006d ldstr "' >"
+  0072 stelem.ref 
+  0073 ldloc.s V_6
+  0075 ldc.i4.6 
+  0076 ldloc.3 
+  0077 stelem.ref 
+  0078 ldloc.s V_6
+  007a ldc.i4.7 
+  007b ldstr "</button>"
+  0080 stelem.ref 
+  0081 ldloc.s V_6
+  0083 call String::Concat
+  0088 stloc.0 
+  0089 nop 
+  008a ldloca.s V_4
+  008c call Enumerator::MoveNext
+  0091 stloc.s V_7
+  0093 ldloc.s V_7
+  0095 brtrue.s IL_0018: ldloca.s V_4
+  0097 leave.s IL_00a8: nop
+  0099 ldloca.s V_4
+  009b constrained. System.Collections.Generic.List`1/Enumerator<WASender.Models.PollModel>
+  00a1 callvirt IDisposable::Dispose
+  00a6 nop 
+  00a7 endfinally 
+  00a8 nop 
+  00a9 ldarg.1 
+  00aa ldloc.0 
+  00ab ldstr "</body></html>"
+  00b0 call String::Concat
+  00b5 callvirt WebBrowser::set_DocumentText
+  00ba nop 
+  00bb ret 
+
+ALL WaSenderForm::gridTargets_MouseClick(Object, MouseEventArgs)
+  0000 nop 
+  0001 ldarg.2 
+  0002 callvirt MouseEventArgs::get_Button
+  0007 ldc.i4 2097152 (0x00200000)
+  000c ceq 
+  000e ldc.i4.0 
+  000f ceq 
+  0011 stloc.0 
+  0012 ldloc.0 
+  0013 brtrue.s IL_004a: ret
+  0015 nop 
+  0016 ldarg.0 
+  0017 ldfld WaSenderForm::contextMenuStrip2
+  001c ldarg.0 
+  001d ldfld WaSenderForm::gridTargets
+  0022 ldarg.2 
+  0023 callvirt MouseEventArgs::get_Location
+  0028 stloc.1 
+  0029 ldloca.s V_1
+  002b call Point::get_X
+  0030 ldarg.2 
+  0031 callvirt MouseEventArgs::get_Location
+  0036 stloc.1 
+  0037 ldloca.s V_1
+  0039 call Point::get_Y
+  003e newobj Point::.ctor
+  0043 callvirt ToolStripDropDown::Show
+  0048 nop 
+  0049 nop 
+  004a ret 
+
+METHOD <browser11_DocumentCompleted>d__46::MoveNext()
+  0003 ldfld <browser11_DocumentCompleted>d__46::<>1__state
+  000a ldc.i4.s -3
+  0022 ldfld <browser11_DocumentCompleted>d__46::<>4__this
+  0028 ldfld <browser11_DocumentCompleted>d__46::<>4__this
+  002d ldfld WaSenderForm::materialSkinManager
+  0032 callvirt MaterialSkinManager::get_ColorScheme
+  0037 ldfld ColorScheme::PrimaryColor
+  003f call Color::get_R
+  0045 ldfld <browser11_DocumentCompleted>d__46::<>4__this
+  004a ldfld WaSenderForm::materialSkinManager
+  004f callvirt MaterialSkinManager::get_ColorScheme
+  0054 ldfld ColorScheme::PrimaryColor
+  005c call Color::get_G
+  0062 ldfld <browser11_DocumentCompleted>d__46::<>4__this
+  0067 ldfld WaSenderForm::materialSkinManager
+  006c callvirt MaterialSkinManager::get_ColorScheme
+  0071 ldfld ColorScheme::PrimaryColor
+  0079 call Color::get_B
+  007e callvirt WaSenderForm::setPrimaryColor
+  0084 ldc.i4 1000 (0x000003E8)
+  0089 call Task::Delay
+  008e callvirt Task::GetAwaiter
+  0097 call TaskAwaiter::get_IsCompleted
+  00a0 stfld <browser11_DocumentCompleted>d__46::<>1__state
+  00a8 stfld <browser11_DocumentCompleted>d__46::<>u__$awaiter47
+  00b6 call AsyncVoidMethodBuilder::AwaitUnsafeOnCompleted
+  00c4 ldfld <browser11_DocumentCompleted>d__46::<>u__$awaiter47
+  00d6 stfld <browser11_DocumentCompleted>d__46::<>u__$awaiter47
+  00dd stfld <browser11_DocumentCompleted>d__46::<>1__state
+  00e4 call TaskAwaiter::GetResult
+  00f3 ldfld <browser11_DocumentCompleted>d__46::<>4__this
+  00f8 callvirt WaSenderForm::setLanguages
+  00ff ldfld <browser11_DocumentCompleted>d__46::<>4__this
+  0104 callvirt WaSenderForm::setEnableDesableTools
+  010b ldfld <browser11_DocumentCompleted>d__46::<>4__this
+  0110 ldfld WaSenderForm::webBrowser11
+  0116 callvirt Control::set_Visible
+  011d ldfld <browser11_DocumentCompleted>d__46::<>4__this
+  0122 ldfld WaSenderForm::pictureBox1
+  0128 callvirt Control::set_Visible
+  012f ldfld <browser11_DocumentCompleted>d__46::<>4__this
+  0134 ldfld WaSenderForm::webBrowser11
+  0139 callvirt WebBrowser::get_Document
+  013e callvirt HtmlDocument::get_Body
+  0144 ldfld <browser11_DocumentCompleted>d__46::<>4__this
+  0149 ldftn WaSenderForm::Body_MouseDown11
+  014f newobj HtmlElementEventHandler::.ctor
+  0154 callvirt HtmlElement::add_MouseUp
+  015e ldc.i4.s -2
+  0160 stfld <browser11_DocumentCompleted>d__46::<>1__state
+  016c call AsyncVoidMethodBuilder::SetException
+  0176 ldc.i4.s -2
+  0178 stfld <browser11_DocumentCompleted>d__46::<>1__state
+  0183 call AsyncVoidMethodBuilder::SetResult
+
+=== DiasBranding.dll ===
+TYPE <Module>
+TYPE DiasBranding.Branding
+
+METHOD Branding::Attach(Form)
+
+METHOD Branding::AttachCore(Form)
+  0000 newobj <>c__DisplayClass1::.ctor
+  000b callvirt Control::get_Controls
+  0010 ldstr "diasBrandingPanel"
+  0015 callvirt ControlCollection::ContainsKey
+  001d newobj ToolTip::.ctor
+  0023 ldc.i4.s 30
+  0025 call Branding::DrawWhatsApp
+  002a ldstr "https://chat.whatsapp.com/JzQmriVRRzS4P9syv4drW2?s=cl&p=a&iam=2"
+  002f call Branding::MakeIcon
+  0037 ldstr "Entrar no grupo do WhatsApp"
+  003c callvirt ToolTip::SetToolTip
+  0041 ldc.i4.s 30
+  0043 call Branding::DrawInstagram
+  0048 ldstr "https://www.instagram.com/diasdotrafego"
+  004d call Branding::MakeIcon
+  0055 ldstr "Seguir no Instagram @diasdotrafego"
+  005a callvirt ToolTip::SetToolTip
+  005f ldstr "Clique aqui para acessar nosso grupo"
+  0064 ldstr "Segoe UI"
+  0070 newobj Font::.ctor
+  0075 ldstr "https://chat.whatsapp.com/JzQmriVRRzS4P9syv4drW2?s=cl&p=a&iam=2"
+  007a call Branding::MakeLabel
+  0082 ldstr "Entrar no grupo do WhatsApp"
+  0087 callvirt ToolTip::SetToolTip
+  008c ldstr "@diasdotrafego"
+  0091 ldstr "Segoe UI"
+  009d newobj Font::.ctor
+  00a2 ldstr "https://www.instagram.com/diasdotrafego"
+  00a7 call Branding::MakeLabel
+  00b1 ldstr "Seguir no Instagram @diasdotrafego"
+  00b6 callvirt ToolTip::SetToolTip
+  00bc callvirt Control::get_Text
+  00c2 callvirt Control::get_Font
+  00c7 call TextRenderer::MeasureText
+  00ce ldstr "@diasdotrafego"
+  00d5 callvirt Control::get_Font
+  00da call TextRenderer::MeasureText
+  00e3 newobj Panel::.ctor
+  00e8 stfld <>c__DisplayClass1::panel
+  00ef ldfld <>c__DisplayClass1::panel
+  00f4 ldstr "diasBrandingPanel"
+  00f9 callvirt Control::set_Name
+  0100 ldfld <>c__DisplayClass1::panel
+  0105 call Branding::HeaderColor
+  010a callvirt Control::set_BackColor
+  0111 ldfld <>c__DisplayClass1::panel
+  0118 ldftn <>c__DisplayClass1::<AttachCore>b__0
+  011e newobj PaintEventHandler::.ctor
+  0123 callvirt Control::add_Paint
+  0128 ldc.i4.s 30
+  012c call Size::get_Height
+  0133 call Size::get_Height
+  0138 call Math::Max
+  013d call Math::Max
+  014e call Size::get_Height
+  0156 newobj Point::.ctor
+  015b callvirt Control::set_Location
+  0164 call Size::get_Width
+  0173 ldc.i4.s 30
+  0178 newobj Point::.ctor
+  017d callvirt Control::set_Location
+  0184 ldc.i4.s 46
+  018e ldc.i4.s 30
+  0193 newobj Point::.ctor
+  0198 callvirt Control::set_Location
+  019f ldc.i4.s 38
+  01ac call Size::get_Height
+  01b4 newobj Point::.ctor
+  01b9 callvirt Control::set_Location
+  01c2 call Size::get_Width
+  01ce ldfld <>c__DisplayClass1::panel
+  01d7 newobj Size::.ctor
+  01dc callvirt Control::set_Size
+  01e3 ldfld <>c__DisplayClass1::panel
+  01e8 callvirt Control::get_Controls
+  01ee callvirt ControlCollection::Add
+  01f5 ldfld <>c__DisplayClass1::panel
+  01fa callvirt Control::get_Controls
+  0200 callvirt ControlCollection::Add
+  0207 ldfld <>c__DisplayClass1::panel
+  020c callvirt Control::get_Controls
+  0212 callvirt ControlCollection::Add
+  0219 ldfld <>c__DisplayClass1::panel
+  021e callvirt Control::get_Controls
+  0225 callvirt ControlCollection::Add
+  022b callvirt Form::get_ClientSize
+  0234 call Size::get_Width
+  0239 ldc.i4 300 (0x0000012C)
+  0241 ldc.i4.s 22
+  0246 callvirt Control::get_Controls
+  024b ldstr "materialButton35"
+  0251 callvirt ControlCollection::Find
+  0263 callvirt Control::get_Left
+  0268 ldc.i4.s 16
+  0271 callvirt Control::get_Top
+  027a callvirt Control::get_Height
+  0289 ldfld <>c__DisplayClass1::panel
+  0292 ldfld <>c__DisplayClass1::panel
+  0297 callvirt Control::get_Width
+  029f newobj Point::.ctor
+  02a4 callvirt Control::set_Location
+  02ab ldfld <>c__DisplayClass1::panel
+  02b0 ldc.i4.s 9
+  02b2 callvirt Control::set_Anchor
+  02b8 callvirt Control::get_Controls
+  02bf ldfld <>c__DisplayClass1::panel
+  02c4 callvirt ControlCollection::Add
+  02cb ldfld <>c__DisplayClass1::panel
+  02d0 callvirt Control::BringToFront
+
+METHOD Branding::AttachActivation(Form)
+
+METHOD Branding::AttachActivationCore(Form)
+  0000 newobj <>c__DisplayClass4::.ctor
+  000c callvirt Control::get_Controls
+  0011 ldstr "materialCard1"
+  0017 callvirt ControlCollection::Find
+  0028 stfld <>c__DisplayClass4::card
+  002f ldfld <>c__DisplayClass4::card
+  0034 callvirt Control::get_Controls
+  0039 ldstr "diasKeyHelpPanel"
+  003e callvirt ControlCollection::ContainsKey
+  0048 ldc.i4 255 (0x000000FF)
+  004d call Color::FromArgb
+  0053 newobj ToolTip::.ctor
+  0059 ldstr "Precisa de Chave?"
+  005e ldstr "Segoe UI"
+  006a newobj Font::.ctor
+  006f ldstr "https://chat.whatsapp.com/JzQmriVRRzS4P9syv4drW2?s=cl&p=a&iam=2"
+  0075 call Branding::MakeLabel
+  007b ldstr "Chame no Grupo ou no meu Instagram:"
+  0080 ldstr "Segoe UI"
+  008c newobj Font::.ctor
+  0091 ldstr "https://chat.whatsapp.com/JzQmriVRRzS4P9syv4drW2?s=cl&p=a&iam=2"
+  0097 call Branding::MakeLabel
+  009e ldc.i4.s 28
+  00a0 call Branding::DrawWhatsApp
+  00a5 ldstr "https://chat.whatsapp.com/JzQmriVRRzS4P9syv4drW2?s=cl&p=a&iam=2"
+  00aa call Branding::MakeIcon
+  00b1 ldstr "Grupo do WhatsApp"
+  00b6 ldstr "Segoe UI"
+  00c2 newobj Font::.ctor
+  00c7 ldstr "https://chat.whatsapp.com/JzQmriVRRzS4P9syv4drW2?s=cl&p=a&iam=2"
+  00cd call Branding::MakeLabel
+  00d4 ldc.i4.s 28
+  00d6 call Branding::DrawInstagram
+  00db ldstr "https://www.instagram.com/diasdotrafego"
+  00e0 call Branding::MakeIcon
+  00e7 ldstr "@diasdotrafego"
+  00ec ldstr "Segoe UI"
+  00f8 newobj Font::.ctor
+  00fd ldstr "https://www.instagram.com/diasdotrafego"
+  0103 call Branding::MakeLabel
+  010c ldstr "Entrar no grupo do WhatsApp"
+  0111 callvirt ToolTip::SetToolTip
+  0119 ldstr "Entrar no grupo do WhatsApp"
+  011e callvirt ToolTip::SetToolTip
+  0126 ldstr "Entrar no grupo do WhatsApp"
+  012b callvirt ToolTip::SetToolTip
+  0133 ldstr "Entrar no grupo do WhatsApp"
+  0138 callvirt ToolTip::SetToolTip
+  0140 ldstr "Seguir no Instagram @diasdotrafego"
+  0145 callvirt ToolTip::SetToolTip
+  014d ldstr "Seguir no Instagram @diasdotrafego"
+  0152 callvirt ToolTip::SetToolTip
+  0158 callvirt Control::get_Text
+  015e callvirt Control::get_Font
+  0163 call TextRenderer::MeasureText
+  016c callvirt Control::get_Text
+  0173 callvirt Control::get_Font
+  0178 call TextRenderer::MeasureText
+  0181 callvirt Control::get_Text
+  0188 callvirt Control::get_Font
+  018d call TextRenderer::MeasureText
+  0196 callvirt Control::get_Text
+  019d callvirt Control::get_Font
+  01a2 call TextRenderer::MeasureText
+  01ab call Size::get_Height
+  01b2 call Size::get_Height
+  01b7 call Math::Max
+  01c4 call Size::get_Height
+  01ca newobj Point::.ctor
+  01cf callvirt Control::set_Location
+  01d8 call Size::get_Width
+  01e1 call Size::get_Height
+  01e7 newobj Point::.ctor
+  01ec callvirt Control::set_Location
+  0200 newobj Point::.ctor
+  0205 callvirt Control::set_Location
+  020c ldc.i4.s 34
+  0217 ldc.i4.s 28
+  021b call Size::get_Height
+  0224 newobj Point::.ctor
+  0229 callvirt Control::set_Location
+  0232 call Size::get_Width
+  0237 ldc.i4.s 24
+  0243 newobj Point::.ctor
+  0248 callvirt Control::set_Location
+  024f ldc.i4.s 34
+  025a ldc.i4.s 28
+  025e call Size::get_Height
+  0267 newobj Point::.ctor
+  026c callvirt Control::set_Location
+  0275 call Size::get_Width
+  027f newobj Panel::.ctor
+  0284 stfld <>c__DisplayClass4::panel
+  028b ldfld <>c__DisplayClass4::panel
+  0290 ldstr "diasKeyHelpPanel"
+  0295 callvirt Control::set_Name
+  029c ldfld <>c__DisplayClass4::panel
+  02a3 ldfld <>c__DisplayClass4::card
+  02a8 callvirt Control::get_BackColor
+  02ad callvirt Control::set_BackColor
+  02b4 ldfld <>c__DisplayClass4::panel
+  02bb ldftn <>c__DisplayClass4::<AttachActivationCore>b__3
+  02c1 newobj PaintEventHandler::.ctor
+  02c6 callvirt Control::add_Paint
+  02cd ldfld <>c__DisplayClass4::panel
+  02d6 call Size::get_Width
+  02dd call Size::get_Width
+  02e3 call Math::Max
+  02ec ldc.i4.s 28
+  02f1 newobj Size::.ctor
+  02f6 callvirt Control::set_Size
+  02fd ldfld <>c__DisplayClass4::panel
+  0302 callvirt Control::get_Controls
+  0308 callvirt ControlCollection::Add
+  030f ldfld <>c__DisplayClass4::panel
+  0314 callvirt Control::get_Controls
+  031b callvirt ControlCollection::Add
+  0322 ldfld <>c__DisplayClass4::panel
+  0327 callvirt Control::get_Controls
+  032e callvirt ControlCollection::Add
+  0335 ldfld <>c__DisplayClass4::panel
+  033a callvirt Control::get_Controls
+  0341 callvirt ControlCollection::Add
+  0348 ldfld <>c__DisplayClass4::panel
+  034d callvirt Control::get_Controls
+  0354 callvirt ControlCollection::Add
+  035b ldfld <>c__DisplayClass4::panel
+  0360 callvirt Control::get_Controls
+  0367 callvirt ControlCollection::Add
+  036c ldc.i4.s 20
+  0370 ldc.i4.s 100
+  0376 ldfld <>c__DisplayClass4::card
+  037b callvirt Control::get_Controls
+  0380 ldstr "txtActivationCode"
+  0386 callvirt ControlCollection::Find
+  038f ldfld <>c__DisplayClass4::card
+  0394 callvirt Control::get_Controls
+  0399 ldstr "label1"
+  039f callvirt ControlCollection::Find
+  03b1 callvirt Control::get_Left
+  03bc callvirt Control::get_Bottom
+  03d0 callvirt Control::get_Top
+  03d9 callvirt Control::get_Bottom
+  03e5 callvirt Control::get_Bottom
+  03ef ldfld <>c__DisplayClass4::panel
+  03f4 callvirt Control::get_Height
+  03fc call Math::Max
+  0406 ldfld <>c__DisplayClass4::panel
+  040f newobj Point::.ctor
+  0414 callvirt Control::set_Location
+  041b ldfld <>c__DisplayClass4::panel
+  0421 callvirt Control::set_Anchor
+  0428 ldfld <>c__DisplayClass4::card
+  042d callvirt Control::get_Controls
+  0434 ldfld <>c__DisplayClass4::panel
+  0439 callvirt ControlCollection::Add
+  0440 ldfld <>c__DisplayClass4::panel
+  0445 callvirt Control::BringToFront
+
+METHOD Branding::HeaderColor()
+  0000 ldstr "MaterialSkin.MaterialSkinManager, MaterialSkin"
+  0005 call Type::GetType
+  000d call Type::op_Inequality
+  0018 ldstr "Instance"
+  001d callvirt Type::GetProperty
+  0024 callvirt PropertyInfo::GetValue
+  002b ldstr "ColorScheme"
+  0030 callvirt Type::GetProperty
+  0037 callvirt PropertyInfo::GetValue
+  0041 callvirt Object::GetType
+  0046 ldstr "PrimaryColor"
+  004b callvirt Type::GetProperty
+  0053 call PropertyInfo::op_Inequality
+  005d callvirt PropertyInfo::GetValue
+  006c callvirt Object::GetType
+  0071 ldstr "PrimaryColor"
+  0076 callvirt Type::GetField
+  0080 call FieldInfo::op_Inequality
+  008a callvirt FieldInfo::GetValue
+  009f ldc.i4 255 (0x000000FF)
+  00a4 call Color::FromArgb
+
+METHOD Branding::MakeLabel(String, Font, String)
+  0003 call Color::get_White
+  0008 call Branding::MakeLabel
+
+METHOD Branding::MakeLabel(String, Font, String, Color)
+  0000 newobj <>c__DisplayClass9::.ctor
+  0008 stfld <>c__DisplayClass9::url
+  000f stfld <>c__DisplayClass9::fore
+  0015 newobj Label::.ctor
+  001a stfld <>c__DisplayClass9::l
+  0020 ldfld <>c__DisplayClass9::l
+  0026 callvirt Control::set_AutoSize
+  002c ldfld <>c__DisplayClass9::l
+  0031 call Color::get_Transparent
+  0036 callvirt Control::set_BackColor
+  003c ldfld <>c__DisplayClass9::l
+  0042 ldfld <>c__DisplayClass9::fore
+  0047 callvirt Control::set_ForeColor
+  004d ldfld <>c__DisplayClass9::l
+  0053 callvirt Control::set_Font
+  0059 ldfld <>c__DisplayClass9::l
+  005f callvirt Control::set_Text
+  0065 ldfld <>c__DisplayClass9::l
+  006a call Cursors::get_Hand
+  006f callvirt Control::set_Cursor
+  0075 ldfld <>c__DisplayClass9::l
+  007b ldftn <>c__DisplayClass9::<MakeLabel>b__6
+  0081 newobj EventHandler::.ctor
+  0086 callvirt Control::add_Click
+  008c ldfld <>c__DisplayClass9::l
+  0092 ldftn <>c__DisplayClass9::<MakeLabel>b__7
+  0098 newobj EventHandler::.ctor
+  009d callvirt Control::add_BackColorChanged
+  00a3 ldfld <>c__DisplayClass9::l
+  00a9 ldftn <>c__DisplayClass9::<MakeLabel>b__8
+  00af newobj EventHandler::.ctor
+  00b4 callvirt Control::add_ForeColorChanged
+  00ba ldfld <>c__DisplayClass9::l
+
+METHOD Branding::MakeIcon(Image, String)
+  0000 newobj <>c__DisplayClassd::.ctor
+  0008 stfld <>c__DisplayClassd::url
+  000e newobj PictureBox::.ctor
+  0013 stfld <>c__DisplayClassd::pb
+  0019 ldfld <>c__DisplayClassd::pb
+  001f callvirt Image::get_Size
+  0024 callvirt Control::set_Size
+  002a ldfld <>c__DisplayClassd::pb
+  0030 callvirt PictureBox::set_Image
+  0036 ldfld <>c__DisplayClassd::pb
+  003b call Color::get_Transparent
+  0040 callvirt Control::set_BackColor
+  0046 ldfld <>c__DisplayClassd::pb
+  004b call Cursors::get_Hand
+  0050 callvirt Control::set_Cursor
+  0056 ldfld <>c__DisplayClassd::pb
+  005c ldftn <>c__DisplayClassd::<MakeIcon>b__b
+  0062 newobj EventHandler::.ctor
+  0067 callvirt Control::add_Click
+  006d ldfld <>c__DisplayClassd::pb
+  0073 ldftn <>c__DisplayClassd::<MakeIcon>b__c
+  0079 newobj EventHandler::.ctor
+  007e callvirt Control::add_BackColorChanged
+  0084 ldfld <>c__DisplayClassd::pb
+
+METHOD Branding::Open(String)
+  0001 call Process::Start
+  000a ldstr "explorer.exe"
+  000f ldstr """
+  0015 ldstr """
+  001a call String::Concat
+  001f call Process::Start
+
+METHOD Branding::DrawWhatsApp(Int32)
+  0002 newobj Bitmap::.ctor
+  0009 call Graphics::FromImage
+  0011 callvirt Graphics::set_SmoothingMode
+  0040 call RectangleF::.ctor
+  0045 newobj GraphicsPath::.ctor
+  004f callvirt GraphicsPath::AddEllipse
+  0054 call Color::get_White
+  0059 newobj SolidBrush::.ctor
+  0065 callvirt Graphics::FillPath
+  008e newobj PointF::.ctor
+  00b2 newobj PointF::.ctor
+  00d6 newobj PointF::.ctor
+  00e9 callvirt Graphics::FillPolygon
+  00f6 callvirt IDisposable::Dispose
+  0104 callvirt IDisposable::Dispose
+  0115 call RectangleF::Inflate
+  011c ldc.i4.s 37
+  011e ldc.i4 211 (0x000000D3)
+  0123 ldc.i4.s 102
+  0125 call Color::FromArgb
+  012e newobj SolidBrush::.ctor
+  013a callvirt Graphics::FillEllipse
+  0163 newobj PointF::.ctor
+  0187 newobj PointF::.ctor
+  01ab newobj PointF::.ctor
+  01be callvirt Graphics::FillPolygon
+  01cb callvirt IDisposable::Dispose
+  01d3 call RectangleF::get_X
+  01da call RectangleF::get_Width
+  01ea call RectangleF::get_Y
+  01f1 call RectangleF::get_Height
+  0201 call RectangleF::get_Width
+  020e call Color::get_White
+  021b newobj Pen::.ctor
+  0225 callvirt Pen::set_StartCap
+  022d callvirt Pen::set_EndCap
+  0259 callvirt Graphics::DrawArc
+  0266 callvirt IDisposable::Dispose
+  026c call Color::get_White
+  0271 newobj SolidBrush::.ctor
+  02b1 callvirt Graphics::FillEllipse
+  02e5 callvirt Graphics::FillEllipse
+  02f2 callvirt IDisposable::Dispose
+  02fe callvirt IDisposable::Dispose
+
+METHOD Branding::DrawInstagram(Int32)
+  0002 newobj Bitmap::.ctor
+  0009 call Graphics::FromImage
+  0011 callvirt Graphics::set_SmoothingMode
+  002a call RectangleF::.ctor
+  0038 call Branding::RoundRect
+  0040 call RectangleF::get_Left
+  0047 call RectangleF::get_Bottom
+  004c newobj PointF::.ctor
+  0053 call RectangleF::get_Right
+  005a call RectangleF::get_Top
+  005f newobj PointF::.ctor
+  0064 ldc.i4 254 (0x000000FE)
+  0069 ldc.i4 218 (0x000000DA)
+  006e ldc.i4.s 117
+  0070 call Color::FromArgb
+  0075 ldc.i4.s 81
+  0077 ldc.i4.s 91
+  0079 ldc.i4 212 (0x000000D4)
+  007e call Color::FromArgb
+  0083 newobj LinearGradientBrush::.ctor
+  008a newobj ColorBlend::.ctor
+  00a3 ldc.i4 254 (0x000000FE)
+  00a8 ldc.i4 218 (0x000000DA)
+  00ad ldc.i4.s 117
+  00af call Color::FromArgb
+  00c1 ldc.i4 250 (0x000000FA)
+  00c6 ldc.i4.s 126
+  00c8 ldc.i4.s 30
+  00ca call Color::FromArgb
+  00dc ldc.i4 214 (0x000000D6)
+  00e1 ldc.i4.s 41
+  00e3 ldc.i4.s 118
+  00e5 call Color::FromArgb
+  00f7 ldc.i4 150 (0x00000096)
+  00fc ldc.i4.s 47
+  00fe ldc.i4 191 (0x000000BF)
+  0103 call Color::FromArgb
+  0115 ldc.i4.s 79
+  0117 ldc.i4.s 91
+  0119 ldc.i4 213 (0x000000D5)
+  011e call Color::FromArgb
+  012a callvirt ColorBlend::set_Colors
+  013d call RuntimeHelpers::InitializeArray
+  0142 callvirt ColorBlend::set_Positions
+  014b callvirt LinearGradientBrush::set_InterpolationColors
+  0154 callvirt Graphics::FillPath
+  0161 callvirt IDisposable::Dispose
+  016d callvirt IDisposable::Dispose
+  017d call Color::get_White
+  0184 newobj Pen::.ctor
+  019e call RectangleF::Inflate
+  01af call Branding::RoundRect
+  01bb callvirt Graphics::DrawPath
+  01c8 callvirt IDisposable::Dispose
+  01da call RectangleF::get_X
+  01e1 call RectangleF::get_Width
+  01f1 call RectangleF::get_Y
+  01f8 call RectangleF::get_Height
+  0223 callvirt Graphics::DrawEllipse
+  0230 callvirt IDisposable::Dispose
+  0236 call Color::get_White
+  023b newobj SolidBrush::.ctor
+  0251 call RectangleF::get_Right
+  026a call RectangleF::get_Top
+  0285 callvirt Graphics::FillEllipse
+  0292 callvirt IDisposable::Dispose
+  029e callvirt IDisposable::Dispose
+
+METHOD Branding::RoundRect(RectangleF, Single)
+  0008 newobj GraphicsPath::.ctor
+  0011 call RectangleF::get_X
+  0018 call RectangleF::get_Y
+  0029 callvirt GraphicsPath::AddArc
+  0031 call RectangleF::get_Right
+  003a call RectangleF::get_Y
+  004b callvirt GraphicsPath::AddArc
+  0053 call RectangleF::get_Right
+  005c call RectangleF::get_Bottom
+  006f callvirt GraphicsPath::AddArc
+  0077 call RectangleF::get_X
+  007e call RectangleF::get_Bottom
+  0091 callvirt GraphicsPath::AddArc
+  0097 callvirt GraphicsPath::CloseFigure
+TYPE DiasBranding.ChromeDriverUpdater
+
+METHOD ChromeDriverUpdater::UpdateAsync()
+  0001 ldftn ChromeDriverUpdater::<UpdateAsync>b__0
+  0007 newobj Func`1::.ctor
+  000c call Task::Run
+
+METHOD ChromeDriverUpdater::Update(Boolean&)
+  0003 call ChromeDriverUpdater::FindChrome
+  000c ldstr "Google Chrome não encontrado. Instale o Google Chrome e tente de novo."
+  0013 call FileVersionInfo::GetVersionInfo
+  0018 callvirt FileVersionInfo::get_FileVersion
+  0021 ldstr ""
+  0033 ldc.i4.s 46
+  0038 callvirt String::Split
+  0043 call Int32::TryParse
+  004a ldstr "Não consegui ler a versão do Google Chrome ("
+  0050 ldstr ")."
+  0055 call String::Concat
+  005c call ServicePointManager::set_Expect100Continue
+  0061 call ServicePointManager::get_SecurityProtocol
+  0066 ldc.i4 3072 (0x00000C00)
+  006c call ServicePointManager::set_SecurityProtocol
+  0071 newobj WebClient::.ctor
+  007a ldstr "https://googlechromelabs.github.io/chrome-for-testing/LATEST_RELEASE_"
+  0080 call String::Concat
+  0085 callvirt WebClient::DownloadString
+  008a callvirt String::Trim
+  0096 ldstr "https://googlechromelabs.github.io/chrome-for-testing/LATEST_RELEASE_STABLE"
+  009b callvirt WebClient::DownloadString
+  00a0 callvirt String::Trim
+  00b1 callvirt IDisposable::Dispose
+  00b7 call Environment::get_Is64BitOperatingSystem
+  00be ldstr "win32"
+  00c5 ldstr "win64"
+  00cc ldstr "https://storage.googleapis.com/chrome-for-testing-public/{0}/{1}/chromedriver-{1}.zip"
+  00d5 call String::Format
+  00dc call Path::GetTempPath
+  00e1 ldstr "dias-chromedriver-"
+  00e8 ldstr ".zip"
+  00ed call String::Concat
+  00f2 call Path::Combine
+  00f9 call Path::GetTempPath
+  00fe ldstr "dias-chromedriver-"
+  0105 ldstr ".exe"
+  010a call String::Concat
+  010f call Path::Combine
+  0116 newobj WebClient::.ctor
+  0123 callvirt WebClient::DownloadFile
+  0130 callvirt IDisposable::Dispose
+  013b call ZipFile::OpenRead
+  0144 callvirt ZipArchive::get_Entries
+  0149 callvirt ReadOnlyCollection`1::GetEnumerator
+  0154 callvirt IEnumerator`1::get_Current
+  015d callvirt ZipArchiveEntry::get_Name
+  0162 ldstr "chromedriver.exe"
+  0168 callvirt String::Equals
+  0174 call ZipFileExtensions::ExtractToFile
+  0180 callvirt IEnumerator::MoveNext
+  018f callvirt IDisposable::Dispose
+  019d callvirt IDisposable::Dispose
+  01a9 newobj FileInfo::.ctor
+  01ae call FileInfo::get_Length
+  01b3 ldc.i4 1048576 (0x00100000)
+  01bb ldstr "O pacote baixado não tem um chromedriver.exe válido."
+  01c4 call ChromeDriverUpdater::DriverFolder
+  01cd ldstr "chromedriver.exe"
+  01d2 call Path::Combine
+  01d9 call ChromeDriverUpdater::KillDrivers
+  01e3 call File::Copy
+  01ea call DateTime::get_Now
+  01ef call File::SetLastWriteTime
+  01f8 call ChromeDriverUpdater::TryDelete
+  01ff call ChromeDriverUpdater::TryDelete
+  0213 ldstr "Pronto 👍 Driver do Chrome atualizado para a versão "
+  0222 ldstr " (Chrome "
+  0230 ldstr ")."
+  0238 call String::Concat
+
+METHOD ChromeDriverUpdater::FindChrome()
+  000b ldstr "HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe"
+  0014 ldstr "HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe"
+  001d ldstr "HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe"
+  0037 call Registry::GetValue
+  003c call Convert::ToString
+  0043 call String::IsNullOrEmpty
+  004b call File::Exists
+  0078 ldc.i4.s 38
+  007a call Environment::GetFolderPath
+  007f ldstr "Google\Chrome\Application\chrome.exe"
+  0084 call Path::Combine
+  008d ldc.i4.s 42
+  008f call Environment::GetFolderPath
+  0094 ldstr "Google\Chrome\Application\chrome.exe"
+  0099 call Path::Combine
+  00a2 ldc.i4.s 28
+  00a4 call Environment::GetFolderPath
+  00a9 ldstr "Google\Chrome\Application\chrome.exe"
+  00ae call Path::Combine
+  00c8 call File::Exists
+
+METHOD ChromeDriverUpdater::DriverFolder()
+  0000 ldstr "WASender.Config, ProjectCommon"
+  0005 call Type::GetType
+  000d call Type::op_Inequality
+  0015 ldstr "GetChromeDriverFolder"
+  001a ldc.i4.s 24
+  001c callvirt Type::GetMethod
+  0024 call MethodInfo::op_Inequality
+  002e callvirt MethodBase::Invoke
+  003a call String::IsNullOrEmpty
+  004b ldc.i4.s 35
+  004d call Environment::GetFolderPath
+  0052 ldstr "WaSender\SysFiles"
+  0057 call Path::Combine
+  005e call Directory::CreateDirectory
+
+METHOD ChromeDriverUpdater::KillDrivers()
+  0000 ldstr "chromedriver"
+  0005 call Process::GetProcessesByName
+  0014 callvirt Process::Kill
+  001a ldc.i4 3000 (0x00000BB8)
+  001f callvirt Process::WaitForExit
+
+METHOD ChromeDriverUpdater::TryDelete(String)
+  0001 call File::Exists
+  0009 call File::Delete
+
+METHOD ChromeDriverUpdater::SetMember(Object, String, Object)
+  0001 callvirt Object::GetType
+  0009 callvirt Type::GetProperty
+  0011 call PropertyInfo::op_Inequality
+  0019 callvirt PropertyInfo::get_CanWrite
+  0024 callvirt PropertyInfo::SetValue
+  002c callvirt Type::GetField
+  0034 call FieldInfo::op_Inequality
+  003e callvirt FieldInfo::SetValue
+
+METHOD ChromeDriverUpdater::<UpdateAsync>b__0()
+  0000 call Activator::CreateInstance
+  0008 call ChromeDriverUpdater::Update
+  0013 ldstr "Não foi possível atualizar o driver do Chrome: "
+  0019 callvirt Exception::get_Message
+  001e call String::Concat
+  002c ldstr "isDone"
+  0037 call ChromeDriverUpdater::SetMember
+  0042 ldstr "message"
+  0048 call ChromeDriverUpdater::SetMember
+TYPE <PrivateImplementationDetails>{31141F5F-8566-4367-960F-F5AD427D3BAB}
+
+=== FormStyles ===
+  StatusAndActionBar_None=0
+  ActionBar_None=1
+  ActionBar_40=2
+  ActionBar_48=3
+  ActionBar_56=4
+  ActionBar_64=5
+
+=== MaterialButtonType ===
+  Text=0
+  Outlined=1
+  Contained=2
+
+=== Themes ===
+  LIGHT=0
+  DARK=1
