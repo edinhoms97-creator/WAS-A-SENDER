@@ -508,7 +508,7 @@ namespace WasVisual {
             if (st.Form.WindowState == FormWindowState.Maximized) {
                 st.Form.WindowState = FormWindowState.Normal;
             } else {
-                st.Form.MaximizedBounds = Screen.FromControl(st.Form).WorkingArea;
+                SetProp(st.Form, "MaximizedBounds", Screen.FromControl(st.Form).WorkingArea);
                 st.Form.WindowState = FormWindowState.Maximized;
             }
             LayoutAll(st);

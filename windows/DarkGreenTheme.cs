@@ -748,16 +748,26 @@ namespace WasVisual {
                 return;
             }
 
+            UserControl uc = c as UserControl;
+            if (uc != null) {
+                if (uc.BackColor != Color.Transparent) {
+                    uc.BackColor = WasPalette.BgCanvas;
+                }
+                uc.ForeColor = WasPalette.TextPrimary;
+                HookDynamicChildren(uc);
+                return;
+            }
+
             Panel pnl = c as Panel;
             if (pnl != null) {
                 if (pnl.Name == "diasBrandingPanel") return;
-                if (shortName == "TableLayoutPanel" || shortName == "FlowLayoutPanel" || shortName == "Panel" || pnl is UserControl) {
+                if (shortName == "TableLayoutPanel" || shortName == "FlowLayoutPanel" || shortName == "Panel") {
                     if (pnl.BackColor != Color.Transparent) {
                         Color pbg = pnl.Parent != null ? pnl.Parent.BackColor : WasPalette.BgCanvas;
                         if (pbg == Color.Transparent) pbg = WasPalette.BgCard;
                         if (pnl.BackColor.GetBrightness() > 0.4f || pnl.BackColor == SystemColors.Control ||
-                            pnl.BackColor == Color.White || pnl.BackColor.R > 35 && pnl.BackColor.G > 45) {
-                            pnl.BackColor = pnl is UserControl ? WasPalette.BgCanvas : pbg;
+                            pnl.BackColor == Color.White || (pnl.BackColor.R > 35 && pnl.BackColor.G > 45)) {
+                            pnl.BackColor = pbg;
                         }
                     }
                     pnl.ForeColor = WasPalette.TextPrimary;
