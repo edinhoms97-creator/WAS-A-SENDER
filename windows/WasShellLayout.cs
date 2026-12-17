@@ -383,8 +383,8 @@ namespace WasVisual {
             Label origVer = Field<Label>(st.Form, "label1");
             string verTxt = (origVer != null && !string.IsNullOrWhiteSpace(origVer.Text) && origVer.Text != "label1")
                 ? origVer.Text.Trim()
-                : "2027/1";
-            st.VersionLabel.Text = "Edição Desktop • " + verTxt;
+                : "";
+            st.VersionLabel.Text = verTxt.Length > 0 ? ("Edição Desktop • " + verTxt) : "Edição Desktop";
             st.VersionLabel.AutoSize = false;
             st.VersionLabel.Size = new Size(204, 18);
             st.Sidebar.Controls.Add(st.VersionLabel);
@@ -1052,7 +1052,7 @@ namespace WasVisual {
             ts.DelayTile2.Controls.Add(ts.DelayLabels[6]);
 
             ts.DelayHint = new Label {
-                Text = "Selecione a lista e revise sua mensagem antes de iniciar.",
+                Text = "Revise a lista e a mensagem antes de iniciar.",
                 ForeColor = WasPalette.TextMuted,
                 BackColor = Color.Transparent,
                 UseMnemonic = false,
@@ -1643,9 +1643,9 @@ namespace WasVisual {
                 int ph = mp.ClientSize.Height;
                 if (pw < 200 || ph < 120) continue;
 
-                int pollH = 64;
+                int pollH = 72;
                 int vGap = 10;
-                int topH = Math.Max(120, ph - pollH - vGap);
+                int topH = Math.Max(110, ph - pollH - vGap);
                 int hGap = 10;
                 int attW = Math.Max(220, Math.Min(305, (int)(pw * 0.37)));
                 int txtW = Math.Max(180, pw - attW - hGap);
@@ -1690,18 +1690,18 @@ namespace WasVisual {
                     pg.Bounds = new Rectangle(0, topH + vGap, pw, pollH);
                     int pgw = pg.ClientSize.Width;
                     if (ts.PollAddBtns[i] != null) {
-                        ts.PollAddBtns[i].Bounds = new Rectangle(10, 22, 112, 32);
+                        ts.PollAddBtns[i].Bounds = new Rectangle(10, 28, 112, 32);
                         ts.PollAddBtns[i].BringToFront();
                     }
                     int bx = 132;
                     int bw = Math.Max(100, pgw - bx - 10);
                     if (ts.PollBrowsers[i] != null) {
-                        ts.PollBrowsers[i].Bounds = new Rectangle(bx, 18, bw, pollH - 26);
+                        ts.PollBrowsers[i].Bounds = new Rectangle(bx, 26, bw, pollH - 36);
                         ts.PollBrowsers[i].Visible = true;
                         ts.PollBrowsers[i].BringToFront();
                     }
                     if (ts.PollBrowsersAlt[i] != null && ts.PollBrowsersAlt[i] != ts.PollBrowsers[i]) {
-                        ts.PollBrowsersAlt[i].Bounds = new Rectangle(bx, 18, bw, pollH - 26);
+                        ts.PollBrowsersAlt[i].Bounds = new Rectangle(bx, 26, bw, pollH - 36);
                     }
                 }
             }

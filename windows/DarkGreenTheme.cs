@@ -1115,8 +1115,8 @@ namespace WasVisual {
             dgv.ColumnHeadersDefaultCellStyle.ForeColor = WasPalette.TextSecondary;
             dgv.ColumnHeadersDefaultCellStyle.SelectionBackColor = WasPalette.BgElevated;
             dgv.ColumnHeadersDefaultCellStyle.SelectionForeColor = WasPalette.TextSecondary;
-            dgv.ColumnHeadersDefaultCellStyle.Font = WasPalette.FontUI(8.2f, FontStyle.Bold);
-            dgv.ColumnHeadersDefaultCellStyle.Padding = new Padding(6, 0, 6, 0);
+            dgv.ColumnHeadersDefaultCellStyle.Font = WasPalette.FontUI(dgv.Columns.Count >= 6 ? 7.8f : 8.2f, FontStyle.Bold);
+            dgv.ColumnHeadersDefaultCellStyle.Padding = new Padding(dgv.Columns.Count >= 6 ? 3 : 6, 0, dgv.Columns.Count >= 6 ? 3 : 6, 0);
 
             dgv.DefaultCellStyle.BackColor = WasPalette.BgInput;
             dgv.DefaultCellStyle.ForeColor = WasPalette.TextPrimary;
@@ -1555,12 +1555,18 @@ namespace WasVisual {
                     if (nm == "titleimage") {
                         ch.Visible = false;
                     } else {
+                        ch.AutoSize = false;
+                        if (ch.Parent != null && ch.Parent.ClientSize.Width > ch.Left + 80) {
+                            ch.Width = Math.Max(ch.Width, Math.Min(480, ch.Parent.ClientSize.Width - ch.Left - 24));
+                        } else {
+                            ch.Width = Math.Max(ch.Width, 380);
+                        }
                         Color bg = (ch.Parent != null && (ch.Parent.Name ?? "").Equals("titleBar", StringComparison.OrdinalIgnoreCase))
                             ? WasPalette.BgElevated : WasPalette.BgCard;
                         HookSolidBg(ch, bg, Color.Empty, Color.Empty, 0, true);
                     }
                 } else if (sn == "ThemedImageButton" && nm == "backbutton") {
-                    HookSolidBg(ch, WasPalette.BgElevated, Color.Empty, WasPalette.Olive, 2, true);
+                    HookSolidBg(ch, WasPalette.BgElevated, Color.Empty, Color.Empty, 0, true);
                 } else if (nm == "commandareabuttonflowlayout") {
                     HookSolidBg(ch, WasPalette.BgElevated, Color.Empty, Color.Empty, 0, false);
                     StyleAeroWizardTree(ch);
