@@ -78,6 +78,7 @@ public static class WasVisualTest {
         if (c.Name == "wasActivationQrCode") qrCount++;
       }
       if (qrCount != 1) return 16;
+      actForm.Show(); Application.DoEvents();
       actOk.PerformClick();
       if (!actClicked) return 17;
       return 0;
