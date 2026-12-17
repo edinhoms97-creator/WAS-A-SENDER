@@ -65,7 +65,7 @@ jobs:
       - name: Capturar screenshots da ativação e suporte (QR Code)
         if: github.event_name == 'push' && hashFiles('windows/capture-qr-shots.ps1') != ''
         timeout-minutes: 4
-        shell: pwsh
+        shell: powershell
         run: ./windows/capture-qr-shots.ps1
       - name: Salvar screenshots temporários no ramo
         if: always() && github.event_name == 'push' && hashFiles('windows/capture-qr-shots.ps1') != ''
@@ -109,7 +109,7 @@ jobs:
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $za = [System.IO.Compression.ZipFile]::OpenRead($outZip)
           try {
-            $bad = @($za.Entries | Where-Object { $_.FullName -match '(?i)keygen|gerador|license\.dat|captureuishots|wasvisualtest' })
+            $bad = @($za.Entries | Where-Object { $_.FullName -match '(?i)keygen|gerador|license\.dat|captureuishots|captureqrshots|wasvisualtest' })
             if ($bad.Count -gt 0) { throw "ERRO DE SEGURANÇA: arquivo indevido encontrado no ZIP cliente: $($bad[0].FullName)" }
             $count = $za.Entries.Count
           } finally { $za.Dispose() }
