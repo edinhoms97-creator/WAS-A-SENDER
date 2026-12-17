@@ -1,0 +1,121 @@
+﻿01:44:01.147 BOOTSTRAP_OK
+01:44:01.319 DEFAULT_LANG=Portuguese
+01:44:01.773 MAIN_CREATED
+01:44:02.055 THREAD_EX System.BadImageFormatException: Could not load file or assembly 'System.Data.SQLite, Version=1.0.118.0, Culture=neutral, PublicKeyToken=db937bc2d44ff139' or one of its dependencies. An attempt was made to load a program with an incorrect format.
+File name: 'System.Data.SQLite, Version=1.0.118.0, Culture=neutral, PublicKeyToken=db937bc2d44ff139'
+   at WASender.SqLiteBaseRepository.getAllSchedules()
+   at WASender.PCUtils.checkSchedule()
+   at WASender.WaSenderForm.checkForPendingSchedules(Boolean forceRetart)
+   at WASender.WaSenderForm.Form1_Load(Object sender, EventArgs e)
+   at System.Windows.Forms.Form.OnLoad(EventArgs e)
+   at System.Windows.Forms.Form.OnCreateControl()
+   at MaterialSkin.Controls.MaterialForm.OnCreateControl()
+   at System.Windows.Forms.Control.CreateControl(Boolean fIgnoreVisible)
+   at System.Windows.Forms.Control.CreateControl()
+   at System.Windows.Forms.Control.WmShowWindow(Message& m)
+   at System.Windows.Forms.Control.WndProc(Message& m)
+   at System.Windows.Forms.Form.WmShowWindow(Message& m)
+   at MaterialSkin.Controls.MaterialForm.WndProc(Message& m)
+   at System.Windows.Forms.NativeWindow.Callback(IntPtr hWnd, Int32 msg, IntPtr wparam, IntPtr lparam)
+
+WRN: Assembly binding logging is turned OFF.
+To enable assembly bind failure logging, set the registry value [HKLM\Software\Microsoft\Fusion!EnableLog] (DWORD) to 1.
+Note: There is some performance penalty associated with assembly bind failure logging.
+To turn this feature off, remove the registry value [HKLM\Software\Microsoft\Fusion!EnableLog].
+
+01:44:02.055 MAIN_SHOWN
+01:44:04.808 TOP_CTRL MaterialButton dock=None vis=True bounds={X=468,Y=14,Width=41,Height=36} children=0
+01:44:04.808 TOP_CTRL MaterialButton dock=None vis=True bounds={X=524,Y=14,Width=135,Height=36} children=0
+01:44:04.808 TOP_CTRL MaterialButton dock=None vis=True bounds={X=677,Y=14,Width=45,Height=36} children=0
+01:44:04.808 TOP_CTRL ComboBox dock=None vis=True bounds={X=741,Y=21,Width=92,Height=25} children=0
+01:44:04.808 TOP_CTRL Label dock=None vis=True bounds={X=869,Y=26,Width=54,Height=17} children=0
+01:44:04.808 TOP_CTRL CheckBox dock=None vis=False bounds={X=818,Y=21,Width=94,Height=21} children=0
+01:44:04.808 TOP_CTRL Label dock=None vis=False bounds={X=165,Y=24,Width=105,Height=17} children=0
+01:44:04.808 TOP_CTRL MaterialTabControl dock=None vis=True bounds={X=2,Y=52,Width=1020,Height=673} children=3
+01:44:04.808 TOP_CHILDREN_TOTAL=3
+01:44:05.339 SHOT 01-envio-individual.png 1024x728 title=WAS A SENDER
+01:44:05.339 MISS_SIDEBAR Grupos
+01:44:06.641 SHOT 02-envio-grupos.png 1024x728 title=WAS A SENDER
+01:44:06.641 MISS_SIDEBAR Ferramentas
+01:44:10.646 SHOT 03-ferramentas.png 1024x728 title=WAS A SENDER
+01:44:10.646 MISS_SIDEBAR .wasmsg
+01:44:11.758 SHOT 04-suporte-wasmsg.png 1024x728 title=WAS A SENDER
+01:44:11.758 MISS_SIDEBAR Individual
+01:44:12.955 SHOT 05-individual-1080.png 1024x728 title=WAS A SENDER
+01:44:12.955 OPEN_TOOL WASender.GetGroupMember
+01:44:13.222 DISMISS_DIALOG title=O produto não está ativado.
+01:44:14.257 SHOT 06-tool-membros.png 783x638 title=Extrair Membros de Grupos
+01:44:14.272 OPEN_TOOL WASender.NumberFilter
+01:44:14.633 DISMISS_DIALOG title=O produto não está ativado.
+01:44:15.587 SHOT 07-tool-filtro.png 783x640 title=Filtro de Números
+01:44:15.602 OPEN_TOOL WaAutoReplyBot.WaAutoReplyForm
+01:44:16.040 DISMISS_DIALOG title=O produto não está ativado.
+01:44:17.010 SHOT 08-tool-bot.png 783x616 title=Bot de Resposta Automática
+01:44:17.025 OPEN_TOOL WASender.AllSchedules
+01:44:17.041 THREAD_EX System.BadImageFormatException: Could not load file or assembly 'System.Data.SQLite, Version=1.0.118.0, Culture=neutral, PublicKeyToken=db937bc2d44ff139' or one of its dependencies. An attempt was made to load a program with an incorrect format.
+File name: 'System.Data.SQLite, Version=1.0.118.0, Culture=neutral, PublicKeyToken=db937bc2d44ff139'
+   at WASender.SqLiteBaseRepository.getAllSchedules()
+   at WASender.PCUtils.checkSchedule()
+   at WASender.AllSchedules.loadData()
+   at WASender.AllSchedules.AllSchedules_Load(Object sender, EventArgs e)
+   at System.Windows.Forms.Form.OnLoad(EventArgs e)
+   at System.Windows.Forms.Form.OnCreateControl()
+   at MaterialSkin.Controls.MaterialForm.OnCreateControl()
+   at System.Windows.Forms.Control.CreateControl(Boolean fIgnoreVisible)
+   at System.Windows.Forms.Control.CreateControl()
+   at System.Windows.Forms.Control.WmShowWindow(Message& m)
+   at System.Windows.Forms.Control.WndProc(Message& m)
+   at System.Windows.Forms.Form.WmShowWindow(Message& m)
+   at MaterialSkin.Controls.MaterialForm.WndProc(Message& m)
+   at System.Windows.Forms.NativeWindow.Callback(IntPtr hWnd, Int32 msg, IntPtr wparam, IntPtr lparam)
+
+WRN: Assembly binding logging is turned OFF.
+To enable assembly bind failure logging, set the registry value [HKLM\Software\Microsoft\Fusion!EnableLog] (DWORD) to 1.
+Note: There is some performance penalty associated with assembly bind failure logging.
+To turn this feature off, remove the registry value [HKLM\Software\Microsoft\Fusion!EnableLog].
+
+01:44:18.292 SHOT 09-tool-agendamentos.png 777x437 title=Agendamentos de Envio
+01:44:18.292 OPEN_TOOL WASender.ManageAccounts
+01:44:18.308 THREAD_EX System.BadImageFormatException: Could not load file or assembly 'System.Data.SQLite, Version=1.0.118.0, Culture=neutral, PublicKeyToken=db937bc2d44ff139' or one of its dependencies. An attempt was made to load a program with an incorrect format.
+File name: 'System.Data.SQLite, Version=1.0.118.0, Culture=neutral, PublicKeyToken=db937bc2d44ff139'
+   at WASender.SqLiteBaseRepository.ReadData(Boolean getOnlyDefault)
+   at WASender.ManageAccounts.loadData()
+   at WASender.ManageAccounts.ManageAccounts_Load(Object sender, EventArgs e)
+   at System.Windows.Forms.Form.OnLoad(EventArgs e)
+   at System.Windows.Forms.Form.OnCreateControl()
+   at MaterialSkin.Controls.MaterialForm.OnCreateControl()
+   at System.Windows.Forms.Control.CreateControl(Boolean fIgnoreVisible)
+   at System.Windows.Forms.Control.CreateControl()
+   at System.Windows.Forms.Control.WmShowWindow(Message& m)
+   at System.Windows.Forms.Control.WndProc(Message& m)
+   at System.Windows.Forms.Form.WmShowWindow(Message& m)
+   at MaterialSkin.Controls.MaterialForm.WndProc(Message& m)
+   at System.Windows.Forms.NativeWindow.Callback(IntPtr hWnd, Int32 msg, IntPtr wparam, IntPtr lparam)
+
+WRN: Assembly binding logging is turned OFF.
+To enable assembly bind failure logging, set the registry value [HKLM\Software\Microsoft\Fusion!EnableLog] (DWORD) to 1.
+Note: There is some performance penalty associated with assembly bind failure logging.
+To turn this feature off, remove the registry value [HKLM\Software\Microsoft\Fusion!EnableLog].
+
+01:44:19.580 SHOT 10-tool-contas.png 610x437 title=Gerenciar Contas
+01:44:19.580 OPEN_TOOL WASender.GeneralSettings
+01:44:20.947 SHOT 11-tool-config.png 668x586 title=Configurações Gerais
+01:44:20.963 OPEN_TOOL WASender.Warmer
+01:44:21.150 THREAD_EX System.BadImageFormatException: Could not load file or assembly 'System.Data.SQLite, Version=1.0.118.0, Culture=neutral, PublicKeyToken=db937bc2d44ff139' or one of its dependencies. An attempt was made to load a program with an incorrect format.
+File name: 'System.Data.SQLite, Version=1.0.118.0, Culture=neutral, PublicKeyToken=db937bc2d44ff139'
+   at WASender.SqLiteBaseRepository.ReadData(Boolean getOnlyDefault)
+   at WASender.Warmer.<bindData>d__2.MoveNext()
+--- End of stack trace from previous location where exception was thrown ---
+   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()
+
+WRN: Assembly binding logging is turned OFF.
+To enable assembly bind failure logging, set the registry value [HKLM\Software\Microsoft\Fusion!EnableLog] (DWORD) to 1.
+Note: There is some performance penalty associated with assembly bind failure logging.
+To turn this feature off, remove the registry value [HKLM\Software\Microsoft\Fusion!EnableLog].
+
+01:44:21.693 DISMISS_DIALOG title=O produto não está ativado.
+01:44:22.350 SHOT 12-tool-aquecedor.png 747x533 title=Aquecedor de Contas
+01:44:22.366 OPEN_TOOL WASender.GroupsJoiner
+01:44:23.101 DISMISS_DIALOG title=O produto não está ativado.
+01:44:23.679 SHOT 13-tool-grupos-joiner.png 783x621 title=Entrar em Grupos Automaticamente
+01:44:23.695 ALL_DONE
