@@ -235,6 +235,45 @@ public static class Auditor {
             fsb.AppendLine("\n=== RESOURCES ===");
             foreach (var r in mod.Resources) fsb.AppendLine("  " + r.Name + " (" + r.ResourceType + ")");
             File.WriteAllText(Path.Combine(outDir, "forms-audit.txt"), fsb.ToString(), new UTF8Encoding(false));
+
+            // 5. Extra targeted IL checks
+            var esb = new StringBuilder();
+            DumpMethodAll(esb, mod, "WASender.WaSenderForm", "Body_MouseDown11");
+            DumpMethodAll(esb, mod, "WASender.WaSenderForm", "LoadDocument");
+            DumpMethodAll(esb, mod, "WASender.WaSenderForm", "defaultColorSchime");
+            DumpMethodAll(esb, mod, "WASender.AllSchedules", ".ctor");
+            DumpMethodAll(esb, mod, "WASender.About", ".ctor");
+            DumpMethodAll(esb, mod, "WASender.Strings", ".cctor", 45);
+            DumpMethodAll(esb, mod, "WASender.WaSenderForm", "setLanguages", 120);
+            DumpMethodAll(esb, mod, "WASender.WaSenderForm", "CommonGeneratePolls", 100);
+            DumpMethodAll(esb, mod, "WASender.WaSenderForm", "gridTargets_MouseClick", 60);
+            DumpMethodAll(esb, mod, "WASender.WaSenderForm", "gridTargetsGroup_MouseClick", 60);
+            var d46 = mod.Types.SelectMany(x => x.NestedTypes).FirstOrDefault(x => x.Name == "<browser11_DocumentCompleted>d__46");
+            if (d46 != null) {
+                var mn = d46.Methods.FirstOrDefault(x => x.Name == "MoveNext");
+                if (mn != null) DumpIL(esb, mn);
+            }
+            string brandingPath = Path.Combine(appDir, "DiasBranding.dll");
+            if (File.Exists(brandingPath)) {
+                esb.AppendLine("\n=== DiasBranding.dll ===");
+                using (var bmod = ModuleDefinition.ReadModule(brandingPath, rp)) {
+                    foreach (var bt in bmod.Types) {
+                        esb.AppendLine("TYPE " + bt.FullName);
+                        foreach (var bm in bt.Methods) if (bm.HasBody) DumpIL(esb, bm);
+                    }
+                }
+            }
+            if (File.Exists(matPath)) {
+                using (var mmod = ModuleDefinition.ReadModule(matPath, rp)) {
+                    var fs = mmod.GetType("MaterialSkin.Controls.MaterialForm").NestedTypes.FirstOrDefault(x => x.Name == "FormStyles");
+                    if (fs != null) { esb.AppendLine("\n=== FormStyles ==="); foreach (var f in fs.Fields) if (f.HasConstant) esb.AppendLine("  " + f.Name + "=" + f.Constant); }
+                    var bt = mmod.GetType("MaterialSkin.Controls.MaterialButton").NestedTypes.FirstOrDefault(x => x.Name == "MaterialButtonType");
+                    if (bt != null) { esb.AppendLine("\n=== MaterialButtonType ==="); foreach (var f in bt.Fields) if (f.HasConstant) esb.AppendLine("  " + f.Name + "=" + f.Constant); }
+                    var mth = mmod.GetType("MaterialSkin.MaterialSkinManager").NestedTypes.FirstOrDefault(x => x.Name == "Themes");
+                    if (mth != null) { esb.AppendLine("\n=== Themes ==="); foreach (var f in mth.Fields) if (f.HasConstant) esb.AppendLine("  " + f.Name + "=" + f.Constant); }
+                }
+            }
+            File.WriteAllText(Path.Combine(outDir, "extra.txt"), esb.ToString(), new UTF8Encoding(false));
         }
         return 0;
     }
@@ -246,6 +285,20 @@ public static class Auditor {
         if (op is MethodReference) { var m = (MethodReference)op; return m.DeclaringType.Name + "::" + m.Name; }
         if (op is FieldReference) { var f = (FieldReference)op; return f.DeclaringType.Name + "::" + f.Name; }
         return op.ToString();
+    }
+
+    static void DumpMethodAll(StringBuilder sb, ModuleDefinition mod, string typeName, string methodName, int max = 350) {
+        var t = mod.Types.FirstOrDefault(x => x.FullName == typeName);
+        if (t == null) return;
+        foreach (var m in t.Methods.Where(x => x.Name == methodName)) {
+            if (!m.HasBody) continue;
+            sb.AppendLine("\nALL " + m.DeclaringType.Name + "::" + m.Name + "(" + string.Join(", ", m.Parameters.Select(p => p.ParameterType.Name)) + ")");
+            int c = 0;
+            foreach (var ins in m.Body.Instructions) {
+                sb.AppendLine("  " + ins.Offset.ToString("x4") + " " + ins.OpCode + " " + FormatOperand(ins.Operand));
+                if (++c > max) { sb.AppendLine("  ..."); break; }
+            }
+        }
     }
 
     static void DumpMethod(StringBuilder sb, ModuleDefinition mod, string typeName, string methodName) {
