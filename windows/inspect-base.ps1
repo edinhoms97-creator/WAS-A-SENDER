@@ -282,7 +282,13 @@ $src = Join-Path $env:RUNNER_TEMP 'Auditor.cs'
 $exe = Join-Path $env:RUNNER_TEMP 'Auditor.exe'
 Set-Content -LiteralPath $src -Value $cs -Encoding utf8
 $csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
-$res = & $csc /nologo /target:exe /out:$exe /reference:$cecilDll $src 2>&1
+$nsDll = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/netstandard.dll'
+if (!(Test-Path -LiteralPath $nsDll)) {
+  $nsDll = (Get-ChildItem -Path 'C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework' -Filter 'netstandard.dll' -Recurse -ErrorAction SilentlyContinue | Select-Object -Last 1).FullName
+}
+$refs = @("/reference:$cecilDll", '/reference:System.Core.dll')
+if ($nsDll) { $refs += "/reference:$nsDll" }
+$res = & $csc /nologo /target:exe /out:$exe @refs $src 2>&1
 if ($LASTEXITCODE -ne 0) { $res | ForEach-Object { Write-Host "::error::$_" }; throw 'Auditor compile failed' }
 Copy-Item -LiteralPath $cecilDll -Destination (Join-Path $env:RUNNER_TEMP 'Mono.Cecil.dll') -Force
 & $exe $app $outDir
