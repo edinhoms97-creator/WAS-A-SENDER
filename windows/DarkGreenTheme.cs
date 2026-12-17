@@ -168,7 +168,6 @@ namespace WasVisual {
             try { EnableIE11Emulation(); } catch { }
             try { PatchMaterialSkinManager(); } catch { }
             try { PatchStoragePollHtml(); } catch { }
-            try { InstallActivationHook(); } catch { }
             try { Application.Idle += OnApplicationIdle; } catch { }
         }
 
@@ -197,7 +196,21 @@ namespace WasVisual {
         private static void OnApplicationIdle(object sender, EventArgs e) {
             if (_inIdle) return;
             DateTime now = DateTime.UtcNow;
-            if ((now - _lastIdleSweep).TotalMilliseconds < 220) return;
+            bool throttleElapsed = (now - _lastIdleSweep).TotalMilliseconds >= 220;
+            if (!throttleElapsed) {
+                try {
+                    FormCollection quick = Application.OpenForms;
+                    bool needsImmediate = false;
+                    for (int i = 0; i < quick.Count; i++) {
+                        Form qf = quick[i];
+                        if (qf != null && !qf.IsDisposed && IsActivationDialog(qf) && !TrackedForms.GetOrCreateValue(qf).ActivationStyled) {
+                            needsImmediate = true;
+                            break;
+                        }
+                    }
+                    if (!needsImmediate) return;
+                } catch { return; }
+            }
             _lastIdleSweep = now;
             _inIdle = true;
             try {
@@ -1377,54 +1390,7 @@ namespace WasVisual {
             } catch { }
         }
 
-        private delegate IntPtr CbtProc(int nCode, IntPtr wParam, IntPtr lParam);
-        private static CbtProc _cbtDelegate;
-        private static IntPtr _cbtHook = IntPtr.Zero;
         private static bool _inActivationStyle;
-        private const int WH_CBT = 5;
-        private const int HCBT_ACTIVATE = 5;
-
-        [DllImport("user32.dll", SetLastError = true)]
-        private static extern IntPtr SetWindowsHookEx(int idHook, CbtProc lpfn, IntPtr hMod, uint dwThreadId);
-        [DllImport("user32.dll", SetLastError = true)]
-        private static extern bool UnhookWindowsHookEx(IntPtr hhk);
-        [DllImport("user32.dll")]
-        private static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
-        [DllImport("kernel32.dll")]
-        private static extern uint GetCurrentThreadId();
-
-        private static void InstallActivationHook() {
-            if (_cbtHook != IntPtr.Zero) return;
-            _cbtDelegate = new CbtProc(OnCbtHook);
-            _cbtHook = SetWindowsHookEx(WH_CBT, _cbtDelegate, IntPtr.Zero, GetCurrentThreadId());
-            if (_cbtHook != IntPtr.Zero) {
-                Application.ApplicationExit += delegate {
-                    try {
-                        if (_cbtHook != IntPtr.Zero) {
-                            UnhookWindowsHookEx(_cbtHook);
-                            _cbtHook = IntPtr.Zero;
-                        }
-                    } catch { }
-                };
-            }
-        }
-
-        private static IntPtr OnCbtHook(int nCode, IntPtr wParam, IntPtr lParam) {
-            if (nCode == HCBT_ACTIVATE && wParam != IntPtr.Zero && !_inActivationStyle) {
-                try {
-                    Form f = Control.FromHandle(wParam) as Form;
-                    if (f != null && !f.IsDisposed && IsActivationDialog(f)) {
-                        FormTrack tr = TrackedForms.GetOrCreateValue(f);
-                        if (!tr.ActivationStyled) {
-                            StyleActivationDialog(f, tr);
-                        }
-                        tr.Attached = true;
-                        tr.LastStyleUtc = DateTime.UtcNow;
-                    }
-                } catch { }
-            }
-            return CallNextHookEx(_cbtHook, nCode, wParam, lParam);
-        }
 
         private static bool IsActivationDialog(Form form) {
             if (form == null || form.IsDisposed) return false;
