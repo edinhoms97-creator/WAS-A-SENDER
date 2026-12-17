@@ -67,20 +67,6 @@ jobs:
         timeout-minutes: 4
         shell: powershell
         run: ./windows/capture-qr-shots.ps1
-      - name: Salvar screenshots temporários no ramo
-        if: always() && github.event_name == 'push' && hashFiles('windows/capture-qr-shots.ps1') != ''
-        shell: bash
-        run: |
-          if [ -d windows/_shots ] && (ls windows/_shots/*.png >/dev/null 2>&1 || ls windows/_shots/*.log >/dev/null 2>&1); then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -f windows/_shots/*.png windows/_shots/*.log 2>/dev/null || true
-            if ! git diff --cached --quiet; then
-              git commit -m "chore: capturas temporarias ativacao e suporte [skip ci]"
-              git pull --rebase origin arena/f7f0ef3b-was-a-sender || true
-              git push origin HEAD:arena/f7f0ef3b-was-a-sender
-            fi
-          fi
       - name: Empacotar ZIP somente cliente (sem Keygen.exe)
         shell: pwsh
         run: |
@@ -134,20 +120,26 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $tag = '${{ inputs.release_tag }}'
           if ([string]::IsNullOrWhiteSpace($tag)) { $tag = 'visual-cinza-v2' }
-          if ($tag -eq 'interface-ui') { throw 'Tag de release inválida.' }
+          if ($tag -in @('interface-ui', 'visual-oliva-v1', 'visual-cinza-v1', 'visual-cinza-v1-prints')) { throw "Tag de release protegida: $tag" }
           $outZip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-CINZA-CLIENTE.zip'
           $shaFile = "$outZip.sha256"
           $sha = (Get-Content -LiteralPath $shaFile -Raw).Trim()
+          $assets = @($outZip, $shaFile)
+          foreach ($shotName in @('tela-ativacao-key.png', 'tela-suporte-wasmsg.png')) {
+            $sp = Join-Path $env:GITHUB_WORKSPACE "windows/_shots/$shotName"
+            if (Test-Path -LiteralPath $sp) { $assets += $sp }
+          }
           $notesTemplate = @'
-          Atualização do **WAS A SENDER** com:
+          Atualização da última versão do **WAS A SENDER** (tema **preto, cinza escuro e cinza claro**, sem verde) com:
 
           - **Novo QR Code (`https://wa.link/kaaa1v`) na tela de ativação (key) e na tela de suporte**:
-            - A tela **Ativar WAS A SENDER** (onde o cliente informa a chave de acesso) recebeu o tema monocromático escuro com o mesmo QR Code clicável e escaneável ao lado do campo da chave — mantendo `WasLicensing.dll` e `Keygen.exe` preservados bit a bit (as mesmas 2.000 chaves continuam funcionando).
-            - A tela **Suporte & .wasmsg** foi atualizada com o mesmo QR Code (`https://wa.link/kaaa1v`).
+            - A tela **Ativar WAS A SENDER** (onde o cliente informa a chave de acesso) recebeu o tema monocromático escuro/cinza com o mesmo QR Code clicável e escaneável (`https://wa.link/kaaa1v`) ao lado do campo da chave — mantendo `WasLicensing.dll` e `Keygen.exe` preservados bit a bit (as mesmas 2.000 chaves continuam funcionando).
+            - A tela **Suporte & .wasmsg** foi atualizada com o mesmo QR Code (`https://wa.link/kaaa1v`). O QR Code e o botão **"Falar com o suporte"** abrem `https://wa.link/kaaa1v`; o telefone exibido (`5511977888609`) continua abrindo `https://wa.me/5511977888609` e o e-mail abre `mailto:smartmacro77@gmail.com`.
+            - Capturas reais anexadas nesta release: `tela-ativacao-key.png` e `tela-suporte-wasmsg.png`.
           - **Paleta monocromática preto, cinza escuro e cinza claro**: todo o verde foi substituído por cinza claro (`#c8caca` / `#dcdddd` / `#aeb0b0`, com texto escuro `#0d0d0d` sobre botões claros) sobre fundos neutros (`#050505` / `#090909` / `#0f0f10` / `#161717`).
           - **Salvar / Abrir múltiplas mensagens (`.wasmsg`)**: clicar em `SALVAR` grava todas as mensagens preenchidas (1 a 5) e seus anexos da seção atual em um único arquivo `.wasmsg`; clicar em `ABRIR` restaura todas de uma vez (compatível com arquivos antigos de 1 mensagem).
           - **Preservado**: `WasLicensing.dll`, `Keygen.exe` (SHA-256 bit a bit), WebView2/Chromium/Selenium, `DiasSender.exe`, `ScheduleChecker.exe` e as 20 ferramentas originais.
-          - **Segurança**: pacote **somente cliente** — **não inclui** `GERADOR PRIVADO/Keygen.exe`. Utilize o seu `Keygen.exe` original.
+          - **Segurança**: pacote **somente cliente** — **não inclui** `GERADOR PRIVADO/Keygen.exe`, `license.dat`, chaves ou executáveis de teste. Utilize o seu `Keygen.exe` original.
 
           SHA-256:
           ```
@@ -157,9 +149,10 @@ jobs:
           $notes = $notesTemplate.Replace('__SHA__', $sha)
           $notesFile = Join-Path $env:RUNNER_TEMP 'release-notes.md'
           $notes | Set-Content -LiteralPath $notesFile -Encoding utf8
+          $title = 'WAS A SENDER — Novo Layout Cinza Claro (v2 — QR Code)'
           if (gh release view $tag 2>$null) {
-            gh release upload $tag $outZip $shaFile --clobber
-            gh release edit $tag --title "WAS A SENDER — Novo Layout (Cinza Claro)" --notes-file $notesFile
+            gh release upload $tag @assets --clobber
+            gh release edit $tag --title $title --notes-file $notesFile
           } else {
-            gh release create $tag $outZip $shaFile --title "WAS A SENDER — Novo Layout (Cinza Claro)" --notes-file $notesFile --target $env:GITHUB_SHA
+            gh release create $tag @assets --title $title --notes-file $notesFile --target $env:GITHUB_SHA
           }
