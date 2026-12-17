@@ -427,6 +427,9 @@ public final class VaultModel {
                     updated++;
                 }
             }
+            if (added > 0) {
+                lastIssuedIndex = findMostRecentIndex();
+            }
             return new BackupImportResult(added, updated, unknown);
         }
 
@@ -445,6 +448,9 @@ public final class VaultModel {
                 issued.put(idx, new IssuedEntry(idx, nowMs, "Importada de backup"));
                 added++;
             }
+        }
+        if (added > 0) {
+            lastIssuedIndex = findMostRecentIndex();
         }
         return new BackupImportResult(added, updated, unknown);
     }
