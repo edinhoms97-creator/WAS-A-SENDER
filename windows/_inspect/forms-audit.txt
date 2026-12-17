@@ -1,0 +1,1146 @@
+FORM WaAutoReplyBot.AddMessage : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: AddRule, ColumnHeader, GeneralSettingsModel, GroupBox, IContainer, List`1, MaterialButton, MaterialCard, MaterialListView, MaterialMultiLineTextBox2, MessageModel, Panel, WebBrowser
+  set_Text: Polls
+  set_Text: Add Poll
+  set_Text: Cancel
+  set_Text: Add 
+  set_Text: Add FIle
+  set_Text: Files
+  set_Hint: Type Your Message here
+  set_Text: Reply Message
+FORM WaAutoReplyBot.AddRule : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: ColumnHeader, IContainer, Label, MaterialButton, MaterialCard, MaterialCheckbox, MaterialComboBox, MaterialListView, MaterialTextBox, RuleTransactionModel, WaAutoReplyForm
+  set_Text: ?
+  set_Text: Use fallback
+  set_Text: Delete
+  set_Text: Save
+  set_Text: Cancel
+  set_Text: Add Message
+  set_Text: Message
+  set_Text: Attachments
+  set_Text: Then, Reply with...
+  set_Text: If...
+  set_Text: ?
+  set_Hint: Condition
+  set_Text: Which
+  set_Hint: User Send...
+  set_Text: Note
+  set_Text: To edit a Message, double-click on it
+  set_Text: Add Rule
+FORM WaAutoReplyBot.MyMaterialForm : MaterialSkin.Controls.MaterialForm
+FORM WaAutoReplyBot.MyMaterialPopOp : WaAutoReplyBot.MyMaterialForm
+FORM WaAutoReplyBot.WaAutoReplyForm : WaAutoReplyBot.MyMaterialForm
+  ctrlTypes: BackgroundWorker, Boolean, DataGridView, DataTable, Func`2, GeneralSettingsModel, IContainer, InitStatusEnum, Int32, IWebDriver, Label, List`1, Logger, MaterialButton, MaterialCard, Progressbar, String, TableLayoutPanel, TestClass, TextBox, Timer, WaSenderBrowser, WaSenderForm, WebView2
+  set_Text: Not Initialised
+  set_Text: Status
+  set_Text: Stop
+  set_Text: Start
+  set_Text: Log
+  set_Text: Add Rule
+  set_Text: Rules
+  set_Text: Mark All chat as read from your Mobile WhatsApp Before starting BOT
+  set_Text: Note
+  set_Text: To edit a rule, double-click on it
+  set_Text: WhatsApp Bot
+  init strings: WaAutoreplyRules.json
+FORM WASender.About : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: GeneralSettings, IContainer, Label, MaterialButton, MaterialCard, PictureBox
+  set_Text: De-Activate Licence
+  set_Text: Ok
+  set_Text: Licence Expires On
+  set_Text: Ends On
+  set_Text: Activated 
+  set_Text: Licence Information
+  set_Text: 0
+  set_Text: Version
+  set_Text: WAS A SENDER
+  set_Text: About
+FORM WASender.AccountSettings : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: IContainer, Label, MaterialButton, MaterialCard, MaterialCheckbox, MaterialTabControl, MaterialTabSelector, MaterialTextBox2, String, TabPage
+  set_Text: materialTabSelector1
+  set_Text: Proxy
+  set_Text: Test Connection
+  set_Text: Apply this proxy to selected account
+  set_Text: Save
+  set_Hint: Password
+  set_Hint: User Name
+  set_Hint: Port
+  set_Hint: Proxy Server
+  set_Text: AccountSettings
+  initLanguages strings:  -  |  *  |  * 
+FORM WASender.Activate : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: IContainer, Label, Logger, MaterialButton, MaterialCard, MaterialTextBox2, TextBox, WaSenderForm
+  set_Text: Paste
+  set_Text: Copy
+  set_Text: Exit
+  set_Text: Activate Now
+  set_Text: Provide Your Activation Key Here ...
+  set_Text: Your Activation Code is...
+  set_Text: Activate
+  init strings:   |   | 2027/1 | FingerPrint_Value= | C4E8-DA5B-1FD4-128D-6CAB-1BA1-55CC-EB5D
+FORM WASender.AddAccount : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: IContainer, ManageAccounts, MaterialButton, MaterialCard, MaterialTextBox2
+  set_Text: Add
+  set_Hint: Account Name
+  set_Text: AddAccount
+FORM WASender.AddButton : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: ButtonHolder, ButtonsModel, IContainer, MaterialButton, MaterialCard, MaterialComboBox, MaterialLabel, MaterialTextBox, String
+  set_Hint: Button Text
+  set_Hint: Button Text
+  set_Text: Button Type
+  set_Text: Delete
+  set_Text: Save
+  set_Text: AddButton
+  init strings: Text | Value | 1 | 1 | 2 | 2 | 3
+FORM WASender.AddCaption : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: CaptionModel, ContextMenuStrip, IContainer, MaterialButton, MaterialCard, MaterialCheckbox, MaterialMultiLineTextBox2, ToolStripMenuItem, WaSenderForm
+  set_Text: materialCheckbox1
+  set_Hint: Type Your Message here
+  set_Text: Save
+  set_Text: Add KeyMarkers
+  set_Text: Random Number
+  set_Text: AddCaption
+  AddCaption_Load strings: 
+FORM WASender.AddKeyMarker : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: IContainer, KeyMarker, MaterialButton, MaterialCard, MaterialMultiLineTextBox2, String
+  set_Text: {{ KEY : hi | hello | hi there | greetings }}
+  set_Text: Delete
+  set_Text: Save
+  set_Text: AddKeyMarker
+  init strings: 
+FORM WASender.AddLocation : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: IContainer, MaterialButton, MaterialCard, MaterialTextBox2, WaSenderForm
+  set_Hint: Latitute *
+  set_Hint: Longitude *
+  set_Hint: Name of Location (optional)
+  set_Hint: Address (optional)
+  set_Hint: URL (optional)
+  set_Text: Save
+  set_Text: Attach Location
+  initLanguages strings: * | *
+FORM WASender.AddPoll : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: AddMessage, DataGridView, DataGridViewTextBoxColumn, Func`2, IContainer, MaterialButton, MaterialCard, MaterialComboBox, MaterialLabel, MaterialTextBox2, PollModel, WaSenderForm
+  set_Text: Selectable Count
+  set_Text: Delete
+  set_Text: Save
+  set_Hint: Poll Name
+  set_HeaderText: Options
+  set_Text: Options
+  set_Text: AddPoll
+  AddPoll_Load strings: 1 | 2 | Value | Key | 2
+FORM WASender.Alerts.Alert : System.Windows.Forms.Form
+  ctrlTypes: enumAction, IContainer, ImageList, Int32, Label, MaterialButton, PictureBox, Timer
+  set_Text: Message Text
+  set_Text: Info
+FORM WASender.AllSchedules : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: DataGridView, DataGridViewButtonColumn, DataGridViewTextBoxColumn, IContainer, Label, List`1, MaterialCard, WaSenderForm
+  set_HeaderText: Name
+  set_HeaderText: Type
+  set_HeaderText: Schedule Date
+  set_HeaderText: Status
+  set_HeaderText: Edit
+  set_HeaderText: Report
+  set_Text: Report
+  set_HeaderText: Clone
+  set_HeaderText: Start Now
+  set_HeaderText: Delete
+  set_Text: Note 
+  set_Text: All Schedules
+  initLanguages strings: :  | .  |  " | "  | . " | " 
+FORM WASender.AttachContact : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: IContainer, MaterialButton, MaterialCard, MaterialTextBox2, WaSenderForm
+  set_Text: Save
+  set_Hint: Contact Number (with country code)
+  set_Hint: Contact Name
+  set_Text: Attach Contact
+FORM WASender.BlockList : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: IContainer, MaterialButton, MaterialCard, TextBox
+  set_Text: Save
+  set_Text: 1111111111\n2222222222
+  set_Text: BlockList
+FORM WASender.Browser : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: Action`2, Boolean, EventHandler, IContainer, Int32, List`1, MaterialButton, MaterialCard, MaterialLabel, MaterialTextBox2, String, String[], WebView2
+  set_Text: materialLabel1
+  set_Text: Browser
+FORM WASender.BuiltInVariable : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: AddCaption, Boolean, DataGridView, DataGridViewButtonColumn, IContainer, MaterialButton, WaSenderForm
+  set_Text: << Add
+  set_Text: Close
+  set_Text: Built In Variable
+  init strings: << 
+FORM WASender.BusinessExtractor : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: CampaignStatusEnum, DataGridView, DataGridViewTextBoxColumn, Func`2, GeneralSettingsModel, IContainer, Int32, Int32TextBox, IWebDriver, Label, MaterialButton, MaterialCard, MaterialCheckbox, NumberFilter, ProgressBar, SaveFileDialog, TestClass, Timer, WaSenderBrowser, WASenderSingleTransModel
+  set_Text: Number Check
+  set_Text: 100
+  set_Text: seconds after every 
+  set_Text: 0
+  set_Text: to
+  set_Text: 0
+  set_Text: Wait
+  set_Text: Delay Settings
+  set_Text: 0
+  set_Text: Total Business Profiles
+  set_Text: Start
+  set_Text: Not Initialised
+  set_Text: Status
+  set_HeaderText: #
+  set_HeaderText: Number
+  set_HeaderText: Business Name
+  set_HeaderText: Category
+  set_HeaderText: Description
+  set_HeaderText: Email Id
+  set_HeaderText: Website
+  set_Text: Business Extractor takes only number who uses WhatsApp business account, It can grab all data of each numbes Business Profile
+  set_Text: Export
+  set_Text: BusinessExtractor
+  initWA strings: session not created | Your Chrome Driver and Google Chrome Version Is not same, Click 'Yes botton' to Update it from Settings | Error  | invalid argument: user data directory is already in use | Please Close All Previous Sessions and Browsers if open, Then try again
+  initLanguages strings: #
+FORM WASender.ButtonHolder : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: ButtonHolderModel, IContainer, MaterialButton, MaterialCard, MaterialComboBox, MaterialLabel, MaterialTextBox2, WaSenderForm, WebBrowser
+  set_Text: Button Type
+  set_Text: Delete
+  set_Hint: Footer
+  set_Text: Add
+  set_Text: Add Button
+  set_Text: Buttons
+  set_Hint: Title
+  set_Text: ButtonHolder
+  ButtonHolder_Load strings: Text | Value | 1 | 2 | 1 | 2
+  initLanguages strings: *
+FORM WASender.ChooseGroup : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: Boolean, GeneralSettingsModel, GetGroupMember, GrabGroupActiveMembers, GroupMemberAdder, IContainer, IWebDriver, List`1, ListBox, MaterialButton, MaterialCard, MaterialTextBox2, RunGroupWarmer, WaSenderBrowser
+  set_Text: Select
+  set_Hint: Search
+  set_Text: Refresh
+  set_Text: ChooseGroup
+  init strings: GroupId | GroupName
+FORM WASender.ContactGrabber : MaterialSkin.Controls.MaterialForm
+  ctrlTypes: BackgroundWorker, CampaignStatusEnum, GeneralSettingsModel, IContainer, InitStatusEnum, Int32, IWebDriver, Label, List`1, Logger, MaterialButton, MaterialCard, PictureBox, Progressbar, SaveFileDialog, TestClass, Timer, WaSenderBrowser, WaSenderForm
+  set_Text: Not Initialised
+  set_Text: Status
+  set_Text: Initiate WhatsApp && Scane QR Code from yourr mobile
+  set_Text: Click to Initiate
+  set_Text: Grab All Groups
+  set_Text: Not Initialised
+  set_Text: Status
+  set_Text: Grab All Saved Contacts
+  set_Text: ContactGrabber
+  ChangeInitStatus strings: ChangeInitStatus = 
+  initWA strings: The specified executable is not a valid application for this OS platform | session not created | Your Chrome Driver and Google Chrome Version Is not same, Click 'Yes botton' to Update it from Settings | Error  | invalid argument: user data directory is already in use | Please Close All Previous Sessions and Browsers if open, Then try again
+FORM WASender.CountryCodeInput : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: IContainer, MaterialButton, MaterialMaskedTextBox, NumberFilter, WaSenderForm
+  set_Text: OK
+  set_Text: CountryCodeInput
+FORM WASender.CustomInputs.Int32TextBox : System.Windows.Forms.TextBox
+FORM WASender.FriendlyNumbers : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: Func`2, IContainer, Int32, MaterialButton, MaterialCard, MaterialTextBox2, SingleLauncher, TextBox
+  set_Text: 1111111111\n2222222222\n
+  set_Text: ?
+  set_Hint: Send message to this Numbers after messages
+  set_Text: 10
+  set_Text: Save
+  set_Text: FriendlyNumbers
+FORM WASender.GeneralSettings : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: GeneralSettingsModel, IContainer, MaterialButton, MaterialCard, MaterialCheckbox, MaterialComboBox, MaterialLabel, MaterialMaskedTextBox, MaterialTabControl, MaterialTabSelector, Progressbar, TabPage, WaSenderForm
+  set_Text: Update Chrome Driver 
+  set_Text: About
+  set_Text: Check for Internal Update
+  set_Text: clear sessions 
+  set_Text: Clear BOT Cache
+  set_Text: Clear Profile Cache
+  set_Text: Browser
+  set_Text: Block List
+  set_Text: Save
+  set_Hint: Chrome Path
+  set_Text: General
+  set_Text: Message Sending
+  set_Text: Save
+  set_Text: Ignore link preview while sending message
+  set_Text: Filter Numbers Before Sending Messages
+  set_Text: Google Map Extractor
+  set_Text: Save
+  set_Text: ?
+  set_Hint: Seconds
+  set_Text: 4
+  set_Text: Page Scroll Delay
+  set_Text: ?
+  set_Text: Google Map UI
+  set_Text: materialTabSelector1
+  set_Text: GeneralSettings
+FORM WASender.GenerateNumbers : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: DataGridView, DataGridViewTextBoxColumn, IContainer, List`1, MaterialButton, MaterialCard, MaterialTextBox, NumberFilter
+  set_Text: Import
+  set_HeaderText: Number
+  set_Text: Generate
+  set_Hint: Quentity
+  set_Hint: Increment
+  set_Text: 1
+  set_Hint: Phone Number
+  set_Hint: Country Code
+  set_Text: Generate Numbers
+FORM WASender.GenerateRandomNames : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: GoogleCSVGenerator, IContainer, MaterialButton, MaterialCard, MaterialTextBox2
+  set_Text: Generate Now
+  set_Hint: Name Sufix
+  set_Hint: Increment
+  set_Text: 1
+  set_Hint: Name Prefix
+  set_Text: TEMP Contact
+  set_Text: GenerateRandomNames
+FORM WASender.GetGroupMember : MaterialSkin.Controls.MaterialForm
+  ctrlTypes: BackgroundWorker, CampaignStatusEnum, GeneralSettingsModel, IContainer, InitStatusEnum, Int32, IWebDriver, Label, List`1, Logger, MaterialButton, MaterialCard, PictureBox, Progressbar, SaveFileDialog, String, TestClass, Timer, WaSenderBrowser, WaSenderForm
+  set_Text: Get Community Members
+  set_Text: Open any Group chat && Click button bellow
+  set_Text: Get Group Members
+  set_Text: Not Initialised
+  set_Text: Status
+  set_Text: Initiate WhatsApp && Scane QR Code from yourr mobile
+  set_Text: Click to Initiate
+  set_Text: GetGroupMember
+  initWA strings: The specified executable is not a valid application for this OS platform | session not created | Your Chrome Driver and Google Chrome Version Is not same, Click 'Yes botton' to Update it from Settings | Error  | invalid argument: user data directory is already in use | Please Close All Previous Sessions and Browsers if open, Then try again
+FORM WASender.GetPollResults : MaterialSkin.Controls.MaterialForm
+  ctrlTypes: BackgroundWorker, CampaignStatusEnum, GeneralSettingsModel, IContainer, InitStatusEnum, Int32, IWebDriver, Label, Logger, MaterialButton, MaterialCard, PictureBox, Progressbar, ProgressBar, SaveFileDialog, TestClass, Timer, WaSenderBrowser, WaSenderForm, WebBrowser
+  set_Text: Not Initialised
+  set_Text: Status
+  set_Text: Initiate WhatsApp && Scane QR Code from yourr mobile
+  set_Text: Click to Initiate
+  set_Text: Not Initialised
+  set_Text: Status
+  set_Text: Start Grabbing
+  set_Text: Export
+  set_Text: Result
+  set_Text: GetPollResults
+  initWA strings: The specified executable is not a valid application for this OS platform | session not created | Your Chrome Driver and Google Chrome Version Is not same, Click 'Yes botton' to Update it from Settings | Error  | invalid argument: user data directory is already in use | Please Close All Previous Sessions and Browsers if open, Then try again
+FORM WASender.GMapExtractor : MaterialSkin.Controls.MaterialForm
+  ctrlTypes: BackgroundWorker, Boolean, CampaignStatusEnum, DataGridView, DataGridViewTextBoxColumn, Func`2, GeneralSettingsModel, IContainer, InitStatusEnum, IWebDriver, Label, LinkLabel, List`1, Logger, MaterialButton, MaterialCard, MaterialCheckbox, PictureBox, Progressbar, SaveFileDialog, Timer, WaSenderForm
+  set_Text: Grab Images
+  set_Text: Grab Email Id
+  set_Text: 0
+  set_Text: Count
+  set_Text: Stop
+  set_Text: Not Initialised
+  set_Text: Status
+  set_Text:  use that window to search for businesses and when search results are shown\n click on the "Start Grabing" button to start the crawler.
+  set_Text: Start Grabbing
+  set_Text: Not Initialised
+  set_Text: Status
+  set_Text: CLick bellow button to open browser
+  set_Text: Start
+  set_HeaderText: Name
+  set_HeaderText: Mobile Number
+  set_HeaderText: Review Count
+  set_HeaderText: Rating
+  set_HeaderText: Category
+  set_HeaderText: Address
+  set_HeaderText: Website
+  set_HeaderText: EmailId
+  set_HeaderText: PlusCode
+  set_HeaderText: Clossing hour
+  set_HeaderText: Latitude
+  set_HeaderText: Longitude
+  set_HeaderText: Instagram Profile
+  set_HeaderText: Facebook Profile
+  set_HeaderText: Linkedin Profile
+  set_HeaderText: Twitter Profile
+  set_HeaderText: Images Folder
+  set_Text: Import numbers 
+  set_Text: Export Excel
+  set_Text: Export Numbers Only
+  set_Text: Import All websites in 'Website Email Mobile Extractor'
+  set_Text: GMapExtractor
+  GMapExtractor_Load strings: ContactGrabber
+  ChangeInitStatus strings: ChangeInitStatus = 
+FORM WASender.GmExtractorForm : WaAutoReplyBot.MyMaterialForm
+  ctrlTypes: GeneralSettingsModel, IContainer, MaterialCard, MaterialSkinManager, NewUI, OldClassic, WaSenderForm
+  set_Text: GmExtractorForm
+FORM WASender.GoogleCSVGenerator : MaterialSkin.Controls.MaterialForm
+  ctrlTypes: BackgroundWorker, DataGridView, DataGridViewTextBoxColumn, GeneralSettingsModel, IContainer, MaterialButton, MaterialCard, Progressbar, SaveFileDialog, WaSenderForm
+  set_Text: Genrate Random Name
+  set_Text: Upload excel
+  set_HeaderText: Number
+  set_HeaderText: Name
+  set_Text: Export as Google Contact CSV
+  set_Text: GoogleCSVGenerator
+FORM WASender.GrabChatList : MaterialSkin.Controls.MaterialForm
+  ctrlTypes: BackgroundWorker, CampaignStatusEnum, GeneralSettingsModel, IContainer, InitStatusEnum, Int32, IWebDriver, Label, List`1, Logger, MaterialButton, MaterialCard, PictureBox, Progressbar, SaveFileDialog, TestClass, Timer, WaSenderBrowser, WaSenderForm
+  set_Text: Not Initialised
+  set_Text: Status
+  set_Text: Initiate WhatsApp && Scane QR Code from yourr mobile
+  set_Text: Click to Initiate
+  set_Text: Grab By Label
+  set_Text: Not Initialised
+  set_Text: Status
+  set_Text: Grab All
+  set_Text: Note : 
+  set_Text: Grab Chat List
+  ChangeInitStatus strings: ChangeInitStatus = 
+  initWA strings: The specified executable is not a valid application for this OS platform | session not created | Your Chrome Driver and Google Chrome Version Is not same, Click 'Yes botton' to Update it from Settings  | Error  | invalid argument: user data directory is already in use | Please Close All Previous Sessions and Browsers if open, Then try again
+FORM WASender.GrabGroupActiveMembers : MaterialSkin.Controls.MaterialForm
+  ctrlTypes: BackgroundWorker, Boolean, CampaignStatusEnum, Func`2, GeneralSettingsModel, IContainer, InitStatusEnum, Int32, IWebDriver, Label, List`1, Logger, MaterialButton, MaterialCard, PictureBox, Progressbar, SaveFileDialog, TestClass, Timer, WAPI_GroupModel, WaSenderBrowser, WaSenderForm
+  set_Text: Not Initialised
+  set_Text: Status
+  set_Text: Stop
+  set_Text: Open any Group chat && Click button bellow
+  set_Text: Start Grabbing
+  set_Text: Not Initialised
+  set_Text: Status
+  set_Text: Initiate WhatsApp && Scane QR Code from yourr mobile
+  set_Text: Click to Initiate
+  set_Text: Export
+  set_Text: 0
+  set_Text: Total Found : 
+  set_Text: GrabGroupActiveMembers
+  initWA strings: The specified executable is not a valid application for this OS platform | session not created | Your Chrome Driver and Google Chrome Version Is not same, Click 'Yes botton' to Update it from Settings  | Error  | invalid argument: user data directory is already in use | Please Close All Previous Sessions and Browsers if open, Then try again
+  btnInitWA_Click strings: ChangeInitStatus |  | session not created | Your Chrome Driver and Google Chrome Version Is not same, Click 'Yes botton' to Update it from Settings | Error  | invalid argument: user data directory is already in use | Please Close All Previous Sessions and Browsers if open, Then try again
+FORM WASender.GrabGroupLinks : MaterialSkin.Controls.MaterialForm
+  ctrlTypes: BackgroundWorker, Browser, CampaignStatusEnum, GeneralSettingsModel, IContainer, InitStatusEnum, IWebDriver, Label, MaterialButton, MaterialCard, PictureBox, Progressbar, SaveFileDialog, Timer, WaSenderForm
+  set_Text: Navigate to any website , where listed group links, the click bellow bellow buton
+  set_Text: Start Grabbing
+  set_Text: Not Initialised
+  set_Text: Status
+  set_Text: CLick bellow button to open browser
+  set_Text: Open Browser
+  set_Text: Grab Group Links
+FORM WASender.GroupFinder : MaterialSkin.Controls.MaterialForm
+  ctrlTypes: BackgroundWorker, Boolean, DataGridView, DataGridViewTextBoxColumn, Func`2, GeneralSettingsModel, IContainer, Int32, Label, MaterialButton, MaterialCard, MaterialTextBox2, Progressbar, ProgressBar, SaveFileDialog, String, WaSenderForm
+  set_Text: Stop
+  set_Text: Start
+  set_Hint: Group Subject
+  set_HeaderText: Group Name
+  set_HeaderText: Link
+  set_Text: Import In Group Joiner
+  set_Text: Export
+  set_Text: 0
+  set_Text: Note
+  set_Text: This software does not have its own group database, it collects data from versios search engine websites
+  set_Text: It is recommended to try generic keywords in English, such as 'Digital Marketing'
+  set_Text: GroupFinder
+FORM WASender.GroupGenerator : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: BackgroundWorker, CampaignStatusEnum, DataGridView, DataGridViewTextBoxColumn, GeneralSettingsModel, GroupGeneratorModel, IContainer, InitStatusEnum, Int32TextBox, IWebDriver, Label, Logger, MaterialButton, MaterialCard, MaterialCheckbox, MaterialLabel, MaterialTextBox2, PictureBox, Progressbar, ProgressBar, TestClass, Timer, WaSenderBrowser, WaSenderForm
+  set_Text: Validate
+  set_Hint: Generate Total  Groups
+  set_Text: 10
+  set_Hint: Default Number Add
+  set_Hint: Group Name Suffix
+  set_Hint: Increment
+  set_Text: 1
+  set_Hint: Group Name Prefix
+  set_Text: Group Name Settings
+  set_Text: seconds before every Group Create
+  set_Text: 10
+  set_Text: to
+  set_Text: 1
+  set_Text: Wait
+  set_Text: Group Create
+  set_Text: 10
+  set_Text: seconds after every 
+  set_Text: 20
+  set_Text: to
+  set_Text: 10
+  set_Text: Wait
+  set_Text: Delay Settings
+  set_Text: Not Initialised
+  set_Text: Status
+  set_Text: Initiate WhatsApp && Scane QR Code from yourr mobile
+  set_Text: Click to Initiate
+  set_Text: Start
+  set_Text: Not Initialised
+  set_Text: Status
+  set_HeaderText: #
+  set_HeaderText: ChatName
+  set_HeaderText: Status
+  set_Text: Log
+  set_Text: Bulk Group Generator
+  initWA strings: The specified executable is not a valid application for this OS platform | session not created | Your Chrome Driver and Google Chrome Version Is not same, Click 'Yes botton' to Update it from Settings | Error  | invalid argument: user data directory is already in use | Please Close All Previous Sessions and Browsers if open, Then try again
+  init strings: init
+FORM WASender.GroupLauncher : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: Func`2, GeneralSettingsModel, GroupBox, IContainer, MaterialButton, MaterialCard, MaterialComboBox, MaterialTextBox2, SchedulesModel, WaSenderForm, WASenderGroupTransModel
+  set_Text: Schedule
+  set_Text: Start NOw
+  set_Text: ?
+  set_Text: Multi Messaging Mode
+  set_Hint: Campaign Name
+  set_Text: GroupLauncher
+  GroupLauncher_Load strings: 1 | 2 | Value | Key
+FORM WASender.GroupLinkVerify : MaterialSkin.Controls.MaterialForm
+  ctrlTypes: BackgroundWorker, Boolean, CampaignStatusEnum, ContextMenuStrip, DataGridView, DataGridViewTextBoxColumn, Func`2, GeneralSettingsModel, IContainer, InitStatusEnum, Int32, Int32TextBox, IWebDriver, Label, Logger, MaterialButton, MaterialCard, MaterialCheckbox, PictureBox, Progressbar, ProgressBar, SaveFileDialog, String, TestClass, Timer, ToolStripMenuItem, WaSenderBrowser, WaSenderForm, WASenderSingleTransModel
+  set_Text: Not Initialised
+  set_Text: 0
+  set_Text: Upload excel
+  set_Text: Start
+  set_Text: Not Initialised
+  set_Text: Status
+  set_Text: Log
+  set_Text: Status
+  set_Text: Link Check
+  set_Text: seconds after every 
+  set_Text: to
+  set_Text: Wait
+  set_Text: Delay Settings
+  set_Text: Initiate WhatsApp && Scane QR Code from yourr mobile
+  set_Text: Click to Initiate
+  set_Text: Export
+  set_Text: Paste
+  set_Text: Remove Duplicates
+  set_Text: Delete All Rows
+  set_HeaderText: Group Links
+  set_HeaderText: #
+  set_HeaderText: Group Link
+  set_HeaderText: Status
+  set_HeaderText: Group Name
+  set_HeaderText: Members Count
+  set_HeaderText: Description
+  set_HeaderText: Participants
+  set_HeaderText: Is Announcement Group
+  set_Text: 1
+  set_Text: 3
+  set_Text: 1
+  set_Text: Bulk Group Links Verify
+  initWA strings: The specified executable is not a valid application for this OS platform | session not created | Your Chrome Driver and Google Chrome Version Is not same, Click 'Yes botton' to Update it from Settings | Error  | invalid argument: user data directory is already in use | Please Close All Previous Sessions and Browsers if open, Then try again
+  init strings: init
+  InitLanguage strings: #
+FORM WASender.GroupMemberAdder : MaterialSkin.Controls.MaterialForm
+  ctrlTypes: BackgroundWorker, Boolean, CampaignStatusEnum, DataGridView, DataGridViewTextBoxColumn, GeneralSettingsModel, IContainer, InitStatusEnum, Int32, Int32TextBox, IWebDriver, Label, List`1, Logger, MaterialButton, MaterialCard, MaterialCheckbox, PictureBox, Progressbar, ProgressBar, SaveFileDialog, String, TestClass, Timer, WAPI_GroupModel, WaSenderBrowser, WaSenderForm, WASenderSingleTransModel
+  set_Text: 0
+  set_Text: Upload excel
+  set_HeaderText: Numbers
+  set_Text: Send Group Invitation code if fail
+  set_Text: seconds before every Number Add
+  set_Text: 8
+  set_Text: to
+  set_Text: 4
+  set_Text: Wait
+  set_Text: Number Add
+  set_Text: 10
+  set_Text: seconds after every 
+  set_Text: 20
+  set_Text: to
+  set_Text: 10
+  set_Text: Wait
+  set_Text: Delay Settings
+  set_Text: Not Initialised
+  set_Text: Status
+  set_Text: Initiate WhatsApp && Scane QR Code from yourr mobile
+  set_Text: Click to Initiate
+  set_Text: Stop
+  set_Text: Pause
+  set_Text: Start
+  set_Text: Not Initialised
+  set_Text: Status
+  set_HeaderText: #
+  set_HeaderText: ChatName
+  set_HeaderText: Status
+  set_Text: Log
+  set_Text: Bulk Add Group Members
+  initWA strings: The specified executable is not a valid application for this OS platform | session not created | Your Chrome Driver and Google Chrome Version Is not same, Click 'Yes botton' to Update it from Settings | Error  | invalid argument: user data directory is already in use | Please Close All Previous Sessions and Browsers if open, Then try again
+  init strings: init
+FORM WASender.GroupsJoiner : MaterialSkin.Controls.MaterialForm
+  ctrlTypes: BackgroundWorker, Boolean, CampaignStatusEnum, DataGridView, DataGridViewTextBoxColumn, GeneralSettingsModel, IContainer, InitStatusEnum, Int32, Int32TextBox, IWebDriver, Label, Logger, MaterialButton, MaterialCard, MaterialCheckbox, PictureBox, Progressbar, ProgressBar, TestClass, Timer, WaSenderBrowser, WaSenderForm, WASenderGroupTransModel
+  set_Text: seconds before every Group Join
+  set_Text: to
+  set_Text: Wait
+  set_Text: Group Join
+  set_Text: seconds after every 
+  set_Text: to
+  set_Text: Wait
+  set_Text: Delay Settings
+  set_Text: Not Initialised
+  set_Text: Status
+  set_Text: Initiate WhatsApp && Scane QR Code from yourr mobile
+  set_Text: Click to Initiate
+  set_Text: 0
+  set_Text: Upload excel
+  set_HeaderText: Group Link
+  set_Text: STOP
+  set_Text: PAUSE
+  set_Text: Start
+  set_Text: Not Initialised
+  set_Text: Status
+  set_HeaderText: No
+  set_HeaderText: ChatName
+  set_HeaderText: Status
+  set_Text: Log
+  set_Text: 8
+  set_Text: 4
+  set_Text: 10
+  set_Text: 20
+  set_Text: 10
+  set_Text: Groups Joiner
+  initWA strings: The specified executable is not a valid application for this OS platform | session not created | Your Chrome Driver and Google Chrome Version Is not same, Click 'Yes botton' to Update it from Settings | Error  | invalid argument: user data directory is already in use | Please Close All Previous Sessions and Browsers if open, Then try again
+  init strings: init
+FORM WASender.InfoWindow : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: IContainer, Int32, MaterialButton, MaterialCard, String, WebBrowser
+  set_Text: Close
+  set_Text: Info
+FORM WASender.InputDialog : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: GMapExtractor, IContainer, List`1, MaterialButton, MaterialMaskedTextBox, MaterialMultiLineTextBox2, NewUI, OldClassic
+  set_Text: Search
+  set_Text: Add
+  set_Hint: Searches
+  set_Text: InputDialog
+FORM WASender.KeyMarker : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: AddCaption, DataGridView, DataGridViewButtonColumn, IContainer, MaterialButton, MaterialCard, WaSenderForm
+  set_Text: << Add
+  set_Text: Add New
+  set_Text: KeyMarker
+  init strings: << 
+FORM WASender.MainUC : System.Windows.Forms.UserControl
+  ctrlTypes: Boolean, IContainer, ProxyModel, String, WebView2
+  MainUC_Load strings: \ | compatible Webview2 Runtime | https://developer.microsoft.com/en-us/microsoft-edge/webview2/consumer/ |  | Error
+FORM WASender.ManageAccounts : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: ContextMenuStrip, DataGridView, DataGridViewButtonColumn, DataGridViewImageColumn, DataGridViewTextBoxColumn, IContainer, Int32, Label, MaterialButton, MaterialCard, ToolStripMenuItem, WaSenderBrowser
+  set_Text: Mark as Default Account
+  set_Text: Add New Account
+  set_HeaderText: SesionName
+  set_HeaderText: IsDefault
+  set_HeaderText: Settings
+  set_HeaderText: Load
+  set_Text: Note : Right Click to any account to sent it as primary
+  set_Text: ManageAccounts
+FORM WASender.Model.BaseClass : MaterialSkin.Controls.MaterialForm
+FORM WASender.NewUI : System.Windows.Forms.UserControl
+  ctrlTypes: Boolean, Browser, DataGridView, DataGridViewTextBoxColumn, GeneralSettingsModel, GmExtractorForm, IContainer, InitStatusEnum, Int32, Label, List`1, Logger, MaterialButton, MaterialCard, MaterialCheckbox, PictureBox, SaveFileDialog
+  set_Text: Status
+  set_Text: CLick bellow button to open browser
+  set_Text: Grab Email Id after completin fetching all data
+  set_Text: 0
+  set_Text: Count
+  set_Text: Not Initialised
+  set_Text: Status
+  set_Text: Stop
+  set_Text: Start Grabbing
+  set_HeaderText: #
+  set_HeaderText: Name
+  set_HeaderText: Mobile Number
+  set_HeaderText: Review Count
+  set_HeaderText: Rating
+  set_HeaderText: Category
+  set_HeaderText: Address
+  set_HeaderText: Website
+  set_HeaderText: EmailID
+  set_HeaderText: Latitude
+  set_HeaderText: Longitude
+  set_HeaderText: State
+  set_HeaderText: City
+  set_Text: Not Initialised
+  set_Text: Start
+  set_Text: Export Excel
+  set_Text: Import numbers 
+  set_Text: Export Numbers Only
+  NewUI_Load strings: GMAPExtractor
+  initLanguage strings: #
+  getSelectedLanguage strings: English |  |  | English
+  ChangeInitStatus strings: ChangeInitStatus = 
+FORM WASender.NumberFilter : MaterialSkin.Controls.MaterialForm
+  ctrlTypes: BackgroundWorker, Boolean, CampaignStatusEnum, ContextMenuStrip, DataGridView, DataGridViewTextBoxColumn, Func`2, GeneralSettingsModel, IContainer, InitStatusEnum, Int32, Int32TextBox, IWebDriver, Label, Logger, MaterialButton, MaterialCard, MaterialCheckbox, PictureBox, Progressbar, ProgressBar, SaveFileDialog, String, TestClass, Timer, ToolStripMenuItem, WaSenderBrowser, WaSenderForm, WASenderSingleTransModel
+  set_Text: Not Initialised
+  set_Text: Generate Numbers
+  set_Text: 0
+  set_Text: Upload excel
+  set_HeaderText: Numbers
+  set_Text: Start
+  set_Text: Not Initialised
+  set_Text: Status
+  set_HeaderText: #
+  set_HeaderText: ChatName
+  set_HeaderText: Status
+  set_HeaderText: IsBusiness
+  set_Text: Log
+  set_Text: Status
+  set_Text: Number Check
+  set_Text: 100
+  set_Text: seconds after every 
+  set_Text: 10
+  set_Text: to
+  set_Text: 1
+  set_Text: Wait
+  set_Text: Delay Settings
+  set_Text: Initiate WhatsApp && Scane QR Code from yourr mobile
+  set_Text: Click to Initiate
+  set_Text: Export All
+  set_Text: Business Extractor
+  set_Text: Export Available
+  set_Text: Add Country Code
+  set_Text: Copy Paste Numbers
+  set_Text: Remove Duplicates
+  set_Text: Delete All Rows
+  set_Text: NumberFilter
+  initWA strings: The specified executable is not a valid application for this OS platform | session not created | Your Chrome Driver and Google Chrome Version Is not same, Click 'Yes botton' to Update it from Settings | Error  | invalid argument: user data directory is already in use | Please Close All Previous Sessions and Browsers if open, Then try again
+  init strings: init
+FORM WASender.OldClassic : System.Windows.Forms.UserControl
+  ctrlTypes: BackgroundWorker, Boolean, CampaignStatusEnum, DataGridView, DataGridViewTextBoxColumn, Func`2, GeneralSettingsModel, GmExtractorForm, IContainer, InitStatusEnum, IWebDriver, Label, List`1, Logger, MaterialButton, MaterialCard, MaterialCheckbox, PictureBox, SaveFileDialog, Timer
+  set_HeaderText: Name
+  set_HeaderText: Mobile Number
+  set_HeaderText: Review Count
+  set_HeaderText: Rating
+  set_HeaderText: Category
+  set_HeaderText: Address
+  set_HeaderText: Website
+  set_HeaderText: EmailID
+  set_HeaderText: PlusCode
+  set_HeaderText: ClosingHour
+  set_HeaderText: Latitude
+  set_HeaderText: Longitude
+  set_HeaderText: instagramprofile
+  set_HeaderText: Facebookprofile
+  set_HeaderText: linkedinprofile
+  set_HeaderText: Twitterprofile
+  set_HeaderText: Images Folder
+  set_Text: Not Initialised
+  set_Text: Status
+  set_Text: CLick bellow button to open browser
+  set_Text: Start
+  set_Text: Grab Images
+  set_Text: Grab Email Id
+  set_Text: Stop
+  set_Text: 0
+  set_Text: Count
+  set_Text: Not Initialised
+  set_Text: Status
+  set_Text:  use that window to search for businesses and when search results are shown\n click on the "Start Grabing" button to start the crawler.
+  set_Text: Start Grabbing
+  set_Text: Export Excel
+  set_Text: Import numbers 
+  set_Text: Export Numbers Only
+  OldClassic_Load strings: GMAPExtractor
+  ChangeInitStatus strings: ChangeInitStatus = 
+  getSelectedLanguage strings: English |  |  | English
+FORM WASender.PasteNumber : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: IContainer, MaterialButton, MaterialCard, NumberFilter, TextBox, WaSenderForm
+  set_Text: Import
+  set_Text: PasteNumber
+FORM WASender.Progressbar : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: IContainer, MaterialLabel, ProgressBar
+  set_Text: Please Wait
+  set_Text: Loading
+FORM WASender.QuickFilter : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: BackgroundWorker, Boolean, CampaignStatusEnum, DataGridView, DataGridViewTextBoxColumn, Func`2, GeneralSettingsModel, IContainer, Int32, IWebDriver, Label, LinkLabel, MaterialCard, ProgressBar, RunSingle, TestClass, Timer, WaSenderBrowser, WASenderSingleTransModel
+  set_HeaderText: Number
+  set_HeaderText: Status
+  set_Text: Not Initialised
+  set_Text: Status
+  set_Text: Skip Filtaring and send Message without checking number
+  set_Text: QuickFilter
+  initWA strings: session not created | Your Chrome Driver and Google Chrome Version Is not same, Click 'Yes botton' to Update it from Settings | Error  | invalid argument: user data directory is already in use | Please Close All Previous Sessions and Browsers if open, Then try again
+FORM WASender.RunGroup : MaterialSkin.Controls.MaterialForm
+  ctrlTypes: BackgroundWorker, Boolean, CampaignStatusEnum, DataGridView, DataGridViewTextBoxColumn, Func`2, GeneralSettingsModel, IContainer, InitStatusEnum, Int32, IWebDriver, Label, Logger, MaterialButton, MaterialCard, PictureBox, Progressbar, ProgressBar, SchedulesModel, TestClass, Timer, WaSenderBrowser, WaSenderForm, WASenderGroupTransModel
+  set_Text: Click to Initiate
+  set_Text: Log
+  set_HeaderText: ChatName
+  set_HeaderText: Status
+  set_Text: Stop
+  set_Text: Pause
+  set_Text: Start
+  set_Text: Not Initialised
+  set_Text: Status
+  set_Text: Initiate WhatsApp && Scane QR Code from yourr mobile
+  set_Text: Not Initialised
+  set_Text: 1) Keep application open while sending messages and until all messages are sent from your mobile
+  set_Text: Importent Notes
+  set_Text: 3) WAS A SENDER tends to submit messages to your phone, is not responsible for delivery of the message
+  set_Text: 2) Clear WhatsApp chat history after 500/1000/1500/20000 messages as per your phone configuration
+  set_Text: Status
+  set_Text: RunGroup
+  initWA strings: The specified executable is not a valid application for this OS platform | session not created | Your Chrome Driver and Google Chrome Version Is not same, Click 'Yes botton' to Update it from Settings | Error  | invalid argument: user data directory is already in use | Please Close All Previous Sessions and Browsers if open, Then try again
+FORM WASender.RunGroupWarmer : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: BackgroundWorker, Boolean, CampaignStatusEnum, DataGridView, DataGridViewTextBoxColumn, Func`2, IContainer, InitStatusEnum, Int32, Label, MaterialButton, MaterialCard, Progressbar, TestClass, Timer, WAPI_GroupModel, WarmerModel, WaSenderBrowser
+  set_HeaderText: From
+  set_HeaderText: To
+  set_HeaderText: Time
+  set_HeaderText: Message
+  set_Text: Click to Initiate
+  set_Text: Not Started
+  set_Text: Status
+  set_Text: Not Initialised
+  set_Text: Status
+  set_Text: Stop
+  set_Text: Start
+  set_Text: Run Group Warmer
+  initLanguages strings:   |  
+FORM WASender.RunSingle : MaterialSkin.Controls.MaterialForm
+  ctrlTypes: BackgroundWorker, Boolean, CampaignStatusEnum, DataGridView, DataGridViewTextBoxColumn, Func`2, GeneralSettingsModel, IContainer, InitStatusEnum, Int32, IWebDriver, Label, Logger, MaterialButton, MaterialCard, PictureBox, Progressbar, ProgressBar, SchedulesModel, TestClass, Timer, WaSenderBrowser, WaSenderForm, WASenderSingleTransModel
+  set_Text: Importent Notes
+  set_Text: 3) WAS A SENDER tends to submit messages to your phone, is not responsible for delivery of the message
+  set_Text: 2) Don't use your WhatsApp Account if it's brand new.
+  set_Text: 1) Keep application open while sending messages and until all messages are sent from your mobile
+  set_Text: Not Initialised
+  set_Text: Status
+  set_Text: Initiate WhatsApp && Scane QR Code from yourr mobile
+  set_Text: Click to Initiate
+  set_Text: Stop
+  set_Text: Pause
+  set_Text: Start
+  set_Text: Not Initialised
+  set_Text: Status
+  set_HeaderText: ChatName
+  set_HeaderText: Status
+  set_Text: Log
+  set_Text: Run
+  initWA strings: The specified executable is not a valid application for this OS platform | session not created | Your Chrome Driver and Google Chrome Version Is not same, Click 'Yes botton' to Update it from Settings  | Error  | invalid argument: user data directory is already in use | Please Close All Previous Sessions and Browsers if open, Then try again
+FORM WASender.RunWarmer : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: BackgroundWorker, Boolean, CampaignStatusEnum, DataGridView, DataGridViewTextBoxColumn, Func`2, IContainer, InitStatusEnum, Int32, Label, MaterialButton, MaterialCard, Progressbar, TestClass, Timer, WarmerModel, WaSenderBrowser
+  set_HeaderText: From
+  set_HeaderText: To
+  set_HeaderText: Time
+  set_HeaderText: Message
+  set_Text: Stop
+  set_Text: Start
+  set_Text: Not Initialised
+  set_Text: Status
+  set_Text: Not Started
+  set_Text: Status
+  set_Text: Click to Initiate
+  set_Text: Run Warmer
+  initLanguages strings:  
+FORM WASender.ScheduleSingle : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: DateTimePicker, GroupLauncher, IContainer, Label, MaterialButton, MaterialCard, MaterialLabel, MaterialTextBox2, SchedulesModel, SingleLauncher, String, WaSenderForm, WASenderGroupTransModel, WASenderSingleTransModel
+  set_Text: Note 2
+  set_Text: Make sure your PC will be turn ON at the Schedule Date and time
+  set_Text: Please Note 
+  set_Text: Schedule Now
+  set_Text: (time in 24 Hours format)
+  set_Text: Schedule Date and Time
+  set_Hint: Schedule Name
+  set_Text: Note 3
+  set_Text: Schedule Campaign
+  ScheduleSingle_Load strings: yyyy/MM/dd HH:mm
+  initLanguages strings:   |  
+FORM WASender.SelectLabel : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: ColumnHeader, GrabChatList, IContainer, List`1, MaterialButton, MaterialCard, MaterialListView
+  set_Text: Select
+  set_Text: Label Name
+  set_Text: Chat Count
+  set_Text: SelectLabel
+FORM WASender.SingleLauncher : WaAutoReplyBot.MyMaterialPopOp
+  ctrlTypes: DataGridView, DataGridViewCheckBoxColumn, DataGridViewTextBoxColumn, Func`2, GeneralSettingsModel, GroupBox, IContainer, Int32, List`1, MaterialButton, MaterialCard, MaterialCheckbox, MaterialComboBox, MaterialTextBox2, SchedulesModel, WaSenderForm, WASenderSingleTransModel
+  set_Text: Enable Friendly Numbers
+  set_Text: Schedule
+  set_Text: ?
+  set_Text: Multi Messaging Mode
+  set_Text: ?
+  set_Text: Sending Mode
+  set_Text: UnSafe Mode
+  set_Text: Safe Mode
+  set_Hint: Swipe Account after messages
+  set_Text: 2
+  set_HeaderText: Select
+  set_HeaderText: Account Name
+  set_Text: Start Now
+  set_Hint: Campaign Name
+  set_Text: SingleLauncher
+  SingleLauncher_Load strings: 1 | 2 | Value | Key
+  init strings: isDefault desc | isDefault | 1 | sessionName | isDefault | 1 |  |  ( | ) | Column1
+FORM WASender.SocialMediaExtractor : MaterialSkin.Controls.MaterialForm
+  ctrlTypes: BackgroundWorker, BalloonToolTip, Boolean, CampaignStatusEnum, DataGridView, DataGridViewTextBoxColumn, Dictionary`2, IContainer, Int32, Label, LinkLabel, List`1, MaterialButton, MaterialCard, MaterialComboBox, MaterialTextBox2, PictureBox, ProgressBar, SaveFileDialog, String, TableLayoutPanel, TextBox, WaSenderForm, WebBrowser
+  set_Text: Email Id
+  set_Text: Mobile
+  set_Text: KeyWords
+  set_Hint: Location (Optional)
+  set_Text: Stop
+  set_Text: 14
+  set_Text: to
+  set_Text: 7
+  set_Text: Delay (In Seconds - After Each Page)
+  set_Text: Start
+  set_Hint: Social Site
+  set_HeaderText: No
+  set_HeaderText: Title
+  set_HeaderText: EmailId
+  set_HeaderText: MobileNumber
+  set_Text: Status
+  set_Text: Not Started
+  set_Text: Export
+  set_Text: << Import Number in Sender
+  set_Text: MainForm
+  initLanguages strings: <<  | #
+  Init strings:  | ( | ) | linkedin.com | linkedin | facebook.com | facebook | instagram.com/ | instagram | https://t.me/ | telegram | https://tiktok.com/ | tiktok | https://youtube.com/ | youtube | Value | Key | @gmail.com | @yahoo.com
+FORM WASender.Warmer : System.Windows.Forms.Form
+  ctrlTypes: BackgroundWorker, Boolean, DataGridView, DataGridViewCheckBoxColumn, DataGridViewTextBoxColumn, IContainer, Label, MaterialButton, MaterialComboBox, Progressbar, StepWizardControl, TextBox, WarmerModel, WaSenderForm, WizardPage
+  set_Text: Select Accounts
+  set_HeaderText: Select
+  set_HeaderText: SesionName
+  set_Text: Conversessions
+  set_Text: Select text file
+  set_Text: Clear
+  set_Text: Delay Settings
+  set_Text: ?
+  set_Text: Warming Method
+  set_Text: Seconds
+  set_Text: 10
+  set_Text: and
+  set_Text: 5
+  set_Text: Delay between
+  set_Text: Warmer
+  intLanguages strings: & | & | &
+  Warmer_Load strings: dataset.txt | \r\n?|\n | 1 | 2 | Value | Key
+  initlanguages strings:   | & | & | &
+FORM WASender.WaSenderBrowser : System.Windows.Forms.Form
+  ctrlTypes: Boolean, IContainer, Label, List`1, String, TabControlExtra
+  set_Text: label1
+  set_Text: Browser
+  init strings:  
+FORM WASender.WaSenderForm : MaterialSkin.Controls.MaterialForm
+  ctrlTypes: Button, CheckBox, ComboBox, ContextMenuStrip, DataGridView, DataGridViewCheckBoxColumn, DataGridViewTextBoxColumn, Func`2, GeneralSettingsModel, GroupBox, IContainer, ImageList, Int32, Int32TextBox, Label, List`1, MaterialButton, MaterialCard, MaterialCheckbox, MaterialMultiLineTextBox2, MaterialSkinManager, MaterialTabControl, MaterialTabSelector, Panel, PictureBox, Progressbar, SaveFileDialog, SchedulesModel, String, TableLayoutPanel, TabPage, ToolStripMenuItem, ToolTip, WASenderGroupTransModel, WASenderSingleTransModel, WebBrowser
+  set_Text: Contact Sender
+  set_Text: Clear
+  set_Text: Start Campaign
+  set_Text: seconds before every message
+  set_Text: 8
+  set_Text: to
+  set_Text: 4
+  set_Text: Wait
+  set_Text: messages
+  set_Text: 10
+  set_Text: seconds after every 
+  set_Text: 20
+  set_Text: to
+  set_Text: 10
+  set_Text: Wait
+  set_Text: Delay Settings
+  set_Text: Messages
+  set_Text: materialTabSelector2
+  set_Text: Message 1
+  set_Text: Polls
+  set_Text: Add POLL
+  set_Text: Attachments
+  set_HeaderText: Type
+  set_HeaderText: File
+  set_HeaderText: Caption
+  set_HeaderText: Attach With Main Message
+  set_Text: Add file
+  set_Hint: * Your first nessage
+  set_Text: Message 2
+  set_Text: Polls
+  set_Text: Add Poll
+  set_Text: Attachments
+  set_HeaderText: Type
+  set_HeaderText: File
+  set_HeaderText: Caption
+  set_HeaderText: Attach With Main Message
+  set_Text: Add file
+  set_Hint: Your second Message
+  set_Text: Message 3
+  set_Text: Polls
+  set_Text: Add Poll
+  set_Text: Attachments
+  set_HeaderText: Type
+  set_HeaderText: File
+  set_HeaderText: Caption
+  set_HeaderText: Attach With Main Message
+  set_Text: Add file
+  set_Hint: Your third Message
+  set_Text: Message 4
+  set_Text: Polls
+  set_Text: Add Poll
+  set_Text: Attachments
+  set_HeaderText: Type
+  set_HeaderText: File
+  set_HeaderText: Caption
+  set_HeaderText: Attach With Main Message
+  set_Text: Add file
+  set_Hint: Your fourth message
+  set_Text: Message 5
+  set_Text: Polls
+  set_Text: Add Poll
+  set_Text: Attachments
+  set_HeaderText: Type
+  set_HeaderText: File
+  set_HeaderText: Caption
+  set_HeaderText: Attach With Main Message
+  set_Text: Add file
+  set_Hint: Your fif'th Message
+  set_Text: 0
+  set_Text: Download Sample Excel
+  set_Text: Upload excel
+  set_Text: Target
+  set_HeaderText: Number
+  set_HeaderText: Name
+  set_Text: Group Sender
+  set_Text: Clear
+  set_Text: Start Campaign
+  set_Text: seconds before every message
+  set_Text: 8
+  set_Text: to
+  set_Text: 4
+  set_Text: Wait
+  set_Text: messages
+  set_Text: 10
+  set_Text: seconds after every 
+  set_Text: 20
+  set_Text: to
+  set_Text: 10
+  set_Text: Wait
+  set_Text: Delay Settings
+  set_Text: Messages
+  set_Text: materialTabSelector1
+  set_Text: Message 1
+  set_Text: Polls
+  set_Text: Add Poll
+  set_Text: Attachments
+  set_HeaderText: Type
+  set_HeaderText: File
+  set_HeaderText: Caption
+  set_HeaderText: Attach With Main Message
+  set_Text: Add file
+  set_Hint: * Your first nessage
+  set_Text: Message 2
+  set_Text: Polls
+  set_Text: Add Poll
+  set_Text: Attachments
+  set_HeaderText: Type
+  set_HeaderText: File
+  set_HeaderText: Caption
+  set_HeaderText: Attach With Main Message
+  set_Text: Add file
+  set_Hint: Your second Message
+  set_Text: Message 3
+  set_Text: Polls
+  set_Text: Add Poll
+  set_Text: Attachments
+  set_HeaderText: Type
+  set_HeaderText: File
+  set_HeaderText: Caption
+  set_HeaderText: Attach With Main Message
+  set_Text: Add file
+  set_Hint: Your third Message
+  set_Text: Message 4
+  set_Text: Polls
+  set_Text: Add Poll
+  set_Text: Attachments
+  set_HeaderText: Type
+  set_HeaderText: File
+  set_HeaderText: Caption
+  set_HeaderText: Attach With Main Message
+  set_Text: Add file
+  set_Hint: Your fourth message
+  set_Text: Message 5
+  set_Text: Polls
+  set_Text: Add Poll
+  set_Text: Attachments
+  set_HeaderText: Type
+  set_HeaderText: File
+  set_HeaderText: Caption
+  set_HeaderText: Attach With Main Message
+  set_Text: Add file
+  set_Hint: Your fif'th Message
+  set_Text: 0
+  set_Text: Download Sample Excel
+  set_Text: Upload excel
+  set_Text: Target
+  set_HeaderText: Group Names
+  set_HeaderText: GroupID
+  set_HeaderText: CanSend
+  set_Text: Tools
+  set_Text: label1
+  set_Text: Add KeyMarkers
+  set_Text: Random Number
+  set_Text: Built In Variable
+  set_Text: V 2.7.3
+  set_Text: Add Country Code
+  set_Text: Copy Paste Numbers
+  set_Text: Remove Duplicates
+  set_Text: Delete All Rows
+  set_Text: Add Caption
+  set_Text: Accounts
+  set_Text: Dark Mode
+  set_Text: Media
+  set_Text: Location
+  set_Text: Contact
+  set_Text: Audio Recording
+  set_Text: Sticker
+  set_Text: Video Note
+  set_Text: WAS A SENDER
+  Form1_Load strings: 
+  setLanguages strings: changeLabel | txtGetGroupMembers | changeLabel | txtGetWhatsAppGroupLinksfromweb | changeLabel | txtWhatsAppAutoreplyBot | changeLabel | txtGoogleMagDataExtractor | changeLabel | txtAutoGroupJoiner | changeLabel | txtWhatsAppNumberFilter | changeLabel | txtGrabActiveGroupMembers | changeLabel | txtContactListGrabber | changeLabel | txtGrabChatList | changeLabel | txtBulkAddGroupMembers | changeLabel | txtGroupFinder | changeLabel | txtBulkGroupGenerator | changeLabel | txtGoogleContactCSVGenerator | changeLabel | txtWebsiteEmailMobileExtractor | changeLabel | txtWhatsAppWarmer | changeLabel | txtPollReport | changeLabel | txtSocialMediaExtractor | changeLabel | txtScheduler | changeLabel | txtWhatsAppWarmerGroup | changeLabel | txtGroupLinkVerify
+  SetLanguagesDropdown strings: languages | *.json |  | Text | Value | , 
+  getSelectedLanguage strings:  | 
+  initLanguage strings: 2027/1 | ... | ... | ... | ... | ... | ...
+FORM WASender.WebScrapper : MaterialSkin.Controls.MaterialForm
+  ctrlTypes: BackgroundWorker, Boolean, DataGridView, DataGridViewTextBoxColumn, GeneralSettingsModel, IContainer, Int32, Label, List`1, MaterialButton, MaterialCard, MaterialCheckbox, MaterialLabel, MaterialTextBox2, PreRequestHandler, Progressbar, SaveFileDialog, TableLayoutPanel, TextBox, WaSenderForm
+  set_Text: Web site Urls
+  set_Text: Start
+  set_Text: Status
+  set_Text: Export
+  set_HeaderText: Link
+  set_HeaderText: EmailId
+  set_Text: Email Ids
+  set_Text: Import Numbers
+  set_Text: Export
+  set_HeaderText: Link
+  set_HeaderText: Number
+  set_Text: Mobile Numbers
+  set_Text: Deep Check
+  set_Text: Not Started
+  set_Text: Stop
+  set_Text: ?
+  set_Hint: Depth
+  set_Text: 30
+  set_Text: ?
+  set_Text: Website EMail Mobile Extractor
+
+=== RESOURCES ===
+  WASender.About.resources (Embedded)
+  WASender.AccountSettings.resources (Embedded)
+  WASender.Activate.resources (Embedded)
+  WASender.AddAccount.resources (Embedded)
+  WASender.AddButton.resources (Embedded)
+  WASender.AddCaption.resources (Embedded)
+  WASender.AddKeyMarker.resources (Embedded)
+  WASender.AddLocation.resources (Embedded)
+  WaAutoReplyBot.AddMessage.resources (Embedded)
+  WASender.AddPoll.resources (Embedded)
+  WaAutoReplyBot.AddRule.resources (Embedded)
+  WASender.Alerts.Alert.resources (Embedded)
+  WASender.AllSchedules.resources (Embedded)
+  WASender.AttachContact.resources (Embedded)
+  WASender.BlockList.resources (Embedded)
+  WASender.Browser.resources (Embedded)
+  WASender.BuiltInVariable.resources (Embedded)
+  WASender.BusinessExtractor.resources (Embedded)
+  WASender.ButtonHolder.resources (Embedded)
+  WASender.FriendlyNumbers.resources (Embedded)
+  WASender.GenerateRandomNames.resources (Embedded)
+  WASender.GetPollResults.resources (Embedded)
+  WASender.GmExtractorForm.resources (Embedded)
+  WASender.GoogleCSVGenerator.resources (Embedded)
+  WASender.GroupLauncher.resources (Embedded)
+  WASender.GroupLinkVerify.resources (Embedded)
+  WASender.InfoWindow.resources (Embedded)
+  WASender.NewUI.resources (Embedded)
+  WASender.OldClassic.resources (Embedded)
+  WASender.QuickFilter.resources (Embedded)
+  WASender.RunGroupWarmer.resources (Embedded)
+  WASender.ScheduleSingle.resources (Embedded)
+  WASender.SocialMediaExtractor.resources (Embedded)
+  WASender.ManageAccounts.resources (Embedded)
+  WASender.Progressbar.resources (Embedded)
+  WASender.RunWarmer.resources (Embedded)
+  WASender.SelectLabel.resources (Embedded)
+  WASender.SingleLauncher.resources (Embedded)
+  WASender.Warmer.resources (Embedded)
+  WASender.WaSenderBrowser.resources (Embedded)
+  WASender.ChooseGroup.resources (Embedded)
+  WASender.ContactGrabber.resources (Embedded)
+  WASender.CountryCodeInput.resources (Embedded)
+  WASender.GeneralSettings.resources (Embedded)
+  WASender.GenerateNumbers.resources (Embedded)
+  WASender.GetGroupMember.resources (Embedded)
+  WASender.GMapExtractor.resources (Embedded)
+  WASender.GrabChatList.resources (Embedded)
+  WASender.GrabGroupActiveMembers.resources (Embedded)
+  WASender.GrabGroupLinks.resources (Embedded)
+  WASender.GroupFinder.resources (Embedded)
+  WASender.GroupGenerator.resources (Embedded)
+  WASender.GroupMemberAdder.resources (Embedded)
+  WASender.GroupsJoiner.resources (Embedded)
+  WASender.InputDialog.resources (Embedded)
+  WASender.KeyMarker.resources (Embedded)
+  WASender.MainUC.resources (Embedded)
+  WASender.NumberFilter.resources (Embedded)
+  WASender.PasteNumber.resources (Embedded)
+  WASender.RunGroup.resources (Embedded)
+  WaAutoReplyBot.WaAutoReplyForm.resources (Embedded)
+  WASender.WaSenderForm.resources (Embedded)
+  WASender.Properties.Resources.resources (Embedded)
+  WASender.RunSingle.resources (Embedded)
+  WASender.WebScrapper.resources (Embedded)
