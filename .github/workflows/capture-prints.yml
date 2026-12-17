@@ -1,0 +1,74 @@
+name: Capturar prints completos (temporário)
+on:
+  push:
+    branches: [arena/f7f0ef3b-was-a-sender]
+    paths:
+      - windows/capture-all-shots.ps1
+      - .github/workflows/capture-prints.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  capture:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Baixar release visual-cinza-v1 (binário exato)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dl = Join-Path $env:RUNNER_TEMP 'was-client'
+          New-Item -ItemType Directory -Path $dl -Force | Out-Null
+          $zip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-CINZA-CLIENTE.zip'
+          gh release download visual-cinza-v1 -p 'WAS-A-SENDER-CINZA-CLIENTE.zip' -O $zip
+          Expand-Archive -LiteralPath $zip -DestinationPath $dl -Force
+      - uses: actions/download-artifact@v4
+        with:
+          name: WAS-A-SENDER-MENSAGENS
+          path: ${{ runner.temp }}/base-dl
+          github-token: ${{ github.token }}
+          run-id: 49673743809
+      - name: Extrair apenas Keygen.exe temporariamente para ativar o teste
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $inner = Get-ChildItem -LiteralPath (Join-Path $env:RUNNER_TEMP 'base-dl') -Filter '*.zip' | Select-Object -First 1
+          $kgDir = Join-Path $env:RUNNER_TEMP 'was-keygen'
+          New-Item -ItemType Directory -Path $kgDir -Force | Out-Null
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $za = [System.IO.Compression.ZipFile]::OpenRead($inner.FullName)
+          try {
+            $entry = $za.Entries | Where-Object { $_.FullName -match '(?i)Keygen\.exe$' } | Select-Object -First 1
+            if ($null -eq $entry) { throw 'Keygen.exe não encontrado.' }
+            [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $kgDir 'Keygen.exe'), $true)
+          } finally { $za.Dispose() }
+      - name: Capturar todas as telas do aplicativo
+        timeout-minutes: 6
+        shell: pwsh
+        run: ./windows/capture-all-shots.ps1
+      - name: Remover arquivos temporários de licença
+        if: always()
+        shell: pwsh
+        run: |
+          Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'was-keygen') -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'base-dl') -Recurse -Force -ErrorAction SilentlyContinue
+      - name: Salvar capturas temporárias no ramo para revisão
+        if: always()
+        shell: bash
+        run: |
+          if [ -d windows/_shots ] && ls windows/_shots/*.png >/dev/null 2>&1; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -f windows/_shots/*.png windows/_shots/capture.log
+            if ! git diff --cached --quiet; then
+              git commit -m "chore: capturas completas temporarias para revisao [skip ci]"
+              git pull --rebase origin arena/f7f0ef3b-was-a-sender || true
+              git push origin HEAD:arena/f7f0ef3b-was-a-sender
+            fi
+          fi
