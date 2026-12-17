@@ -3,7 +3,7 @@ trap { Write-Host ('::error title=Capturas UI::' + $_.Exception.Message); throw 
 $app = Join-Path $env:RUNNER_TEMP 'was-release/WAS A SENDER'
 $outDir = Join-Path $env:GITHUB_WORKSPACE 'windows/_shots'
 New-Item -ItemType Directory -Path $outDir -Force | Out-Null
-Get-ChildItem -LiteralPath $outDir -Filter '*.png' -ErrorAction SilentlyContinue | Remove-Item -Force
+Get-ChildItem -LiteralPath $outDir -ErrorAction SilentlyContinue | Remove-Item -Force
 
 # Garante config de idioma limpa para testar o padrão Português automático
 $settingsDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'WAS A SENDER'
@@ -11,6 +11,7 @@ Get-ChildItem -Path $settingsDir -Filter '*GeneralSettings*' -Recurse -ErrorActi
 
 $src = Join-Path $env:RUNNER_TEMP 'CaptureUiShots.cs'
 $exe = Join-Path $app 'CaptureUiShots.exe'
+$logFile = Join-Path $outDir 'capture.log'
 $csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
 $visualDll = Join-Path $app 'WasVisual.dll'
 
@@ -22,6 +23,7 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 using WasVisual;
@@ -29,7 +31,34 @@ using WasVisual;
 public static class CaptureUiShots {
   [DllImport("user32.dll")]
   private static extern bool PrintWindow(IntPtr hwnd, IntPtr hdcBlt, uint nFlags);
+  [DllImport("user32.dll")]
+  private static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
+  [DllImport("user32.dll")]
+  private static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+  [DllImport("user32.dll")]
+  private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+  [DllImport("user32.dll")]
+  private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+  [DllImport("user32.dll", CharSet = CharSet.Auto)]
+  private static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
+  [DllImport("user32.dll", CharSet = CharSet.Auto)]
+  private static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+  [DllImport("user32.dll")]
+  private static extern bool IsWindowVisible(IntPtr hWnd);
+  private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
   private const uint PW_RENDERFULLCONTENT = 0x00000002;
+  private const uint WM_CLOSE = 0x0010;
+  private static StreamWriter _log;
+  private static readonly object _logLock = new object();
+
+  private static void Log(string msg) {
+    lock (_logLock) {
+      string line = DateTime.Now.ToString("HH:mm:ss.fff") + " " + msg;
+      Console.WriteLine(line);
+      if (_log != null) { try { _log.WriteLine(line); _log.Flush(); } catch { } }
+    }
+  }
 
   private static void Pump(int ms) {
     var sw = Stopwatch.StartNew();
@@ -39,9 +68,32 @@ public static class CaptureUiShots {
     }
   }
 
+  private static void CloseOwnDialogs() {
+    uint myPid = (uint)Process.GetCurrentProcess().Id;
+    EnumWindows((hwnd, lParam) => {
+      if (!IsWindowVisible(hwnd)) return true;
+      uint pid;
+      GetWindowThreadProcessId(hwnd, out pid);
+      if (pid != myPid) return true;
+      var cls = new StringBuilder(64);
+      GetClassName(hwnd, cls, cls.Capacity);
+      if (cls.ToString() == "#32770") {
+        var txt = new StringBuilder(256);
+        GetWindowText(hwnd, txt, txt.Capacity);
+        Log("DISMISS_DIALOG title=" + txt);
+        SendMessage(hwnd, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+      }
+      return true;
+    }, IntPtr.Zero);
+  }
+
   private static void SaveShot(Form f, string path) {
+    if (f == null || f.IsDisposed || !f.IsHandleCreated) {
+      Log("SKIP_SHOT invalid " + Path.GetFileName(path));
+      return;
+    }
     f.Refresh();
-    Pump(350);
+    Pump(300);
     int w = Math.Max(100, f.Width);
     int h = Math.Max(100, f.Height);
     using (var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb)) {
@@ -49,13 +101,11 @@ public static class CaptureUiShots {
         IntPtr hdc = g.GetHdc();
         bool ok = PrintWindow(f.Handle, hdc, PW_RENDERFULLCONTENT);
         g.ReleaseHdc(hdc);
-        if (!ok) {
-          f.DrawToBitmap(bmp, new Rectangle(0, 0, w, h));
-        }
+        if (!ok) f.DrawToBitmap(bmp, new Rectangle(0, 0, w, h));
       }
       bmp.Save(path, ImageFormat.Png);
     }
-    Console.WriteLine("SHOT " + Path.GetFileName(path) + " " + w + "x" + h + " title=" + f.Text);
+    Log("SHOT " + Path.GetFileName(path) + " " + w + "x" + h + " title=" + f.Text);
   }
 
   private static object GetField(object obj, string name) {
@@ -63,111 +113,114 @@ public static class CaptureUiShots {
     return f != null ? f.GetValue(obj) : null;
   }
 
+  private static void ClickSidebar(Form main, string contains) {
+    foreach (Control c in main.Controls) {
+      if (c.Dock == DockStyle.Left) {
+        foreach (Control nb in c.Controls) {
+          if (nb.Text != null && nb.Text.IndexOf(contains, StringComparison.OrdinalIgnoreCase) >= 0) {
+            var m = nb.GetType().GetMethod("OnClick", BindingFlags.Instance | BindingFlags.NonPublic);
+            if (m != null) m.Invoke(nb, new object[] { EventArgs.Empty });
+            Log("CLICK_SIDEBAR " + nb.Text);
+            return;
+          }
+        }
+      }
+    }
+    Log("MISS_SIDEBAR " + contains);
+  }
+
   [STAThread]
   public static int Main(string[] args) {
     string outDir = args[0];
-    Application.EnableVisualStyles();
-    Application.SetCompatibleTextRenderingDefault(false);
-    DarkGreenTheme.Bootstrap();
+    _log = new StreamWriter(Path.Combine(outDir, "capture.log"), false, Encoding.UTF8);
+    Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+    Application.ThreadException += (s, e) => Log("THREAD_EX " + e.Exception);
+    AppDomain.CurrentDomain.UnhandledException += (s, e) => Log("UNHANDLED_EX " + e.ExceptionObject);
 
-    var asm = Assembly.LoadFrom(Path.Combine(Application.StartupPath, "WAS A SENDER.exe"));
-    var strings = asm.GetType("WASender.Strings");
-    if (strings != null) {
-      var sf = strings.GetField("selectedLanguage", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
-      Console.WriteLine("DEFAULT_LANG=" + (sf != null ? sf.GetValue(null) : "null"));
-    }
+    var dialogTimer = new System.Threading.Timer(_ => { try { CloseOwnDialogs(); } catch { } }, null, 1500, 700);
+    var watchdog = new System.Threading.Timer(_ => { Log("WATCHDOG_EXIT"); Environment.Exit(0); }, null, 65000, Timeout.Infinite);
 
-    var mainType = asm.GetType("WASender.WaSenderForm");
-    Form main = null;
-    foreach (var ci in mainType.GetConstructors()) {
-      var ps = ci.GetParameters();
-      if (ps.Length == 0) { main = (Form)ci.Invoke(new object[0]); break; }
-      if (ps.Length == 1 && ps[0].ParameterType == typeof(string)) { main = (Form)ci.Invoke(new object[] { "" }); break; }
-    }
-    if (main == null) {
-      var ci = mainType.GetConstructors()[0];
-      var ps = ci.GetParameters();
-      var a = new object[ps.Length];
-      for (int i = 0; i < ps.Length; i++) a[i] = ps[i].ParameterType == typeof(string) ? "" : (ps[i].ParameterType.IsValueType ? Activator.CreateInstance(ps[i].ParameterType) : null);
-      main = (Form)ci.Invoke(a);
-    }
-    main.StartPosition = FormStartPosition.Manual;
-    main.Location = new Point(0, 0);
-    main.Show();
-    Pump(1800);
-    main.Size = new Size(1366, 800);
-    main.Location = new Point(0, 0);
-    Pump(900);
+    try {
+      Application.EnableVisualStyles();
+      Application.SetCompatibleTextRenderingDefault(false);
+      DarkGreenTheme.Bootstrap();
+      Log("BOOTSTRAP_OK");
 
-    // 01 Envio Individual
-    SaveShot(main, Path.Combine(outDir, "01-envio-individual.png"));
+      var asm = Assembly.LoadFrom(Path.Combine(Application.StartupPath, "WAS A SENDER.exe"));
+      var strings = asm.GetType("WASender.Strings");
+      if (strings != null) {
+        var sf = strings.GetField("selectedLanguage", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+        Log("DEFAULT_LANG=" + (sf != null ? sf.GetValue(null) : "null"));
+      }
 
-    // 02 Envio em Grupos
-    var tabMain = GetField(main, "tabMain") as TabControl;
-    if (tabMain != null && tabMain.TabCount >= 2) {
-      tabMain.SelectedIndex = 1;
-      Pump(700);
+      var mainType = asm.GetType("WASender.WaSenderForm");
+      Form main = (Form)Activator.CreateInstance(mainType, new object[] { new string[0] });
+      Log("MAIN_CREATED");
+      main.StartPosition = FormStartPosition.Manual;
+      main.Location = new Point(0, 0);
+      main.Show();
+      Log("MAIN_SHOWN");
+      Pump(1800);
+      main.Size = new Size(1366, 800);
+      main.Location = new Point(0, 0);
+      Pump(900);
+
+      // Diagnóstico rápido da árvore de controles e botões
+      int btnCount = 0;
+      foreach (Control c in main.Controls) {
+        Log("TOP_CTRL " + c.GetType().Name + " dock=" + c.Dock + " vis=" + c.Visible + " bounds=" + c.Bounds + " children=" + c.Controls.Count);
+        btnCount += c.Controls.Count;
+      }
+      Log("TOP_CHILDREN_TOTAL=" + btnCount);
+
+      SaveShot(main, Path.Combine(outDir, "01-envio-individual.png"));
+
+      ClickSidebar(main, "Grupos");
+      Pump(800);
       SaveShot(main, Path.Combine(outDir, "02-envio-grupos.png"));
-    }
 
-    // 03 Ferramentas Uteis (aguarda webBrowser11 + Task.Delay 1000ms)
-    if (tabMain != null && tabMain.TabCount >= 3) {
-      tabMain.SelectedIndex = 2;
-      Pump(3200);
+      ClickSidebar(main, "Ferramentas");
+      Pump(3500);
       SaveShot(main, Path.Combine(outDir, "03-ferramentas.png"));
+
+      ClickSidebar(main, ".wasmsg");
+      Pump(600);
+      SaveShot(main, Path.Combine(outDir, "04-suporte-wasmsg.png"));
+
+      ClickSidebar(main, "Individual");
+      main.Size = new Size(1080, 700);
+      Pump(700);
+      SaveShot(main, Path.Combine(outDir, "05-individual-1080.png"));
+
+      CaptureTool(asm, "WASender.GetGroupMember", new object[] { main }, outDir, "06-tool-membros.png");
+      CaptureTool(asm, "WASender.NumberFilter", new object[] { main }, outDir, "07-tool-filtro.png");
+      CaptureTool(asm, "WaAutoReplyBot.WaAutoReplyForm", new object[] { main, false }, outDir, "08-tool-bot.png");
+      CaptureTool(asm, "WASender.AllSchedules", new object[] { main }, outDir, "09-tool-agendamentos.png");
+      CaptureTool(asm, "WASender.ManageAccounts", new object[0], outDir, "10-tool-contas.png");
+      CaptureTool(asm, "WASender.GeneralSettings", new object[0], outDir, "11-tool-config.png");
+      CaptureTool(asm, "WASender.Warmer", new object[] { main, false }, outDir, "12-tool-aquecedor.png");
+      CaptureTool(asm, "WASender.GroupsJoiner", new object[] { main, null }, outDir, "13-tool-grupos-joiner.png");
+
+      Log("ALL_DONE");
+      try { main.Dispose(); } catch { }
+      Environment.Exit(0);
+    } catch (Exception ex) {
+      Log("MAIN_EX " + ex);
+      Environment.Exit(2);
+    } finally {
+      dialogTimer.Dispose();
+      watchdog.Dispose();
+      try { _log.Dispose(); } catch { }
     }
-
-    // 04 Suporte & .wasmsg (clica no ultimo SidebarNavButton)
-    foreach (Control c in main.Controls) {
-      if (c.Dock == DockStyle.Left) {
-        foreach (Control nb in c.Controls) {
-          if (nb.Text != null && nb.Text.Contains(".wasmsg")) {
-            var m = nb.GetType().GetMethod("OnClick", BindingFlags.Instance | BindingFlags.NonPublic);
-            if (m != null) m.Invoke(nb, new object[] { EventArgs.Empty });
-            break;
-          }
-        }
-      }
-    }
-    Pump(600);
-    SaveShot(main, Path.Combine(outDir, "04-suporte-wasmsg.png"));
-
-    // 05 Responsivo 1080x700 em Envio Individual
-    if (tabMain != null) tabMain.SelectedIndex = 0;
-    foreach (Control c in main.Controls) {
-      if (c.Dock == DockStyle.Left) {
-        foreach (Control nb in c.Controls) {
-          if (nb.Text == "Envio Individual") {
-            var m = nb.GetType().GetMethod("OnClick", BindingFlags.Instance | BindingFlags.NonPublic);
-            if (m != null) m.Invoke(nb, new object[] { EventArgs.Empty });
-            break;
-          }
-        }
-      }
-    }
-    main.Size = new Size(1080, 700);
-    Pump(600);
-    SaveShot(main, Path.Combine(outDir, "05-individual-1080.png"));
-
-    // Telas internas representativas
-    CaptureTool(asm, "WASender.GetGroupMember", new object[] { main }, outDir, "06-tool-membros.png");
-    CaptureTool(asm, "WASender.NumberFilter", new object[] { main }, outDir, "07-tool-filtro.png");
-    CaptureTool(asm, "WaAutoReplyBot.WaAutoReplyForm", new object[] { main, false }, outDir, "08-tool-bot.png");
-    CaptureTool(asm, "WASender.AllSchedules", new object[] { main }, outDir, "09-tool-agendamentos.png");
-    CaptureTool(asm, "WASender.ManageAccounts", new object[0], outDir, "10-tool-contas.png");
-    CaptureTool(asm, "WASender.GeneralSettings", new object[0], outDir, "11-tool-config.png");
-    CaptureTool(asm, "WASender.Warmer", new object[] { main, false }, outDir, "12-tool-aquecedor.png");
-    CaptureTool(asm, "WASender.GroupsJoiner", new object[] { main, null }, outDir, "13-tool-grupos-joiner.png");
-
-    try { main.Close(); } catch { }
     return 0;
   }
 
   private static void CaptureTool(Assembly asm, string typeName, object[] ctorArgs, string outDir, string file) {
+    Form f = null;
     try {
+      Log("OPEN_TOOL " + typeName);
       var t = asm.GetType(typeName, false);
-      if (t == null) { Console.WriteLine("SKIP missing " + typeName); return; }
-      Form f = null;
+      if (t == null) { Log("SKIP missing " + typeName); return; }
       try {
         f = (Form)Activator.CreateInstance(t, ctorArgs);
       } catch {
@@ -176,21 +229,26 @@ public static class CaptureUiShots {
           var ps = ctors[0].GetParameters();
           var a = new object[ps.Length];
           for (int i = 0; i < ps.Length; i++) {
-            a[i] = i < ctorArgs.Length ? ctorArgs[i] : (ps[i].ParameterType.IsValueType ? Activator.CreateInstance(ps[i].ParameterType) : null);
+            if (i < ctorArgs.Length && (ctorArgs[i] == null || ps[i].ParameterType.IsInstanceOfType(ctorArgs[i])))
+              a[i] = ctorArgs[i];
+            else if (ps[i].ParameterType == typeof(string)) a[i] = "";
+            else if (ps[i].ParameterType == typeof(string[])) a[i] = new string[0];
+            else a[i] = ps[i].ParameterType.IsValueType ? Activator.CreateInstance(ps[i].ParameterType) : null;
           }
           f = (Form)ctors[0].Invoke(a);
         }
       }
-      if (f == null) return;
+      if (f == null) { Log("SKIP null " + typeName); return; }
       f.StartPosition = FormStartPosition.Manual;
       f.Location = new Point(20, 20);
       f.Show();
       DarkGreenTheme.Apply(f);
-      Pump(900);
+      Pump(850);
       SaveShot(f, Path.Combine(outDir, file));
-      f.Dispose();
     } catch (Exception ex) {
-      Console.WriteLine("ERR " + typeName + ": " + ex.Message);
+      Log("ERR " + typeName + ": " + ex.GetType().Name + ": " + ex.Message);
+    } finally {
+      if (f != null) { try { f.Dispose(); } catch { } }
     }
   }
 }
@@ -203,11 +261,19 @@ if ($LASTEXITCODE -ne 0) {
   throw 'Falha ao compilar CaptureUiShots.'
 }
 try {
-  Push-Location $app
-  try {
-    $lines = & $exe $outDir 2>&1
-    $lines | ForEach-Object { Write-Host ("::notice title=Shot::$_") }
-  } finally { Pop-Location }
+  $psi = New-Object System.Diagnostics.ProcessStartInfo
+  $psi.FileName = $exe
+  $psi.Arguments = "`"$outDir`""
+  $psi.WorkingDirectory = $app
+  $psi.UseShellExecute = $false
+  $p = [System.Diagnostics.Process]::Start($psi)
+  if (-not $p.WaitForExit(90000)) {
+    Write-Host '::warning title=Capturas UI::Timeout 90s atingido, encerrando CaptureUiShots.'
+    try { $p.Kill() } catch {}
+  }
+  $pngs = @(Get-ChildItem -LiteralPath $outDir -Filter '*.png' -ErrorAction SilentlyContinue)
+  Write-Host "::notice title=Capturas::Gerados $($pngs.Count) screenshots."
+  if ($pngs.Count -eq 0) { throw 'Nenhum screenshot gerado.' }
 } finally {
   Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue
 }

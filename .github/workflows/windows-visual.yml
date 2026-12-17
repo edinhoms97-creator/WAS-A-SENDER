@@ -66,18 +66,20 @@ jobs:
         run: ./windows/test-saved-ui.ps1
       - name: Capturar screenshots para auditoria visual
         if: inputs.capture_shots == true || (github.event_name == 'push' && hashFiles('windows/capture-ui-shots.ps1') != '')
+        timeout-minutes: 4
         shell: pwsh
         run: ./windows/capture-ui-shots.ps1
       - name: Salvar screenshots temporários no ramo
-        if: inputs.capture_shots == true || (github.event_name == 'push' && hashFiles('windows/capture-ui-shots.ps1') != '')
+        if: always() && (inputs.capture_shots == true || (github.event_name == 'push' && hashFiles('windows/capture-ui-shots.ps1') != ''))
         shell: bash
         run: |
-          if [ -d windows/_shots ] && ls windows/_shots/*.png >/dev/null 2>&1; then
+          if [ -d windows/_shots ] && (ls windows/_shots/*.png >/dev/null 2>&1 || ls windows/_shots/*.log >/dev/null 2>&1); then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -f windows/_shots/*.png
+            git add -f windows/_shots/*.png windows/_shots/*.log 2>/dev/null || true
             if ! git diff --cached --quiet; then
               git commit -m "chore: capturas temporarias de auditoria visual [skip ci]"
+              git pull --rebase origin arena/f7f0ef3b-was-a-sender || true
               git push origin HEAD:arena/f7f0ef3b-was-a-sender
             fi
           fi
