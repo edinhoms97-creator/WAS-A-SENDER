@@ -1,0 +1,165 @@
+name: WAS Keygen Android - APK (sem chaves)
+on:
+  push:
+    branches: [arena/f7f0ef3b-was-a-sender]
+    paths:
+      - .github/workflows/android-keygen.yml
+      - android-keygen/**
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publicar Release publica do APK vazio (sem chaves, --latest=false)'
+        type: boolean
+        default: false
+      release_tag:
+        description: 'Tag da Release do APK'
+        type: string
+        default: 'keygen-android-v1'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: WAS-A-SENDER-MENSAGENS
+          path: ${{ runner.temp }}/private-verify
+          github-token: ${{ github.token }}
+          run-id: 49673743809
+      - name: Testes unitarios e validacao contra Keygen.exe real (sem expor chaves)
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG="$RUNNER_TEMP/test.log"
+          trap 'rc=$?; if [ $rc -ne 0 ] && [ -f "$LOG" ]; then tail -n 80 "$LOG" | while IFS= read -r l; do echo "::error title=KeygenTests::$l"; done; fi; rm -rf "$RUNNER_TEMP/private-verify" "$RUNNER_TEMP/keygen-test-classes"' EXIT
+          mkdir -p "$RUNNER_TEMP/keygen-test-classes"
+          javac --release 8 -encoding UTF-8 -d "$RUNNER_TEMP/keygen-test-classes" \
+            android-keygen/src/com/wasasender/keygen/PinStore.java \
+            android-keygen/src/com/wasasender/keygen/KeyParser.java \
+            android-keygen/src/com/wasasender/keygen/VaultModel.java \
+            android-keygen/test/KeygenLogicTest.java >"$LOG" 2>&1
+
+          INNER_ZIP="$RUNNER_TEMP/private-verify/WAS-A-SENDER-MENSAGENS.zip"
+          KEYGEN_EXE="$RUNNER_TEMP/private-verify/Keygen.exe"
+          unzip -q -p "$INNER_ZIP" 'GERADOR PRIVADO/Keygen.exe' > "$KEYGEN_EXE"
+
+          # Extrai o recurso CLR WasKeygen.Keys diretamente da tabela de metadados .NET
+          # e calcula apenas o SHA-256 ordenado (nenhuma chave e impressa).
+          EXPECTED_SHA="$(python3 - "$KEYGEN_EXE" <<'PY'
+          import hashlib, struct, sys
+          data = open(sys.argv[1], 'rb').read()
+          assert data[:2] == b'MZ'
+          pe_off = struct.unpack_from('<I', data, 0x3C)[0]
+          assert data[pe_off:pe_off+4] == b'PE\0\0'
+          num_sec = struct.unpack_from('<H', data, pe_off + 6)[0]
+          opt_sz = struct.unpack_from('<H', data, pe_off + 20)[0]
+          opt_off = pe_off + 24
+          magic = struct.unpack_from('<H', data, opt_off)[0]
+          dd_off = opt_off + (96 if magic == 0x10B else 112)
+          clr_rva = struct.unpack_from('<I', data, dd_off + 14 * 8)[0]
+          sec_off = opt_off + opt_sz
+          secs = []
+          for i in range(num_sec):
+              o = sec_off + i * 40
+              vsz, vrva, rsz, rptr = struct.unpack_from('<IIII', data, o + 8)
+              secs.append((vrva, max(vsz, rsz), rptr))
+          def rva_to_off(rva):
+              for vrva, sz, rptr in secs:
+                  if vrva <= rva < vrva + sz:
+                      return rptr + (rva - vrva)
+              raise ValueError(rva)
+          clr_off = rva_to_off(clr_rva)
+          res_rva, res_sz = struct.unpack_from('<II', data, clr_off + 24)
+          res_off = rva_to_off(res_rva)
+          blob_len = struct.unpack_from('<I', data, res_off)[0]
+          blob = data[res_off + 4 : res_off + 4 + blob_len]
+          if blob.startswith(b'\xef\xbb\xbf'):
+              blob = blob[3:]
+          lines = [ln.strip().upper().replace('-', '').replace(' ', '') for ln in blob.decode('utf-8').splitlines() if ln.strip()]
+          assert len(lines) == 2000, len(lines)
+          print(hashlib.sha256(('\n'.join(lines) + '\n').encode('utf-8')).hexdigest())
+          PY
+          )"
+
+          OUT="$(java -cp "$RUNNER_TEMP/keygen-test-classes" KeygenLogicTest \
+            --real-keygen "$KEYGEN_EXE" --expected-sha "$EXPECTED_SHA" \
+            --real-zip "$INNER_ZIP" --expected-sha "$EXPECTED_SHA" 2>>"$LOG")"
+          echo "$OUT" | while IFS= read -r line; do
+            echo "::notice title=KeygenTests::$line"
+          done
+          rm -rf "$RUNNER_TEMP/private-verify"
+      - name: Compilar e assinar APK (zero chaves embutidas)
+        shell: bash
+        run: |
+          set -euo pipefail
+          export OUT_DIR="$RUNNER_TEMP/apk-out"
+          export APK_NAME="WAS-A-SENDER-Keygen.apk"
+          BLOG="$RUNNER_TEMP/build.log"
+          if ! bash android-keygen/build.sh >"$BLOG" 2>&1; then
+            tail -n 100 "$BLOG" | while IFS= read -r l; do echo "::error title=ApkBuild::$l"; done
+            exit 1
+          fi
+          cat "$BLOG"
+          SIZE="$(stat -c%s "$OUT_DIR/$APK_NAME")"
+          SHA="$(awk '{print $1}' "$OUT_DIR/$APK_NAME.sha256")"
+          echo "::notice title=ApkBuild::WAS-A-SENDER-Keygen.apk size=$SIZE sha256=$SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WAS-A-SENDER-Keygen-APK
+          path: |
+            ${{ runner.temp }}/apk-out/WAS-A-SENDER-Keygen.apk
+            ${{ runner.temp }}/apk-out/WAS-A-SENDER-Keygen.apk.sha256
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publicar Release do APK (sem chaves, --latest=false)
+        if: inputs.publish_release == true || contains(github.event.head_commit.message, '[publish-apk]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ inputs.release_tag }}"
+          if [ -z "$TAG" ]; then TAG="keygen-android-v1"; fi
+          case "$TAG" in
+            interface-ui|visual-oliva-v1|visual-cinza-v1|visual-cinza-v1-prints|visual-cinza-v2)
+              echo "Tag protegida: $TAG" >&2; exit 1 ;;
+          esac
+          APK="$RUNNER_TEMP/apk-out/WAS-A-SENDER-Keygen.apk"
+          SHA_FILE="$APK.sha256"
+          SHA_LINE="$(cat "$SHA_FILE")"
+          cat > "$RUNNER_TEMP/apk-notes.md" <<EOF
+          Aplicativo **Android (APK)** para emitir chaves do **WAS A SENDER** diretamente no celular, **100% offline** e **sem nenhuma chave embutida**.
+
+          ### Segurança
+          - Este APK **não contém** chaves, **não contém** \`Keygen.exe\` e **não solicita nenhuma permissão** (sem acesso à internet).
+          - Na primeira abertura, importe o seu arquivo privado \`Keygen.exe\` (ou \`WAS-A-SENDER-MENSAGENS.zip\` ou um \`.txt\` com as 2.000 chaves) salvo no próprio aparelho.
+          - As chaves importadas ficam apenas no armazenamento privado do app (criptografadas com AES-256-GCM via AndroidKeyStore quando suportado) e com \`allowBackup="false"\`.
+          - Protegido por tela de bloqueio por PIN (configurado conforme solicitado; pode ser alterado em **Ajustes -> Alterar PIN**), bloqueio automático ao minimizar o app e opção de bloquear capturas de tela (\`FLAG_SECURE\`).
+
+          ### Recursos
+          - **Evita repetição com o PC:** padrão de emissão do **\`#2000\` para baixo** (enquanto o \`Keygen.exe\` no Windows sai do \`#1\` para cima), com opção configurável (\`#1 ↑\`, \`#2000 ↓\` ou início personalizado) e marcação de faixas já emitidas no PC.
+          - **Histórico completo** com data/hora, nome/observação do cliente, busca, edição de nota e desmarcação com confirmação.
+          - **Copiar** e **enviar direto no WhatsApp** (WhatsApp / WhatsApp Business / compartilhamento do sistema).
+          - **Backup \`.json\` / \`.txt\`** apenas das chaves já emitidas (as chaves livres nunca são exportadas).
+
+          ### Como instalar
+          1. Baixe \`WAS-A-SENDER-Keygen.apk\` no seu celular Android (Android 6.0 ou superior).
+          2. Ao tocar no arquivo, permita **Instalar apps desconhecidos** para o navegador/gerenciador de arquivos.
+          3. Abra **WAS Keygen**, digite o PIN e toque em **Selecionar Keygen.exe / .txt / .zip** para importar o seu lote privado.
+
+          SHA-256:
+          \`\`\`
+          $SHA_LINE
+          \`\`\`
+          EOF
+          TITLE="WAS Keygen Android — v1.0.0 (APK offline, sem chaves)"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" "$SHA_FILE" --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes-file "$RUNNER_TEMP/apk-notes.md" --latest=false
+          else
+            gh release create "$TAG" "$APK" "$SHA_FILE" --title "$TITLE" --notes-file "$RUNNER_TEMP/apk-notes.md" --target "$GITHUB_SHA" --latest=false
+          fi

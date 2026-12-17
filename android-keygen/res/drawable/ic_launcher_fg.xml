@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Quadrado arredondado cinza claro centralizado na zona segura de 66dp -->
+    <path
+        android:fillColor="#c8caca"
+        android:pathData="M34,26 L74,26 Q82,26 82,34 L82,74 Q82,82 74,82 L34,82 Q26,82 26,74 L26,34 Q26,26 34,26 Z" />
+    <!-- Letra W geometrica escura -->
+    <path
+        android:fillColor="#0d0d0d"
+        android:pathData="M35.5,40.5 L41.5,40.5 L46.2,60.2 L51.4,40.5 L56.6,40.5 L61.8,60.2 L66.5,40.5 L72.5,40.5 L64.9,68.5 L59.1,68.5 L54.0,49.4 L48.9,68.5 L43.1,68.5 Z" />
+</vector>
