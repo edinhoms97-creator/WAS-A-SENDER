@@ -237,8 +237,16 @@ public static class CaptureUiShots {
       SaveShot(main, Path.Combine(outDir, "04-suporte-wasmsg.png"));
 
       ClickSidebar(main, "Individual");
+      main.WindowState = FormWindowState.Normal;
       main.Size = new Size(1080, 700);
+      main.Location = new Point(20, 20);
       Pump(700);
+      var tp3 = GetField(main, "tabPage3") as Control;
+      if (tp3 != null) DumpTree(tp3, 0, 2);
+      var tm = GetField(main, "tabMain") as TabControl;
+      if (tm != null) Log("TABMAIN dr=" + tm.DisplayRectangle + " b=" + tm.Bounds);
+      var mt2 = GetField(main, "materialTabControl2") as TabControl;
+      if (mt2 != null) Log("MT2 dr=" + mt2.DisplayRectangle + " b=" + mt2.Bounds);
       SaveShot(main, Path.Combine(outDir, "05-individual-1080.png"));
 
       CaptureTool(asm, "WASender.GetGroupMember", new object[] { main }, outDir, "06-tool-membros.png");

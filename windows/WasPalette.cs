@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
+using System.Runtime.CompilerServices;
 using System.Windows.Forms;
 
 namespace WasVisual {
@@ -34,6 +35,69 @@ namespace WasVisual {
 
         public static Font FontUI(float size, FontStyle style) {
             return new Font("Segoe UI", size, style, GraphicsUnit.Point);
+        }
+
+        private static readonly ConditionalWeakTable<Control, Font> LockedFonts = new ConditionalWeakTable<Control, Font>();
+        private static readonly ConditionalWeakTable<Control, object> LockInProgress = new ConditionalWeakTable<Control, object>();
+
+        // Impede que MaterialSkinManager sobrescreva a fonte de controles do novo shell com Roboto 14px
+        public static void LockFont(Control c, Font font) {
+            if (c == null || font == null) return;
+            Font existing;
+            bool hooked = LockedFonts.TryGetValue(c, out existing);
+            if (hooked) LockedFonts.Remove(c);
+            LockedFonts.Add(c, font);
+            try {
+                LockInProgress.Remove(c);
+                LockInProgress.Add(c, new object());
+                c.Font = font;
+            } finally {
+                LockInProgress.Remove(c);
+            }
+            if (!hooked) {
+                c.FontChanged += delegate {
+                    object busy;
+                    if (LockInProgress.TryGetValue(c, out busy)) return;
+                    Font want;
+                    if (LockedFonts.TryGetValue(c, out want) && !ReferenceEquals(c.Font, want)) {
+                        Font cur = c.Font;
+                        if (cur != null && cur.Unit == GraphicsUnit.Point &&
+                            string.Equals(cur.FontFamily.Name, "Segoe UI", StringComparison.OrdinalIgnoreCase)) {
+                            LockedFonts.Remove(c);
+                            LockedFonts.Add(c, cur);
+                            return;
+                        }
+                        try {
+                            LockInProgress.Add(c, new object());
+                            c.Font = want;
+                        } catch { } finally {
+                            LockInProgress.Remove(c);
+                        }
+                    }
+                };
+            }
+        }
+
+        public static void LockFontTree(Control root) {
+            if (root == null || root.IsDisposed) return;
+            if (root is Label || root is OlivePillButton || root is SidebarNavButton) {
+                Font f = root.Font;
+                if (f != null && f.Unit == GraphicsUnit.Point && string.Equals(f.FontFamily.Name, "Segoe UI", StringComparison.OrdinalIgnoreCase)) {
+                    LockFont(root, f);
+                }
+                Label lbl = root as Label;
+                if (lbl != null) lbl.UseMnemonic = false;
+            }
+            SearchPillBox spb = root as SearchPillBox;
+            if (spb != null) LockFont(spb.Input, FontUI(8.8f, FontStyle.Regular));
+            foreach (Control ch in root.Controls) {
+                if (ch.GetType().Namespace == "WasVisual" || ch is Panel || ch is Label) {
+                    string fn = ch.GetType().FullName ?? "";
+                    if (!fn.StartsWith("MaterialSkin.", StringComparison.Ordinal)) {
+                        LockFontTree(ch);
+                    }
+                }
+            }
         }
 
         public static GraphicsPath RoundedRect(Rectangle bounds, int radius) {
@@ -428,11 +492,15 @@ namespace WasVisual {
             CornerRadius = 999;
             OuterBackColor = Color.Empty;
             Cursor = Cursors.Hand;
-            Font = WasPalette.FontUI(8.6f, FontStyle.Regular);
+            SetUiFont(8.6f, FontStyle.Regular);
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
                      ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw |
                      ControlStyles.SupportsTransparentBackColor, true);
             BackColor = Color.Transparent;
+        }
+
+        public void SetUiFont(float pt, FontStyle style) {
+            WasPalette.LockFont(this, WasPalette.FontUI(pt, style));
         }
 
         protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
@@ -498,8 +566,9 @@ namespace WasVisual {
             bool hasLeft = Icon != WasIconKind.None && iconSize >= 6f;
             bool hasRight = RightIcon != WasIconKind.None && iconSize >= 6f;
             string txt = Text ?? "";
+            TextFormatFlags measureFlags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
             Size textSize = txt.Length > 0
-                ? TextRenderer.MeasureText(txt, Font, new Size(Width, Height), TextFormatFlags.NoPadding | TextFormatFlags.SingleLine)
+                ? TextRenderer.MeasureText(g, txt, Font, new Size(Math.Max(Width, 400), Height), measureFlags)
                 : Size.Empty;
 
             float totalW = textSize.Width + (hasLeft ? iconSize + 5f : 0f) + (hasRight ? iconSize + 5f : 0f);
@@ -515,7 +584,7 @@ namespace WasVisual {
                 if (avail < 10) avail = Width - 8;
                 Rectangle tr = new Rectangle((int)startX, 0, avail, Height);
                 TextRenderer.DrawText(g, txt, Font, tr, fg,
-                    TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
+                    TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
                 startX += Math.Min(textSize.Width, avail) + 5f;
             }
             if (hasRight) {
@@ -538,7 +607,7 @@ namespace WasVisual {
         public SidebarNavButton() {
             Icon = WasIconKind.None;
             Cursor = Cursors.Hand;
-            Font = WasPalette.FontUI(9.2f, FontStyle.Regular);
+            WasPalette.LockFont(this, WasPalette.FontUI(9.2f, FontStyle.Regular));
             BackColor = WasPalette.BgSidebar;
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
                      ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
@@ -587,10 +656,10 @@ namespace WasVisual {
             Color textColor = _active ? WasPalette.TextPrimary : (_hover ? WasPalette.TextPrimary : WasPalette.TextSecondary);
             WasIcons.Draw(g, Icon, new RectangleF(14, (Height - 16) / 2f, 16, 16), iconColor, 1.6f);
 
-            using (Font f = _active ? WasPalette.FontUI(Font.Size, FontStyle.Bold) : (Font)Font.Clone()) {
+            using (Font f = WasPalette.FontUI(Font.SizeInPoints, _active ? FontStyle.Bold : FontStyle.Regular)) {
                 Rectangle tr = new Rectangle(39, 0, Width - 48, Height);
                 TextRenderer.DrawText(g, Text ?? "", f, tr, textColor,
-                    TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+                    TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
             }
         }
     }
@@ -670,7 +739,7 @@ namespace WasVisual {
             Input.BorderStyle = BorderStyle.None;
             Input.BackColor = WasPalette.BgCard;
             Input.ForeColor = WasPalette.TextMuted;
-            Input.Font = WasPalette.FontUI(9.0f, FontStyle.Regular);
+            WasPalette.LockFont(Input, WasPalette.FontUI(8.8f, FontStyle.Regular));
             Input.GotFocus += delegate {
                 _focused = true;
                 if (_showingPlaceholder) {

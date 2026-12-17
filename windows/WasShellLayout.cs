@@ -125,6 +125,7 @@ namespace WasVisual {
                 WireEvents(st);
                 SwitchView(st, 0);
                 AdjustInitialWindowBounds(form);
+                WasPalette.LockFontTree(form);
                 LayoutAll(st);
             } finally {
                 form.ResumeLayout(true);
@@ -338,8 +339,8 @@ namespace WasVisual {
                 using (Font sf = WasPalette.FontUI(8.0f, FontStyle.Regular)) {
                     TextRenderer.DrawText(g, "WAS A SENDER", tf, new Rectangle(66, 20, 160, 18),
                         WasPalette.TextPrimary, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
-                    TextRenderer.DrawText(g, "Suite de Mensagens", sf, new Rectangle(66, 39, 160, 16),
-                        WasPalette.TextMuted, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                    TextRenderer.DrawText(g, "Suíte de Mensagens", sf, new Rectangle(66, 39, 160, 16),
+                        WasPalette.TextMuted, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
                 }
             };
             st.Sidebar.Controls.Add(st.BrandPanel);
@@ -375,7 +376,8 @@ namespace WasVisual {
             }
 
             st.VersionLabel = new Label();
-            st.VersionLabel.Font = WasPalette.FontUI(7.6f, FontStyle.Regular);
+            st.VersionLabel.UseMnemonic = false;
+            WasPalette.LockFont(st.VersionLabel, WasPalette.FontUI(7.6f, FontStyle.Regular));
             st.VersionLabel.ForeColor = WasPalette.TextMuted;
             st.VersionLabel.BackColor = WasPalette.BgSidebar;
             Label origVer = Field<Label>(st.Form, "label1");
@@ -421,8 +423,9 @@ namespace WasVisual {
             st.Topbar.MouseDown += drag;
 
             st.GreetingLabel = new Label();
+            st.GreetingLabel.UseMnemonic = false;
             st.GreetingLabel.Text = "Bem-vindo, WAS A SENDER";
-            st.GreetingLabel.Font = WasPalette.FontUI(13.2f, FontStyle.Bold);
+            WasPalette.LockFont(st.GreetingLabel, WasPalette.FontUI(12.2f, FontStyle.Bold));
             st.GreetingLabel.ForeColor = WasPalette.TextPrimary;
             st.GreetingLabel.BackColor = WasPalette.BgSidebar;
             st.GreetingLabel.AutoSize = true;
@@ -448,7 +451,7 @@ namespace WasVisual {
             st.Tips.SetToolTip(st.BtnLang, "Alterar idioma do aplicativo");
 
             st.UserChip = new Panel();
-            st.UserChip.Size = new Size(168, 38);
+            st.UserChip.Size = new Size(188, 38);
             st.UserChip.BackColor = WasPalette.BgSidebar;
             st.UserChip.Cursor = Cursors.Hand;
             WasPalette.EnableDoubleBuffer(st.UserChip);
@@ -476,12 +479,13 @@ namespace WasVisual {
                 }
             };
             st.UserSubLabel = new Label();
+            st.UserSubLabel.UseMnemonic = false;
             st.UserSubLabel.Text = "Licença ativa";
-            st.UserSubLabel.Font = WasPalette.FontUI(7.2f, FontStyle.Regular);
+            WasPalette.LockFont(st.UserSubLabel, WasPalette.FontUI(7.2f, FontStyle.Regular));
             st.UserSubLabel.ForeColor = WasPalette.OliveText;
             st.UserSubLabel.BackColor = WasPalette.BgElevated;
             st.UserSubLabel.Location = new Point(40, 19);
-            st.UserSubLabel.Size = new Size(120, 14);
+            st.UserSubLabel.Size = new Size(138, 15);
             st.UserSubLabel.Cursor = Cursors.Hand;
             st.UserSubLabel.Click += delegate { SwitchView(st, 3); };
             st.UserChip.Controls.Add(st.UserSubLabel);
@@ -653,20 +657,22 @@ namespace WasVisual {
             ts.LeftCard = new RoundedCardPanel { CornerRadius = 16, FillColor = WasPalette.BgCard, BorderColor = WasPalette.GrayDark, ParentCanvasColor = WasPalette.BgCanvas };
             ts.LeftTitle = new Label {
                 Text = isGroup ? "Lista de Grupos" : "Lista de Contatos",
-                Font = WasPalette.FontUI(10.0f, FontStyle.Bold),
                 ForeColor = WasPalette.TextPrimary,
                 BackColor = WasPalette.BgCard,
+                UseMnemonic = false,
                 AutoSize = true
             };
+            WasPalette.LockFont(ts.LeftTitle, WasPalette.FontUI(10.0f, FontStyle.Bold));
             ts.CountBadge = new Label {
                 Text = isGroup ? "0 grupos" : "0 contatos",
-                Font = WasPalette.FontUI(7.9f, FontStyle.Bold),
                 ForeColor = WasPalette.OliveText,
                 BackColor = WasPalette.OliveDeep,
                 TextAlign = ContentAlignment.MiddleCenter,
+                UseMnemonic = false,
                 AutoSize = false,
-                Size = new Size(78, 22)
+                Size = new Size(82, 22)
             };
+            WasPalette.LockFont(ts.CountBadge, WasPalette.FontUI(7.9f, FontStyle.Bold));
             ts.CountBadge.Paint += delegate(object s, PaintEventArgs e) {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
                 using (SolidBrush ob = new SolidBrush(WasPalette.BgCard)) e.Graphics.FillRectangle(ob, ts.CountBadge.ClientRectangle);
@@ -758,14 +764,15 @@ namespace WasVisual {
             ts.MsgCard = new RoundedCardPanel { CornerRadius = 16, FillColor = WasPalette.BgCard, BorderColor = WasPalette.GrayDark, ParentCanvasColor = WasPalette.BgCanvas };
             ts.MsgTitle = new Label {
                 Text = isGroup ? "Mensagens para Grupos (1 a 5) & Anexos" : "Mensagens (1 a 5) & Anexos",
-                Font = WasPalette.FontUI(10.0f, FontStyle.Bold),
                 ForeColor = WasPalette.TextPrimary,
                 BackColor = WasPalette.BgCard,
+                UseMnemonic = false,
                 AutoSize = true
             };
-            ts.BtnSaveHeader = MakeSmallPill("SALVAR (.wasmsg)", WasIconKind.Save, PillVariant.SoftOlive, WasPalette.BgCard);
+            WasPalette.LockFont(ts.MsgTitle, WasPalette.FontUI(10.0f, FontStyle.Bold));
+            ts.BtnSaveHeader = MakeSmallPill("Salvar .wasmsg", WasIconKind.Save, PillVariant.SoftOlive, WasPalette.BgCard);
             ts.BtnSaveHeader.Click += delegate { TriggerActiveTemplateButton(ts, "wasSalvarModelo"); };
-            ts.BtnOpenHeader = MakeSmallPill("ABRIR (.wasmsg)", WasIconKind.Folder, PillVariant.GhostGray, WasPalette.BgCard);
+            ts.BtnOpenHeader = MakeSmallPill("Abrir .wasmsg", WasIconKind.Folder, PillVariant.GhostGray, WasPalette.BgCard);
             ts.BtnOpenHeader.Click += delegate { TriggerActiveTemplateButton(ts, "wasAbrirModelo"); };
             ts.MsgCard.Controls.Add(ts.MsgTitle);
             ts.MsgCard.Controls.Add(ts.BtnSaveHeader);
@@ -827,6 +834,7 @@ namespace WasVisual {
             fRnd.Click += delegate { TriggerMenuItem(f, "randomNumberToolStripMenuItem"); };
             OlivePillButton fMore = MakeSmallPill("Mais", WasIconKind.None, PillVariant.GhostGray, WasPalette.BgCard);
             fMore.RightIcon = WasIconKind.ChevronDown;
+            fMore.Width += 18;
             fMore.Click += delegate {
                 ContextMenuStrip cms = Field<ContextMenuStrip>(f, "contextMenuStrip1");
                 if (cms != null) {
@@ -904,7 +912,7 @@ namespace WasVisual {
                         }
                         if (ts.AttachAddBtns[i] != null) {
                             ts.AttachAddBtns[i].Anchor = AnchorStyles.None;
-                            ts.AttachAddBtns[i].Text = "+ Arquivo";
+                            ts.AttachAddBtns[i].Text = "Arquivo";
                         }
                     }
                     if (ts.PollGroups[i] != null) {
@@ -914,7 +922,24 @@ namespace WasVisual {
                         if (ts.PollGroups[i].Parent != mp) mp.Controls.Add(ts.PollGroups[i]);
                         if (ts.PollAddBtns[i] != null) {
                             ts.PollAddBtns[i].Anchor = AnchorStyles.None;
-                            ts.PollAddBtns[i].Text = "+ Enquete";
+                            ts.PollAddBtns[i].Text = "Enquete";
+                            if (ts.PollAddBtns[i].Parent != ts.PollGroups[i]) ts.PollGroups[i].Controls.Add(ts.PollAddBtns[i]);
+                        }
+                        if (ts.PollBrowsers[i] != null) {
+                            ts.PollBrowsers[i].Dock = DockStyle.None;
+                            ts.PollBrowsers[i].Anchor = AnchorStyles.None;
+                            if (ts.PollBrowsers[i].Parent != ts.PollGroups[i]) ts.PollGroups[i].Controls.Add(ts.PollBrowsers[i]);
+                        }
+                        if (ts.PollBrowsersAlt[i] != null && ts.PollBrowsersAlt[i] != ts.PollBrowsers[i]) {
+                            ts.PollBrowsersAlt[i].Dock = DockStyle.None;
+                            ts.PollBrowsersAlt[i].Anchor = AnchorStyles.None;
+                            if (ts.PollBrowsersAlt[i].Parent != ts.PollGroups[i]) ts.PollGroups[i].Controls.Add(ts.PollBrowsersAlt[i]);
+                        }
+                    }
+                    // Oculta qualquer controle legado solto dentro da aba de mensagem
+                    foreach (Control ch in mp.Controls) {
+                        if (ch != ts.MsgBoxFrames[i] && ch != ts.AttachGroups[i] && ch != ts.PollGroups[i]) {
+                            ch.Visible = false;
                         }
                     }
                 }
@@ -932,19 +957,20 @@ namespace WasVisual {
             };
             ts.DelayTitle = new Label {
                 Text = "Configurações de Atraso & Disparo",
-                Font = WasPalette.FontUI(10.0f, FontStyle.Bold),
                 ForeColor = WasPalette.TextPrimary,
                 BackColor = WasPalette.BgCard,
+                UseMnemonic = false,
                 AutoSize = true
             };
+            WasPalette.LockFont(ts.DelayTitle, WasPalette.FontUI(10.0f, FontStyle.Bold));
             ts.AntibanBadge = new OlivePillButton {
                 Variant = PillVariant.BadgeOlive,
                 OuterBackColor = WasPalette.BgCard,
                 Text = "Anti-ban ativo",
-                Font = WasPalette.FontUI(7.6f, FontStyle.Bold),
-                Size = new Size(92, 22),
+                Size = new Size(108, 22),
                 Cursor = Cursors.Default
             };
+            ts.AntibanBadge.SetUiFont(7.6f, FontStyle.Bold);
             ts.DelayCard.Controls.Add(ts.DelayTitle);
             ts.DelayCard.Controls.Add(ts.AntibanBadge);
 
@@ -966,15 +992,16 @@ namespace WasVisual {
                     "txtdelayAfterEveryMessageFrom", "txtdelayAfterEveryMessageTo"
                 };
 
-            string[] lblTexts = new string[] { "Aguardar", "a", "s após cada", "msgs", "Aguardar", "a", "s antes de cada" };
+            string[] lblTexts = new string[] { "Pausa", "a", "s a cada", "msgs", "Pausa", "a", "s por envio" };
             for (int i = 0; i < 7; i++) {
                 ts.DelayLabels[i] = new Label {
                     Text = lblTexts[i],
-                    Font = WasPalette.FontUI(8.4f, FontStyle.Regular),
                     ForeColor = WasPalette.TextSecondary,
                     BackColor = WasPalette.BgElevated,
+                    UseMnemonic = false,
                     AutoSize = true
                 };
+                WasPalette.LockFont(ts.DelayLabels[i], WasPalette.FontUI(8.4f, FontStyle.Regular));
             }
             for (int i = 0; i < 5; i++) {
                 Control inp = Field<Control>(f, delayNames[i]);
@@ -1026,11 +1053,12 @@ namespace WasVisual {
 
             ts.DelayHint = new Label {
                 Text = "Selecione a lista e revise sua mensagem antes de iniciar.",
-                Font = WasPalette.FontUI(8.0f, FontStyle.Regular),
                 ForeColor = WasPalette.TextMuted,
                 BackColor = Color.Transparent,
+                UseMnemonic = false,
                 AutoSize = true
             };
+            WasPalette.LockFont(ts.DelayHint, WasPalette.FontUI(8.0f, FontStyle.Regular));
             ts.DelayCard.Controls.Add(ts.DelayHint);
 
             ts.BtnClear = Field<Control>(f, isGroup ? "materialButton2" : "materialButton1");
@@ -1039,7 +1067,7 @@ namespace WasVisual {
                 ts.BtnClear.Anchor = AnchorStyles.None;
                 ts.BtnClear.AutoSize = false;
                 ts.BtnClear.Text = "Limpar";
-                ts.BtnClear.Size = new Size(92, 34);
+                ts.BtnClear.Size = new Size(106, 36);
                 ts.BtnClear.Visible = true;
                 ts.DelayCard.Controls.Add(ts.BtnClear);
             }
@@ -1048,17 +1076,17 @@ namespace WasVisual {
                 OuterBackColor = WasPalette.BgCard,
                 Icon = WasIconKind.Calendar,
                 Text = "Agendar",
-                Font = WasPalette.FontUI(8.5f, FontStyle.Bold),
-                Size = new Size(106, 34)
+                Size = new Size(108, 36)
             };
+            ts.BtnSchedule.SetUiFont(8.5f, FontStyle.Bold);
             ts.BtnSchedule.Click += delegate { OpenSchedules(f); };
             ts.DelayCard.Controls.Add(ts.BtnSchedule);
 
             if (ts.BtnStart != null) {
                 ts.BtnStart.Anchor = AnchorStyles.None;
                 ts.BtnStart.AutoSize = false;
-                ts.BtnStart.Text = isGroup ? "▶  Iniciar em grupos" : "▶  Iniciar campanha";
-                ts.BtnStart.Size = new Size(176, 34);
+                ts.BtnStart.Text = isGroup ? "Iniciar em grupos" : "Iniciar campanha";
+                ts.BtnStart.Size = new Size(202, 36);
                 ts.BtnStart.Visible = true;
                 ts.DelayCard.Controls.Add(ts.BtnStart);
             }
@@ -1115,21 +1143,22 @@ namespace WasVisual {
             };
             Label t1 = new Label {
                 Text = "Mensagens Salvas (.wasmsg) & Licença",
-                Font = WasPalette.FontUI(11.0f, FontStyle.Bold),
                 ForeColor = WasPalette.TextPrimary,
                 BackColor = WasPalette.BgCard,
                 Location = new Point(22, 20),
+                UseMnemonic = false,
                 AutoSize = true
             };
+            WasPalette.LockFont(t1, WasPalette.FontUI(11.0f, FontStyle.Bold));
             st.SupportLicenseBadge = new OlivePillButton {
                 Variant = PillVariant.BadgeOlive,
                 OuterBackColor = WasPalette.BgCard,
                 Text = "Licença ativa",
-                Font = WasPalette.FontUI(8.0f, FontStyle.Bold),
-                Size = new Size(124, 26),
+                Size = new Size(140, 26),
                 Location = new Point(22, 52),
                 Cursor = Cursors.Default
             };
+            st.SupportLicenseBadge.SetUiFont(8.0f, FontStyle.Bold);
             Label body1 = new Label {
                 Text =
                     "Como funciona o recurso SALVAR / ABRIR (.wasmsg):\r\n\r\n" +
@@ -1137,13 +1166,13 @@ namespace WasVisual {
                     "• Clique em ABRIR para restaurar imediatamente o texto e os anexos salvos em qualquer aba, mantendo total compatibilidade com o agendador (DiasSender.exe).\r\n\r\n" +
                     "• Os arquivos temporários extraídos ao abrir um modelo ficam organizados em %LOCALAPPDATA%\\WAS A SENDER\\Mensagens Salvas.\r\n\r\n" +
                     "• A licença é validada localmente (offline) no computador por 30 dias via proteção DPAPI do Windows.",
-                Font = WasPalette.FontUI(9.1f, FontStyle.Regular),
                 ForeColor = WasPalette.TextSecondary,
                 BackColor = Color.Transparent,
+                UseMnemonic = false,
                 Location = new Point(22, 92),
-                Size = new Size(460, 250),
-                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+                Size = new Size(420, 250)
             };
+            WasPalette.LockFont(body1, WasPalette.FontUI(9.1f, FontStyle.Regular));
             OlivePillButton bData = MakeActionPill("Abrir pasta de dados", WasIconKind.Folder, PillVariant.SoftOlive, 180);
             bData.Location = new Point(22, 358);
             bData.Click += delegate {
@@ -1175,12 +1204,13 @@ namespace WasVisual {
             };
             Label t2 = new Label {
                 Text = "Comunidade, Boas Práticas & Atalhos",
-                Font = WasPalette.FontUI(11.0f, FontStyle.Bold),
                 ForeColor = WasPalette.TextPrimary,
                 BackColor = WasPalette.BgCard,
                 Location = new Point(22, 20),
+                UseMnemonic = false,
                 AutoSize = true
             };
+            WasPalette.LockFont(t2, WasPalette.FontUI(11.0f, FontStyle.Bold));
             Label body2 = new Label {
                 Text =
                     "Recomendações de uso seguro:\r\n\r\n" +
@@ -1188,21 +1218,22 @@ namespace WasVisual {
                     "• Para contas recém-criadas, utilize antes o Aquecedor de Contas em Ferramentas Úteis.\r\n\r\n" +
                     "• Não mantenha o aplicativo principal aberto no horário exato de um agendamento: o ScheduleChecker aciona o envio automaticamente via DiasSender.exe.\r\n\r\n" +
                     "• Use a barra de busca no topo (Ir para função...) para localizar e abrir rapidamente qualquer uma das 20 ferramentas.",
-                Font = WasPalette.FontUI(9.1f, FontStyle.Regular),
                 ForeColor = WasPalette.TextSecondary,
                 BackColor = Color.Transparent,
+                UseMnemonic = false,
                 Location = new Point(22, 60),
-                Size = new Size(460, 240),
-                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+                Size = new Size(420, 240)
             };
+            WasPalette.LockFont(body2, WasPalette.FontUI(9.1f, FontStyle.Regular));
             Label comLbl = new Label {
                 Text = "Canais oficiais",
-                Font = WasPalette.FontUI(9.2f, FontStyle.Bold),
                 ForeColor = WasPalette.TextPrimary,
                 BackColor = WasPalette.BgCard,
+                UseMnemonic = false,
                 Location = new Point(22, 314),
                 AutoSize = true
             };
+            WasPalette.LockFont(comLbl, WasPalette.FontUI(9.2f, FontStyle.Bold));
             OlivePillButton bWa = MakeActionPill("Acessar grupo no WhatsApp", WasIconKind.External, PillVariant.PrimaryOlive, 224);
             bWa.Location = new Point(22, 344);
             bWa.Click += delegate { OpenUrl("https://chat.whatsapp.com/JzQmriVRRzS4P9syv4drW2?s=cl&p=a&iam=2"); };
@@ -1215,13 +1246,18 @@ namespace WasVisual {
 
             root.Controls.Add(c1);
             root.Controls.Add(c2);
-            root.Resize += delegate {
+            Action doLayout = delegate {
                 int gap = 16;
                 int cw = Math.Max(320, (root.ClientSize.Width - gap) / 2);
+                int cw2 = Math.Max(300, root.ClientSize.Width - cw - gap);
                 int ch = Math.Max(460, Math.Min(root.ClientSize.Height - 8, 540));
                 c1.Bounds = new Rectangle(0, 0, cw, ch);
-                c2.Bounds = new Rectangle(cw + gap, 0, Math.Max(300, root.ClientSize.Width - cw - gap), ch);
+                c2.Bounds = new Rectangle(cw + gap, 0, cw2, ch);
+                body1.Size = new Size(Math.Max(200, cw - 44), 252);
+                body2.Size = new Size(Math.Max(200, cw2 - 44), 240);
             };
+            root.Resize += delegate { doLayout(); };
+            root.VisibleChanged += delegate { if (root.Visible) doLayout(); };
             return root;
         }
 
@@ -1237,10 +1273,10 @@ namespace WasVisual {
             b.Icon = icon;
             b.Variant = variant;
             b.OuterBackColor = outer;
-            b.Font = WasPalette.FontUI(8.0f, variant == PillVariant.SoftOlive ? FontStyle.Bold : FontStyle.Regular);
+            b.SetUiFont(8.0f, variant == PillVariant.SoftOlive ? FontStyle.Bold : FontStyle.Regular);
             b.Height = 28;
-            Size sz = TextRenderer.MeasureText(text, b.Font, new Size(240, 28), TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
-            b.Width = sz.Width + 20 + (icon != WasIconKind.None ? 16 : 0);
+            Size sz = TextRenderer.MeasureText(text, b.Font, new Size(320, 28), TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+            b.Width = sz.Width + 24 + (icon != WasIconKind.None ? 18 : 0);
             return b;
         }
 
@@ -1405,10 +1441,10 @@ namespace WasVisual {
                 }
             }
 
-            // Atualiza sidebar
+            // Atualiza sidebar (0..2 = abas principais, 3 = Suporte que fica em NavButtons[6])
             for (int i = 0; i < 7; i++) {
                 if (st.NavButtons[i] != null) {
-                    bool act = (i == view) || (view == 3 && i == 6);
+                    bool act = (view >= 0 && view <= 2 && i == view) || (view == 3 && i == 6);
                     st.NavButtons[i].IsActive = act;
                 }
             }
@@ -1490,12 +1526,23 @@ namespace WasVisual {
             LayoutWorkspace(st);
         }
 
+        private static void FitTabControlInClip(TabControl tc, Panel clip) {
+            if (tc == null || clip == null) return;
+            int w = clip.ClientSize.Width;
+            int h = clip.ClientSize.Height;
+            if (w <= 0 || h <= 0) return;
+            // MaterialTabControl já oculta as abas nativas (DisplayRectangle.Top == 0 ou pequeno)
+            if (tc.Width <= 0 || tc.Height <= 0) tc.Bounds = new Rectangle(0, 0, w, h);
+            Rectangle dr = tc.DisplayRectangle;
+            int leftOff = (dr.Left > 0 && dr.Left <= 12) ? dr.Left : 0;
+            int topOff = (dr.Top > 0 && dr.Top <= 36) ? dr.Top : 0;
+            int rightPad = Math.Max(0, Math.Min(12, tc.Width - dr.Right));
+            int botPad = Math.Max(0, Math.Min(12, tc.Height - dr.Bottom));
+            tc.Bounds = new Rectangle(-leftOff, -topOff, w + leftOff + rightPad, h + topOff + botPad);
+        }
+
         private static void LayoutWorkspace(ShellState st) {
-            if (st.TabClip != null && st.TabMain != null) {
-                int w = st.TabClip.ClientSize.Width;
-                int h = st.TabClip.ClientSize.Height;
-                st.TabMain.Bounds = new Rectangle(-4, -26, w + 8, h + 30);
-            }
+            FitTabControlInClip(st.TabMain, st.TabClip);
             if (st.Individual != null) LayoutSenderTab(st.Individual);
             if (st.Groups != null) LayoutSenderTab(st.Groups);
         }
@@ -1542,17 +1589,15 @@ namespace WasVisual {
             int fy = FlowControls(ts.FormatBtns, 16, 84, rightW - 32, 5, 5);
             int clipTop = fy + 8;
             ts.MsgTabClip.Bounds = new Rectangle(16, clipTop, rightW - 32, Math.Max(120, msgH - clipTop - 14));
-            if (ts.MsgTabControl != null) {
-                ts.MsgTabControl.Bounds = new Rectangle(-4, -26, ts.MsgTabClip.Width + 8, ts.MsgTabClip.Height + 30);
-            }
+            FitTabControlInClip(ts.MsgTabControl, ts.MsgTabClip);
             LayoutMessagePages(ts);
 
             // Delay Card internals
             ts.DelayTitle.Location = new Point(16, 13);
             ts.AntibanBadge.Location = new Point(rightW - ts.AntibanBadge.Width - 16, 11);
-            if (rightW >= 640) {
+            if (rightW >= 620) {
                 int tGap = 10;
-                int t1W = (int)((rightW - 32 - tGap) * 0.54);
+                int t1W = (int)((rightW - 32 - tGap) * 0.56);
                 int t2W = rightW - 32 - tGap - t1W;
                 ts.DelayTile1.Bounds = new Rectangle(16, 42, t1W, 46);
                 ts.DelayTile2.Bounds = new Rectangle(16 + t1W + tGap, 42, t2W, 46);
@@ -1598,11 +1643,11 @@ namespace WasVisual {
                 int ph = mp.ClientSize.Height;
                 if (pw < 200 || ph < 120) continue;
 
-                int pollH = 54;
+                int pollH = 64;
                 int vGap = 10;
-                int topH = Math.Max(100, ph - pollH - vGap);
+                int topH = Math.Max(120, ph - pollH - vGap);
                 int hGap = 10;
-                int attW = Math.Max(205, Math.Min(295, (int)(pw * 0.37)));
+                int attW = Math.Max(220, Math.Min(305, (int)(pw * 0.37)));
                 int txtW = Math.Max(180, pw - attW - hGap);
 
                 if (ts.MsgBoxFrames[i] != null) {
@@ -1615,26 +1660,26 @@ namespace WasVisual {
                     int aw = ag.ClientSize.Width;
                     int ah = ag.ClientSize.Height;
                     if (ts.AttachAddBtns[i] != null) {
-                        ts.AttachAddBtns[i].Size = new Size(88, 24);
-                        ts.AttachAddBtns[i].Location = new Point(aw - 96, 5);
+                        ts.AttachAddBtns[i].Size = new Size(106, 28);
+                        ts.AttachAddBtns[i].Location = new Point(aw - 114, 16);
                         ts.AttachAddBtns[i].BringToFront();
                     }
                     Control[] saveArr = ag.Controls.Find("wasSalvarModelo", false);
                     Control[] openArr = ag.Controls.Find("wasAbrirModelo", false);
-                    int btnTop = ah - 32;
-                    int halfW = Math.Max(72, (aw - 24) / 2);
+                    int btnTop = ah - 36;
+                    int halfW = Math.Max(76, (aw - 24) / 2);
                     if (saveArr.Length > 0) {
                         saveArr[0].Anchor = AnchorStyles.None;
-                        saveArr[0].Bounds = new Rectangle(8, btnTop, halfW, 26);
+                        saveArr[0].Bounds = new Rectangle(8, btnTop, halfW, 28);
                         saveArr[0].BringToFront();
                     }
                     if (openArr.Length > 0) {
                         openArr[0].Anchor = AnchorStyles.None;
-                        openArr[0].Bounds = new Rectangle(aw - halfW - 8, btnTop, halfW, 26);
+                        openArr[0].Bounds = new Rectangle(aw - halfW - 8, btnTop, halfW, 28);
                         openArr[0].BringToFront();
                     }
                     if (ts.AttachGrids[i] != null) {
-                        int gTop = 34;
+                        int gTop = 50;
                         int gH = Math.Max(40, btnTop - gTop - 6);
                         ts.AttachGrids[i].Bounds = new Rectangle(8, gTop, Math.Max(80, aw - 16), gH);
                     }
@@ -1645,18 +1690,18 @@ namespace WasVisual {
                     pg.Bounds = new Rectangle(0, topH + vGap, pw, pollH);
                     int pgw = pg.ClientSize.Width;
                     if (ts.PollAddBtns[i] != null) {
-                        ts.PollAddBtns[i].Bounds = new Rectangle(78, 14, 96, 26);
+                        ts.PollAddBtns[i].Bounds = new Rectangle(10, 22, 112, 32);
                         ts.PollAddBtns[i].BringToFront();
                     }
-                    int bx = 184;
+                    int bx = 132;
                     int bw = Math.Max(100, pgw - bx - 10);
                     if (ts.PollBrowsers[i] != null) {
-                        ts.PollBrowsers[i].Bounds = new Rectangle(bx, 11, bw, pollH - 18);
+                        ts.PollBrowsers[i].Bounds = new Rectangle(bx, 18, bw, pollH - 26);
                         ts.PollBrowsers[i].Visible = true;
                         ts.PollBrowsers[i].BringToFront();
                     }
                     if (ts.PollBrowsersAlt[i] != null && ts.PollBrowsersAlt[i] != ts.PollBrowsers[i]) {
-                        ts.PollBrowsersAlt[i].Bounds = new Rectangle(bx, 11, bw, pollH - 18);
+                        ts.PollBrowsersAlt[i].Bounds = new Rectangle(bx, 18, bw, pollH - 26);
                     }
                 }
             }

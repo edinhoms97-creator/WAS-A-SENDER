@@ -1169,7 +1169,7 @@
   },
   {
     "name": "AddNewAccount",
-    "value": "Adicionar nova conta"
+    "value": "Nova conta"
   },
   {
     "name": "SameNameAlreadyExists",
@@ -1541,7 +1541,7 @@
   },
   {
     "name": "BusinessProfileExtractor",
-    "value": "Extrator de Perfis Comerciais"
+    "value": "Perfis Comerciais"
   },
   {
     "name": "TotalBusinessProfilestoExtract",
@@ -1793,7 +1793,7 @@
   },
   {
     "name": "ScheduleDate",
-    "value": "Data do agendamento"
+    "value": "Data"
   },
   {
     "name": "Edit",

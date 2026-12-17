@@ -442,6 +442,7 @@ namespace WasVisual {
             } else if (!isMat && !isMain) {
                 // Ex: Warmer (AeroWizard), LicenseGate dialog, Alert
                 WasPalette.EnableDoubleBuffer(form);
+                TryEnableDarkTitleBar(form);
                 if (form.GetType().FullName == "WASender.Alerts.Alert") {
                     form.BackColor = WasPalette.BgCard;
                 }
@@ -690,44 +691,7 @@ namespace WasVisual {
                 c.BackColor = WasPalette.BgCard;
                 c.ForeColor = WasPalette.TextPrimary;
                 if (typeName == "AeroWizard.StepWizardControl" || typeName == "AeroWizard.WizardControl") {
-                    try {
-                        Type wt = c.GetType();
-                        PropertyInfo pStyle = wt.GetProperty("Style");
-                        if (pStyle != null && pStyle.PropertyType.IsEnum) {
-                            // ClassicStyle usa cores WinForms em vez do vidro branco nativo Aero
-                            foreach (string en in Enum.GetNames(pStyle.PropertyType)) {
-                                if (en.IndexOf("Classic", StringComparison.OrdinalIgnoreCase) >= 0) {
-                                    pStyle.SetValue(c, Enum.Parse(pStyle.PropertyType, en), null);
-                                    break;
-                                }
-                            }
-                        }
-                        string[] darkPanelFields = new string[] {
-                            "header", "headerPanel", "titlePanel", "commandArea", "commandAreaBorder",
-                            "bodyPanel", "contentArea", "stepList", "body"
-                        };
-                        for (int i = 0; i < darkPanelFields.Length; i++) {
-                            FieldInfo fi = FindFieldHierarchy(wt, darkPanelFields[i]);
-                            Control sub = fi != null ? fi.GetValue(c) as Control : null;
-                            if (sub != null) {
-                                sub.BackColor = WasPalette.BgCard;
-                                sub.ForeColor = WasPalette.TextPrimary;
-                            }
-                        }
-                        FieldInfo[] allFields = wt.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-                        for (int i = 0; i < allFields.Length; i++) {
-                            Control sub = allFields[i].GetValue(c) as Control;
-                            if (sub != null && sub.Parent != null) {
-                                string sn = sub.GetType().Name;
-                                if (sn.IndexOf("Themed", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                    sn.IndexOf("Panel", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                    sn.IndexOf("Table", StringComparison.OrdinalIgnoreCase) >= 0) {
-                                    sub.BackColor = WasPalette.BgCard;
-                                    sub.ForeColor = WasPalette.TextPrimary;
-                                }
-                            }
-                        }
-                    } catch { }
+                    StyleAeroWizard(c);
                 }
                 if (isPt) TranslateControlText(c);
                 HookDynamicChildren(c);
@@ -927,18 +891,16 @@ namespace WasVisual {
                 name == "wassalvarmodelo") {
                 return true;
             }
-            if (inMain && (name.StartsWith("btnaddfile") ||
-                name == "materialbutton4" || name == "materialbutton5" ||
-                name == "materialbutton6" || name == "materialbutton7" || name == "materialbutton8")) {
-                return true;
-            }
             if (name == "wasabrirmodelo" ||
-                (inMain && (name == "materialbutton1" || name == "materialbutton2")) ||
+                (inMain && (name == "materialbutton1" || name == "materialbutton2" || name.StartsWith("btnaddfile") ||
+                 name == "materialbutton4" || name == "materialbutton5" || name == "materialbutton6" ||
+                 name == "materialbutton7" || name == "materialbutton8" ||
+                 name.StartsWith("materialbutton1") || name.StartsWith("materialbutton2") || name == "materialbutton30")) ||
                 name.Contains("cancel") || name.Contains("close") || name.Contains("stop") ||
                 name.Contains("clear") || name.Contains("delete") || name.Contains("remove")) {
                 return false;
             }
-            string txt = (c.Text ?? "").Trim();
+            string txt = (c.Text ?? "").Replace("&", "").Trim();
             if (txt.Length == 0 || txt == "?") return false;
             string low = txt.ToLowerInvariant();
             for (int i = 0; i < SecondaryTokens.Length; i++) {
@@ -1146,7 +1108,7 @@ namespace WasVisual {
             dgv.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
             dgv.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
             dgv.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            dgv.ColumnHeadersHeight = 30;
+            dgv.ColumnHeadersHeight = 34;
             dgv.RowTemplate.Height = 28;
 
             dgv.ColumnHeadersDefaultCellStyle.BackColor = WasPalette.BgElevated;
@@ -1177,7 +1139,14 @@ namespace WasVisual {
             for (int i = 0; i < dgv.Columns.Count; i++) {
                 DataGridViewColumn col = dgv.Columns[i];
                 if (isPt) {
-                    string mapped = TranslateString(col.HeaderText);
+                    string rawH = (col.HeaderText ?? "").Trim();
+                    string mapped = string.Equals(rawH, "Settings", StringComparison.OrdinalIgnoreCase) ||
+                                    string.Equals(rawH, "Configurações", StringComparison.OrdinalIgnoreCase)
+                        ? "Config."
+                        : (string.Equals(rawH, "Schedule Date", StringComparison.OrdinalIgnoreCase) ||
+                           string.Equals(rawH, "Data do agendamento", StringComparison.OrdinalIgnoreCase)
+                            ? "Data"
+                            : TranslateString(col.HeaderText));
                     if (mapped != null && mapped != col.HeaderText) col.HeaderText = mapped;
                 }
                 DataGridViewButtonColumn bcol = col as DataGridViewButtonColumn;
@@ -1189,14 +1158,13 @@ namespace WasVisual {
                     bcol.DefaultCellStyle.SelectionForeColor = WasPalette.TextPrimary;
                 }
             }
-            if (dgv.Columns.Count >= 1 && dgv.Columns.Count <= 5 && dgv.AutoSizeColumnsMode == DataGridViewAutoSizeColumnsMode.None) {
+            if (dgv.Columns.Count >= 1 && dgv.Columns.Count <= 9 && dgv.AutoSizeColumnsMode == DataGridViewAutoSizeColumnsMode.None) {
                 int visCount = 0;
-                int totalW = 0;
                 for (int i = 0; i < dgv.Columns.Count; i++) {
-                    if (dgv.Columns[i].Visible) { visCount++; totalW += dgv.Columns[i].Width; }
+                    if (dgv.Columns[i].Visible) visCount++;
                 }
                 int avail = dgv.ClientSize.Width - (dgv.RowHeadersVisible ? dgv.RowHeadersWidth : 0) - 2;
-                if (visCount >= 1 && visCount <= 5 && avail > 120 && totalW <= avail + 60) {
+                if (visCount >= 1 && visCount <= 9 && avail >= Math.Max(120, visCount * 52)) {
                     try { dgv.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill; } catch { }
                 }
             }
@@ -1406,17 +1374,214 @@ namespace WasVisual {
         [DllImport("user32.dll")]
         private static extern bool RedrawWindow(IntPtr hWnd, IntPtr lprcUpdate, IntPtr hrgnUpdate, uint flags);
 
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+        [DllImport("user32.dll")]
+        private static extern IntPtr BeginPaint(IntPtr hWnd, out PAINTSTRUCT lpPaint);
+        [DllImport("user32.dll")]
+        private static extern bool EndPaint(IntPtr hWnd, ref PAINTSTRUCT lpPaint);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct PAINTSTRUCT {
+            public IntPtr hdc;
+            public bool fErase;
+            public int left, top, right, bottom;
+            public bool fRestore;
+            public bool fIncUpdate;
+            [MarshalAs(UnmanagedType.ByValArray, SizeConst = 32)]
+            public byte[] rgbReserved;
+        }
+
+        private static void TryEnableDarkTitleBar(Form form) {
+            if (form == null || form.IsDisposed) return;
+            Action apply = delegate {
+                try {
+                    if (!form.IsHandleCreated) return;
+                    int val = 1;
+                    DwmSetWindowAttribute(form.Handle, 20, ref val, 4);
+                    DwmSetWindowAttribute(form.Handle, 19, ref val, 4);
+                } catch { }
+            };
+            if (form.IsHandleCreated) apply();
+            else form.HandleCreated += delegate { apply(); };
+        }
+
+        private sealed class DarkSolidBgWindow : NativeWindow {
+            private readonly Control _ctrl;
+            private readonly Color _bg;
+            private readonly Color _bottomLine;
+            private readonly int _bottomLineH;
+            private readonly Color _topLine;
+            private readonly bool _drawLabelText;
+            private const int WM_PAINT = 0x000F;
+            private const int WM_ERASEBKGND = 0x0014;
+            private const int WM_PRINT = 0x0317;
+            private const int WM_PRINTCLIENT = 0x0318;
+
+            public DarkSolidBgWindow(Control ctrl, Color bg, Color topLine, Color bottomLine, int bottomLineH, bool drawLabelText) {
+                _ctrl = ctrl;
+                _bg = bg;
+                _topLine = topLine;
+                _bottomLine = bottomLine;
+                _bottomLineH = bottomLineH;
+                _drawLabelText = drawLabelText;
+                if (ctrl.IsHandleCreated) AssignHandle(ctrl.Handle);
+                ctrl.HandleCreated += delegate { try { AssignHandle(_ctrl.Handle); } catch { } };
+                ctrl.HandleDestroyed += delegate { try { ReleaseHandle(); } catch { } };
+                ctrl.Invalidate();
+            }
+
+            private void PaintSurface(Graphics g) {
+                int w = _ctrl.ClientSize.Width;
+                int h = _ctrl.ClientSize.Height;
+                if (w <= 0 || h <= 0) return;
+                using (SolidBrush sb = new SolidBrush(_bg)) {
+                    g.FillRectangle(sb, 0, 0, w, h);
+                }
+                if (!_topLine.IsEmpty) {
+                    using (Pen p = new Pen(_topLine, 1f)) g.DrawLine(p, 0, 0, w, 0);
+                }
+                if (!_bottomLine.IsEmpty && _bottomLineH > 0) {
+                    using (SolidBrush lb = new SolidBrush(_bottomLine)) g.FillRectangle(lb, 0, h - _bottomLineH, w, _bottomLineH);
+                }
+                if (_drawLabelText) {
+                    string txt = (_ctrl.Name == "backButton") ? "←" : (_ctrl.Text ?? "").Replace("&", "");
+                    if (txt.Length > 0) {
+                        Color fg = _ctrl.Enabled ? WasPalette.TextPrimary : WasPalette.TextMuted;
+                        using (Font f = WasPalette.FontUI(Math.Max(9.0f, _ctrl.Font.SizeInPoints), _ctrl.Name == "headerLabel" ? FontStyle.Bold : FontStyle.Regular)) {
+                            TextFormatFlags tf = (_ctrl.Name == "backButton")
+                                ? (TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix)
+                                : (TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                            TextRenderer.DrawText(g, txt, f, new Rectangle(0, 0, w, h), fg, tf);
+                        }
+                    }
+                }
+            }
+
+            protected override void WndProc(ref Message m) {
+                if (_ctrl == null || _ctrl.IsDisposed) { base.WndProc(ref m); return; }
+                if (m.Msg == WM_ERASEBKGND && m.WParam != IntPtr.Zero) {
+                    try {
+                        using (Graphics g = Graphics.FromHdc(m.WParam)) PaintSurface(g);
+                    } catch { }
+                    m.Result = (IntPtr)1;
+                    return;
+                }
+                if (m.Msg == WM_PAINT) {
+                    PAINTSTRUCT ps;
+                    IntPtr hdc = BeginPaint(Handle, out ps);
+                    if (hdc != IntPtr.Zero) {
+                        try {
+                            using (Graphics g = Graphics.FromHdc(hdc)) PaintSurface(g);
+                        } catch { } finally {
+                            EndPaint(Handle, ref ps);
+                        }
+                    }
+                    return;
+                }
+                if ((m.Msg == WM_PRINT || m.Msg == WM_PRINTCLIENT) && m.WParam != IntPtr.Zero) {
+                    try {
+                        using (Graphics g = Graphics.FromHdc(m.WParam)) PaintSurface(g);
+                    } catch { }
+                    if (m.Msg == WM_PRINT) {
+                        // Permite que PrintWindow continue pintando controles filhos (PRF_CHILDREN = 0x10)
+                        long flags = m.LParam.ToInt64();
+                        if ((flags & 0x10) != 0) {
+                            m.LParam = new IntPtr(0x10);
+                            base.WndProc(ref m);
+                        }
+                    }
+                    return;
+                }
+                base.WndProc(ref m);
+            }
+        }
+
+        private static readonly ConditionalWeakTable<Control, DarkSolidBgWindow> WizardBgHooks = new ConditionalWeakTable<Control, DarkSolidBgWindow>();
+
+        private static void HookSolidBg(Control c, Color bg, Color topLine, Color bottomLine, int bottomLineH, bool drawText) {
+            if (c == null || c.IsDisposed) return;
+            c.BackColor = bg;
+            c.ForeColor = WasPalette.TextPrimary;
+            try {
+                PropertyInfo pg = c.GetType().GetProperty("SupportGlass");
+                if (pg != null && pg.CanWrite) pg.SetValue(c, false, null);
+                PropertyInfo pr = c.GetType().GetProperty("WatchFocus");
+                if (pr != null && pr.CanWrite) pr.SetValue(c, false, null);
+            } catch { }
+            DarkSolidBgWindow h;
+            if (!WizardBgHooks.TryGetValue(c, out h)) {
+                WizardBgHooks.Add(c, new DarkSolidBgWindow(c, bg, topLine, bottomLine, bottomLineH, drawText));
+            }
+        }
+
+        private static void StyleAeroWizard(Control wiz) {
+            try {
+                Type wt = wiz.GetType();
+                PropertyInfo pStyle = wt.GetProperty("Style");
+                if (pStyle != null && pStyle.PropertyType.IsEnum) {
+                    foreach (string en in Enum.GetNames(pStyle.PropertyType)) {
+                        if (en.IndexOf("Classic", StringComparison.OrdinalIgnoreCase) >= 0) {
+                            pStyle.SetValue(wiz, Enum.Parse(pStyle.PropertyType, en), null);
+                            break;
+                        }
+                    }
+                }
+                HookSolidBg(wiz, WasPalette.BgCard, Color.Empty, Color.Empty, 0, false);
+                StyleAeroWizardTree(wiz);
+            } catch { }
+        }
+
+        private static void StyleAeroWizardTree(Control parent) {
+            for (int i = 0; i < parent.Controls.Count; i++) {
+                Control ch = parent.Controls[i];
+                if (ch is DataGridView || ch is Button || ch is TextBoxBase || ch is ListView) continue;
+                string sn = ch.GetType().Name;
+                string nm = (ch.Name ?? "").ToLowerInvariant();
+                if (nm == "titlebar") {
+                    HookSolidBg(ch, WasPalette.BgElevated, Color.Empty, WasPalette.Olive, 2, false);
+                    StyleAeroWizardTree(ch);
+                } else if (nm == "header") {
+                    HookSolidBg(ch, WasPalette.BgCard, Color.Empty, WasPalette.GrayDark, 1, false);
+                    StyleAeroWizardTree(ch);
+                } else if (nm == "commandarea") {
+                    HookSolidBg(ch, WasPalette.BgElevated, WasPalette.GrayDark, Color.Empty, 0, false);
+                    StyleAeroWizardTree(ch);
+                } else if (nm == "contentarea" || nm == "bodypanel" || nm == "commandareaborder" ||
+                           sn == "ThemedTableLayoutPanel" || sn == "WizardPageContainer") {
+                    HookSolidBg(ch, WasPalette.BgCard, Color.Empty, Color.Empty, 0, false);
+                    StyleAeroWizardTree(ch);
+                } else if (nm == "title" || nm == "headerlabel" || sn == "ThemedLabel") {
+                    if (nm == "titleimage") {
+                        ch.Visible = false;
+                    } else {
+                        Color bg = (ch.Parent != null && (ch.Parent.Name ?? "").Equals("titleBar", StringComparison.OrdinalIgnoreCase))
+                            ? WasPalette.BgElevated : WasPalette.BgCard;
+                        HookSolidBg(ch, bg, Color.Empty, Color.Empty, 0, true);
+                    }
+                } else if (sn == "ThemedImageButton" && nm == "backbutton") {
+                    HookSolidBg(ch, WasPalette.BgElevated, Color.Empty, WasPalette.Olive, 2, true);
+                } else if (nm == "commandareabuttonflowlayout") {
+                    HookSolidBg(ch, WasPalette.BgElevated, Color.Empty, Color.Empty, 0, false);
+                    StyleAeroWizardTree(ch);
+                } else if (ch.HasChildren && (ch is Panel || sn.IndexOf("Wizard", StringComparison.OrdinalIgnoreCase) >= 0)) {
+                    StyleAeroWizardTree(ch);
+                }
+            }
+        }
+
         private sealed class DarkBorderWindow : NativeWindow {
             private readonly TextBoxBase _tb;
             private const int WM_NCPAINT = 0x0085;
+            private const int WM_PRINT = 0x0317;
             private const uint RDW_FRAME = 0x0400;
             private const uint RDW_INVALIDATE = 0x0001;
             private const uint RDW_UPDATENOW = 0x0100;
 
             public DarkBorderWindow(TextBoxBase tb) {
                 _tb = tb;
-                if (tb.IsHandleCreated) AssignHandle(tb.Handle);
-                tb.HandleCreated += delegate { try { AssignHandle(_tb.Handle); } catch { } };
+                if (tb.IsHandleCreated) { AssignHandle(tb.Handle); Redraw(); }
+                tb.HandleCreated += delegate { try { AssignHandle(_tb.Handle); Redraw(); } catch { } };
                 tb.HandleDestroyed += delegate { try { ReleaseHandle(); } catch { } };
                 tb.GotFocus += delegate { Redraw(); };
                 tb.LostFocus += delegate { Redraw(); };
@@ -1428,22 +1593,28 @@ namespace WasVisual {
                 }
             }
 
-            protected override void WndProc(ref Message m) {
-                base.WndProc(ref m);
-                if (m.Msg == WM_NCPAINT && _tb != null && !_tb.IsDisposed && _tb.BorderStyle == BorderStyle.FixedSingle) {
-                    IntPtr hdc = GetWindowDC(_tb.Handle);
-                    if (hdc != IntPtr.Zero) {
-                        try {
-                            using (Graphics g = Graphics.FromHdc(hdc)) {
-                                Color col = _tb.Focused ? WasPalette.Olive : WasPalette.GrayMid;
-                                using (Pen p = new Pen(col, 1f)) {
-                                    g.DrawRectangle(p, 0, 0, _tb.Width - 1, _tb.Height - 1);
-                                }
-                            }
-                        } finally {
-                            ReleaseDC(_tb.Handle, hdc);
+            private void DrawBorder(IntPtr hdc) {
+                if (hdc == IntPtr.Zero || _tb == null || _tb.IsDisposed) return;
+                try {
+                    using (Graphics g = Graphics.FromHdc(hdc)) {
+                        Color col = _tb.Focused ? WasPalette.Olive : WasPalette.GrayMid;
+                        using (Pen p = new Pen(col, 1f)) {
+                            g.DrawRectangle(p, 0, 0, _tb.Width - 1, _tb.Height - 1);
                         }
                     }
+                } catch { }
+            }
+
+            protected override void WndProc(ref Message m) {
+                base.WndProc(ref m);
+                if (_tb == null || _tb.IsDisposed || _tb.BorderStyle != BorderStyle.FixedSingle) return;
+                if (m.Msg == WM_NCPAINT) {
+                    IntPtr hdc = GetWindowDC(_tb.Handle);
+                    if (hdc != IntPtr.Zero) {
+                        try { DrawBorder(hdc); } finally { ReleaseDC(_tb.Handle, hdc); }
+                    }
+                } else if (m.Msg == WM_PRINT && m.WParam != IntPtr.Zero) {
+                    DrawBorder(m.WParam);
                 }
             }
         }
