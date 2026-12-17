@@ -18,6 +18,16 @@ namespace WASender { public class Browser : Form {} public class WaSenderBrowser
 namespace Custom { public class BrowserSubclass : WASender.Browser {} }
 public static class WasVisualTest {
   [STAThread] public static int Main() {
+    Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+    Application.ThreadException += delegate(object s, System.Threading.ThreadExceptionEventArgs e) {
+      Console.WriteLine("THREAD_EX: " + e.Exception); Console.Out.Flush();
+    };
+    AppDomain.CurrentDomain.UnhandledException += delegate(object s, UnhandledExceptionEventArgs e) {
+      Console.WriteLine("UNHANDLED_EX: " + e.ExceptionObject); Console.Out.Flush();
+    };
+    AppDomain.CurrentDomain.FirstChanceException += delegate(object s, System.Runtime.ExceptionServices.FirstChanceExceptionEventArgs e) {
+      Console.WriteLine("FIRST_CHANCE: " + e.Exception.GetType().FullName + ": " + e.Exception.Message); Console.Out.Flush();
+    };
     try { return Run(); }
     catch (Exception ex) { Console.WriteLine(ex.ToString()); return 99; }
   }
@@ -78,9 +88,14 @@ public static class WasVisualTest {
         if (c.Name == "wasActivationQrCode") qrCount++;
       }
       if (qrCount != 1) return 16;
-      actForm.Show(); Application.DoEvents();
+      Console.WriteLine("STEP_BEFORE_SHOW"); Console.Out.Flush();
+      actForm.Show();
+      Console.WriteLine("STEP_AFTER_SHOW"); Console.Out.Flush();
+      Application.DoEvents();
+      Console.WriteLine("STEP_AFTER_DOEVENTS"); Console.Out.Flush();
       actOk.PerformClick();
       if (!actClicked) return 17;
+      Console.WriteLine("STEP_OK"); Console.Out.Flush();
       return 0;
     }
   }
