@@ -24,14 +24,37 @@ try {
 $dropboxHash = [BitConverter]::ToString($sha.ComputeHash($blockHashes.ToArray())).Replace('-','').ToLowerInvariant()
 $sha.Dispose(); $blockHashes.Dispose()
 $expectedDropbox = '0ab6a63dc4dc29c2a854875e68e5af66014d7c70a703d313db30fff563850f6d'
+# Also verify the outer Actions artifact wrapper zip (what GitHub UI downloads) against Dropbox content_hash
+$outerDropboxHash = ''
+$outerSize = 0
+if ($env:GH_TOKEN) {
+  $outerZip = Join-Path $env:RUNNER_TEMP 'outer-artifact.zip'
+  & curl.exe -sSL -H "Authorization: Bearer $($env:GH_TOKEN)" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/edinhoms97-creator/WAS-A-SENDER/actions/artifacts/16942912910/zip" -o $outerZip
+  if (Test-Path -LiteralPath $outerZip) {
+    $outerSize = (Get-Item -LiteralPath $outerZip).Length
+    $sha2 = [System.Security.Cryptography.SHA256]::Create()
+    $bh2 = New-Object System.IO.MemoryStream
+    $fs2 = [System.IO.File]::OpenRead($outerZip)
+    try {
+      while (($r2 = $fs2.Read($buf, 0, $buf.Length)) -gt 0) {
+        $h2 = $sha2.ComputeHash($buf, 0, $r2); $bh2.Write($h2, 0, $h2.Length)
+      }
+    } finally { $fs2.Dispose() }
+    $outerDropboxHash = [BitConverter]::ToString($sha2.ComputeHash($bh2.ToArray())).Replace('-','').ToLowerInvariant()
+    $sha2.Dispose(); $bh2.Dispose()
+  }
+}
 @"
-size=$size
-sha256=$sha256
-dropbox_content_hash=$dropboxHash
+inner_size=$size
+inner_sha256=$sha256
+inner_dropbox_content_hash=$dropboxHash
+outer_size=$outerSize
+outer_dropbox_content_hash=$outerDropboxHash
 expected_dropbox_hash=$expectedDropbox
-matches_dropbox=$($dropboxHash -eq $expectedDropbox)
+inner_matches_dropbox=$($dropboxHash -eq $expectedDropbox)
+outer_matches_dropbox=$($outerDropboxHash -eq $expectedDropbox)
 "@ | Set-Content -LiteralPath (Join-Path $outDir 'hash-check.txt') -Encoding utf8
-Write-Host "::notice title=Hash::size=$size matches_dropbox=$($dropboxHash -eq $expectedDropbox) dropbox=$dropboxHash"
+Write-Host "::notice title=Hash::outer_size=$outerSize outer_matches_dropbox=$($outerDropboxHash -eq $expectedDropbox) inner_size=$size inner_matches_dropbox=$($dropboxHash -eq $expectedDropbox)"
 
 # 2. Extract and list files
 $root = Join-Path $env:RUNNER_TEMP 'was-base'
