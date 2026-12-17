@@ -67,13 +67,30 @@ jobs:
           pathlib.Path('/tmp/WAS-A-SENDER-PRINTS-TELAS.zip.sha256').write_text(f'{sha}  WAS-A-SENDER-PRINTS-TELAS.zip\n', encoding='ascii')
           print(f'::notice title=PrintsZip::size={zip_path.stat().st_size} sha256={sha}')
           PY
-          gh release upload visual-cinza-v1-prints \
-            /tmp/WAS-A-SENDER-PRINTS-TELAS.zip \
-            /tmp/WAS-A-SENDER-PRINTS-TELAS.zip.sha256 \
-            /tmp/prints-stage/*.png \
-            /tmp/prints-stage/INDICE.txt \
-            --clobber
-          gh release edit visual-cinza-v1-prints \
-            --title "WAS A SENDER — Prints de todas as telas (visual-cinza-v1)" \
-            --latest=false \
-            --notes "Pacote com **61 capturas de tela em PNG** da versão compilada **visual-cinza-v1** (\`WAS-A-SENDER-CINZA-CLIENTE.zip\`), sem chaves de licença e sem dados pessoais. Baixe tudo de uma vez em **\`WAS-A-SENDER-PRINTS-TELAS.zip\`** (inclui \`INDICE.txt\`) ou clique em qualquer arquivo \`.png\` individual abaixo."
+          cat <<'EOF' > /tmp/prints-notes.md
+          Pacote com **61 capturas de tela em PNG** da versão compilada **visual-cinza-v1** (`WAS-A-SENDER-CINZA-CLIENTE.zip`), sem chaves de licença e sem dados pessoais.
+
+          Baixe tudo de uma vez em **`WAS-A-SENDER-PRINTS-TELAS.zip`** (inclui `INDICE.txt` com resoluções e tamanhos) ou clique em qualquer arquivo `.png` individual abaixo.
+          EOF
+          if gh release view visual-cinza-v1-prints >/dev/null 2>&1; then
+            gh release upload visual-cinza-v1-prints \
+              /tmp/WAS-A-SENDER-PRINTS-TELAS.zip \
+              /tmp/WAS-A-SENDER-PRINTS-TELAS.zip.sha256 \
+              /tmp/prints-stage/*.png \
+              /tmp/prints-stage/INDICE.txt \
+              --clobber
+            gh release edit visual-cinza-v1-prints \
+              --title "WAS A SENDER — Prints de todas as telas (visual-cinza-v1)" \
+              --latest=false \
+              --notes-file /tmp/prints-notes.md
+          else
+            gh release create visual-cinza-v1-prints \
+              /tmp/WAS-A-SENDER-PRINTS-TELAS.zip \
+              /tmp/WAS-A-SENDER-PRINTS-TELAS.zip.sha256 \
+              /tmp/prints-stage/*.png \
+              /tmp/prints-stage/INDICE.txt \
+              --title "WAS A SENDER — Prints de todas as telas (visual-cinza-v1)" \
+              --target 128f2a40f048eff565a794ddb1df92fa88e197bf \
+              --latest=false \
+              --notes-file /tmp/prints-notes.md
+          fi
