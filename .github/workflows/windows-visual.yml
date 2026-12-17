@@ -16,6 +16,7 @@ on:
       - windows/test-visual.ps1
       - windows/test-tools-dashboard.ps1
       - windows/test-saved-messages.ps1
+      - windows/capture-qr-shots.ps1
   workflow_dispatch:
     inputs:
       publish_release:
@@ -25,7 +26,7 @@ on:
       release_tag:
         description: 'Tag da nova Release'
         type: string
-        default: 'visual-cinza-v1'
+        default: 'visual-cinza-v2'
 permissions:
   contents: write
   actions: read
@@ -61,6 +62,25 @@ jobs:
       - name: Inspecionar botões SALVAR/ABRIR na aplicação
         shell: pwsh
         run: ./windows/test-saved-ui.ps1
+      - name: Capturar screenshots da ativação e suporte (QR Code)
+        if: github.event_name == 'push' && hashFiles('windows/capture-qr-shots.ps1') != ''
+        timeout-minutes: 4
+        shell: pwsh
+        run: ./windows/capture-qr-shots.ps1
+      - name: Salvar screenshots temporários no ramo
+        if: always() && github.event_name == 'push' && hashFiles('windows/capture-qr-shots.ps1') != ''
+        shell: bash
+        run: |
+          if [ -d windows/_shots ] && (ls windows/_shots/*.png >/dev/null 2>&1 || ls windows/_shots/*.log >/dev/null 2>&1); then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -f windows/_shots/*.png windows/_shots/*.log 2>/dev/null || true
+            if ! git diff --cached --quiet; then
+              git commit -m "chore: capturas temporarias ativacao e suporte [skip ci]"
+              git pull --rebase origin arena/f7f0ef3b-was-a-sender || true
+              git push origin HEAD:arena/f7f0ef3b-was-a-sender
+            fi
+          fi
       - name: Empacotar ZIP somente cliente (sem Keygen.exe)
         shell: pwsh
         run: |
@@ -113,7 +133,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $tag = '${{ inputs.release_tag }}'
-          if ([string]::IsNullOrWhiteSpace($tag)) { $tag = 'visual-cinza-v1' }
+          if ([string]::IsNullOrWhiteSpace($tag)) { $tag = 'visual-cinza-v2' }
           if ($tag -eq 'interface-ui') { throw 'Tag de release inválida.' }
           $outZip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-CINZA-CLIENTE.zip'
           $shaFile = "$outZip.sha256"
@@ -121,9 +141,11 @@ jobs:
           $notesTemplate = @'
           Atualização do **WAS A SENDER** com:
 
-          - **Paleta monocromática preto, cinza escuro e cinza claro**: todo o verde foi substituído por cinza claro (`#c8caca` / `#dcdddd` / `#aeb0b0`, com texto escuro `#0d0d0d` sobre botões claros) sobre fundos neutros (`#050505` / `#090909` / `#0f0f10` / `#161717`), incluindo tela principal, dashboard das 20 ferramentas, ícones e telas internas.
-          - **Tela "Suporte & .wasmsg" atualizada**: removidas as referências a grupo de WhatsApp, canais oficiais e Instagram; adicionado bloco de contato com QR Code nítido (`https://wa.me/5511977888609`), telefone `5511977888609`, e-mail `smartmacro77@gmail.com` e botão **Falar com o suporte**.
-          - **Salvar / Abrir múltiplas mensagens (`.wasmsg`)**: clicar em `SALVAR` grava todas as mensagens preenchidas (1 a 5) e seus anexos da seção atual em um único arquivo `.wasmsg`; clicar em `ABRIR` restaura todas de uma vez (mantendo compatibilidade com arquivos antigos de 1 mensagem).
+          - **Novo QR Code (`https://wa.link/kaaa1v`) na tela de ativação (key) e na tela de suporte**:
+            - A tela **Ativar WAS A SENDER** (onde o cliente informa a chave de acesso) recebeu o tema monocromático escuro com o mesmo QR Code clicável e escaneável ao lado do campo da chave — mantendo `WasLicensing.dll` e `Keygen.exe` preservados bit a bit (as mesmas 2.000 chaves continuam funcionando).
+            - A tela **Suporte & .wasmsg** foi atualizada com o mesmo QR Code (`https://wa.link/kaaa1v`).
+          - **Paleta monocromática preto, cinza escuro e cinza claro**: todo o verde foi substituído por cinza claro (`#c8caca` / `#dcdddd` / `#aeb0b0`, com texto escuro `#0d0d0d` sobre botões claros) sobre fundos neutros (`#050505` / `#090909` / `#0f0f10` / `#161717`).
+          - **Salvar / Abrir múltiplas mensagens (`.wasmsg`)**: clicar em `SALVAR` grava todas as mensagens preenchidas (1 a 5) e seus anexos da seção atual em um único arquivo `.wasmsg`; clicar em `ABRIR` restaura todas de uma vez (compatível com arquivos antigos de 1 mensagem).
           - **Preservado**: `WasLicensing.dll`, `Keygen.exe` (SHA-256 bit a bit), WebView2/Chromium/Selenium, `DiasSender.exe`, `ScheduleChecker.exe` e as 20 ferramentas originais.
           - **Segurança**: pacote **somente cliente** — **não inclui** `GERADOR PRIVADO/Keygen.exe`. Utilize o seu `Keygen.exe` original.
 

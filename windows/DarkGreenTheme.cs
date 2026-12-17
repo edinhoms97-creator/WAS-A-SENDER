@@ -22,6 +22,7 @@ namespace WasVisual {
 
         private sealed class FormTrack {
             public bool Attached;
+            public bool ActivationStyled;
             public DateTime LastStyleUtc;
         }
 
@@ -167,6 +168,7 @@ namespace WasVisual {
             try { EnableIE11Emulation(); } catch { }
             try { PatchMaterialSkinManager(); } catch { }
             try { PatchStoragePollHtml(); } catch { }
+            try { InstallActivationHook(); } catch { }
             try { Application.Idle += OnApplicationIdle; } catch { }
         }
 
@@ -420,6 +422,15 @@ namespace WasVisual {
 
         private static void ApplyInternal(Form form) {
             if (form == null || form.IsDisposed || IsBrowserWindow(form)) return;
+            if (IsActivationDialog(form)) {
+                FormTrack actTr = TrackedForms.GetOrCreateValue(form);
+                if (!actTr.ActivationStyled) {
+                    StyleActivationDialog(form, actTr);
+                }
+                actTr.Attached = true;
+                actTr.LastStyleUtc = DateTime.UtcNow;
+                return;
+            }
             PatchMaterialSkinManager();
 
             bool isMain = IsMainSenderForm(form);
@@ -1364,6 +1375,313 @@ namespace WasVisual {
                     pic.Image = dst;
                 }
             } catch { }
+        }
+
+        private delegate IntPtr CbtProc(int nCode, IntPtr wParam, IntPtr lParam);
+        private static CbtProc _cbtDelegate;
+        private static IntPtr _cbtHook = IntPtr.Zero;
+        private static bool _inActivationStyle;
+        private const int WH_CBT = 5;
+        private const int HCBT_ACTIVATE = 5;
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern IntPtr SetWindowsHookEx(int idHook, CbtProc lpfn, IntPtr hMod, uint dwThreadId);
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool UnhookWindowsHookEx(IntPtr hhk);
+        [DllImport("user32.dll")]
+        private static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
+        [DllImport("kernel32.dll")]
+        private static extern uint GetCurrentThreadId();
+
+        private static void InstallActivationHook() {
+            if (_cbtHook != IntPtr.Zero) return;
+            _cbtDelegate = new CbtProc(OnCbtHook);
+            _cbtHook = SetWindowsHookEx(WH_CBT, _cbtDelegate, IntPtr.Zero, GetCurrentThreadId());
+            if (_cbtHook != IntPtr.Zero) {
+                Application.ApplicationExit += delegate {
+                    try {
+                        if (_cbtHook != IntPtr.Zero) {
+                            UnhookWindowsHookEx(_cbtHook);
+                            _cbtHook = IntPtr.Zero;
+                        }
+                    } catch { }
+                };
+            }
+        }
+
+        private static IntPtr OnCbtHook(int nCode, IntPtr wParam, IntPtr lParam) {
+            if (nCode == HCBT_ACTIVATE && wParam != IntPtr.Zero && !_inActivationStyle) {
+                try {
+                    Form f = Control.FromHandle(wParam) as Form;
+                    if (f != null && !f.IsDisposed && IsActivationDialog(f)) {
+                        FormTrack tr = TrackedForms.GetOrCreateValue(f);
+                        if (!tr.ActivationStyled) {
+                            StyleActivationDialog(f, tr);
+                        }
+                        tr.Attached = true;
+                        tr.LastStyleUtc = DateTime.UtcNow;
+                    }
+                } catch { }
+            }
+            return CallNextHookEx(_cbtHook, nCode, wParam, lParam);
+        }
+
+        private static bool IsActivationDialog(Form form) {
+            if (form == null || form.IsDisposed) return false;
+            if (form.GetType() != typeof(Form)) return false;
+            if (!string.Equals(form.Text, "Ativar WAS A SENDER", StringComparison.Ordinal)) return false;
+            bool hasInput = false;
+            bool hasActivate = false;
+            bool hasCancel = false;
+            for (int i = 0; i < form.Controls.Count; i++) {
+                Control c = form.Controls[i];
+                if (c is TextBox) hasInput = true;
+                else if (c is Button) {
+                    if (string.Equals(c.Text, "Ativar", StringComparison.Ordinal)) hasActivate = true;
+                    else if (string.Equals(c.Text, "Cancelar", StringComparison.Ordinal)) hasCancel = true;
+                }
+            }
+            return hasInput && hasActivate && hasCancel;
+        }
+
+        private static void StyleActivationDialog(Form form, FormTrack tr) {
+            if (_inActivationStyle || form == null || form.IsDisposed || tr.ActivationStyled) return;
+            _inActivationStyle = true;
+            try {
+                Label origLabel = null;
+                TextBox origInput = null;
+                Button origActivate = null;
+                Button origCancel = null;
+                for (int i = 0; i < form.Controls.Count; i++) {
+                    Control c = form.Controls[i];
+                    if (origLabel == null && c is Label) origLabel = (Label)c;
+                    else if (origInput == null && c is TextBox) origInput = (TextBox)c;
+                    else if (c is Button) {
+                        if (origActivate == null && string.Equals(c.Text, "Ativar", StringComparison.Ordinal)) origActivate = (Button)c;
+                        else if (origCancel == null && string.Equals(c.Text, "Cancelar", StringComparison.Ordinal)) origCancel = (Button)c;
+                    }
+                }
+                if (origLabel == null || origInput == null || origActivate == null || origCancel == null) return;
+
+                tr.ActivationStyled = true;
+
+                // Mantém TextBox, Button("Ativar") e Button("Cancelar") como filhos diretos de form.Controls
+                // para preservar 100% da lógica de WasLicensing.dll (bit a bit) e dos testes de ativação.
+                form.SuspendLayout();
+                form.AutoScaleMode = AutoScaleMode.None;
+                form.FormBorderStyle = FormBorderStyle.FixedDialog;
+                form.MaximizeBox = false;
+                form.MinimizeBox = false;
+                form.BackColor = WasPalette.BgCanvas;
+                form.ForeColor = WasPalette.TextPrimary;
+                WasPalette.EnableDoubleBuffer(form);
+                TryEnableDarkTitleBar(form);
+
+                const int cw = 640;
+                const int ch = 318;
+                form.ClientSize = new Size(cw, ch);
+                try {
+                    Rectangle wa = Screen.FromControl(form).WorkingArea;
+                    int nx = wa.Left + Math.Max(0, (wa.Width - form.Width) / 2);
+                    int ny = wa.Top + Math.Max(0, (wa.Height - form.Height) / 2);
+                    form.Location = new Point(nx, ny);
+                } catch { }
+
+                origLabel.AutoSize = false;
+                origLabel.UseMnemonic = false;
+                origLabel.BackColor = WasPalette.BgCard;
+                origLabel.ForeColor = WasPalette.TextPrimary;
+                origLabel.Bounds = new Rectangle(42, 108, 366, 22);
+                origLabel.TextAlign = ContentAlignment.MiddleLeft;
+                WasPalette.LockFont(origLabel, WasPalette.FontUI(9.4f, FontStyle.Bold));
+
+                Rectangle inputBoxRect = new Rectangle(42, 158, 366, 40);
+                origInput.BorderStyle = BorderStyle.None;
+                origInput.BackColor = WasPalette.BgInput;
+                origInput.ForeColor = WasPalette.TextPrimary;
+                try {
+                    origInput.Font = new Font("Consolas", 9.5f, FontStyle.Regular, GraphicsUnit.Point);
+                } catch {
+                    origInput.Font = WasPalette.FontUI(9.5f, FontStyle.Regular);
+                }
+                int ih = Math.Max(16, origInput.PreferredHeight);
+                int iy = inputBoxRect.Y + (inputBoxRect.Height - ih) / 2;
+                origInput.Bounds = new Rectangle(inputBoxRect.X + 12, iy, inputBoxRect.Width - 24, ih);
+                origInput.TabIndex = 0;
+                origInput.Enter += delegate { form.Invalidate(Rectangle.Inflate(inputBoxRect, 2, 2)); };
+                origInput.Leave += delegate { form.Invalidate(Rectangle.Inflate(inputBoxRect, 2, 2)); };
+
+                origActivate.Bounds = new Rectangle(42, 238, 178, 38);
+                origActivate.TabIndex = 1;
+                HookActivationButtonPaint(origActivate, true);
+
+                origCancel.Bounds = new Rectangle(232, 238, 120, 38);
+                origCancel.TabIndex = 2;
+                HookActivationButtonPaint(origCancel, false);
+
+                ToolTip tips = new ToolTip { InitialDelay = 250, ReshowDelay = 120, AutoPopDelay = 6000 };
+                form.Disposed += delegate { try { tips.Dispose(); } catch { } };
+
+                QrCodePanel qrBox = new QrCodePanel {
+                    Name = "wasActivationQrCode",
+                    Modules = WasShellLayout.SupportQrModules,
+                    CornerRadius = 10,
+                    OuterBackColor = WasPalette.BgCard,
+                    Bounds = new Rectangle(451, 126, 132, 132),
+                    TabStop = false
+                };
+                qrBox.Click += delegate { WasShellLayout.OpenUrl(WasShellLayout.SupportUrl); };
+                tips.SetToolTip(qrBox, "Escaneie ou clique para iniciar atendimento (wa.link/kaaa1v)");
+
+                Label qrCaption = new Label {
+                    Name = "wasActivationQrCaption",
+                    Text = "Escaneie ou clique",
+                    AutoSize = false,
+                    UseMnemonic = false,
+                    TextAlign = ContentAlignment.MiddleCenter,
+                    BackColor = WasPalette.BgCard,
+                    ForeColor = WasPalette.TextMuted,
+                    Cursor = Cursors.Hand,
+                    Bounds = new Rectangle(442, 263, 150, 18),
+                    TabStop = false
+                };
+                WasPalette.LockFont(qrCaption, WasPalette.FontUI(7.8f, FontStyle.Regular));
+                qrCaption.MouseEnter += delegate { qrCaption.ForeColor = WasPalette.TextPrimary; };
+                qrCaption.MouseLeave += delegate { qrCaption.ForeColor = WasPalette.TextMuted; };
+                qrCaption.Click += delegate { WasShellLayout.OpenUrl(WasShellLayout.SupportUrl); };
+                tips.SetToolTip(qrCaption, "Abrir atendimento (wa.link/kaaa1v)");
+
+                form.Controls.Add(qrBox);
+                form.Controls.Add(qrCaption);
+
+                form.MouseDown += delegate(object s, MouseEventArgs e) {
+                    if (inputBoxRect.Contains(e.Location) && origInput != null && !origInput.IsDisposed) {
+                        origInput.Focus();
+                    }
+                };
+
+                form.Paint += delegate(object s, PaintEventArgs e) {
+                    Graphics g = e.Graphics;
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+                    g.Clear(WasPalette.BgCanvas);
+
+                    Rectangle cardRect = new Rectangle(18, 18, cw - 36, ch - 36);
+                    using (GraphicsPath cp = WasPalette.RoundedRect(cardRect, 16)) {
+                        using (SolidBrush cb = new SolidBrush(WasPalette.BgCard)) g.FillPath(cb, cp);
+                        using (Pen cpen = new Pen(WasPalette.GrayDark, 1f)) g.DrawPath(cpen, cp);
+                    }
+
+                    // Selo W
+                    Rectangle logoRect = new Rectangle(42, 36, 36, 36);
+                    using (GraphicsPath lp = WasPalette.RoundedRect(logoRect, 8))
+                    using (SolidBrush lb = new SolidBrush(WasPalette.Olive)) {
+                        g.FillPath(lb, lp);
+                    }
+                    TextFormatFlags cf = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
+                    TextFormatFlags lf = TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
+                    using (Font fw = WasPalette.FontUI(14.0f, FontStyle.Bold)) {
+                        TextRenderer.DrawText(g, "W", fw, logoRect, WasPalette.OnAccent, cf);
+                    }
+                    using (Font ft = WasPalette.FontUI(11.0f, FontStyle.Bold)) {
+                        TextRenderer.DrawText(g, "WAS A SENDER", ft, new Rectangle(88, 35, 340, 22), WasPalette.TextPrimary, lf);
+                    }
+                    using (Font fs = WasPalette.FontUI(8.0f, FontStyle.Regular)) {
+                        TextRenderer.DrawText(g, "Ativação de licença  •  Acesso desktop", fs, new Rectangle(88, 56, 340, 17), WasPalette.TextMuted, lf);
+                    }
+
+                    // Pílula direita do cabeçalho
+                    Rectangle pillRect = new Rectangle(484, 41, 114, 26);
+                    using (GraphicsPath pp = WasPalette.RoundedRect(pillRect, 13)) {
+                        using (SolidBrush pb = new SolidBrush(WasPalette.BgElevated)) g.FillPath(pb, pp);
+                        using (Pen ppen = new Pen(WasPalette.GrayMid, 1f)) g.DrawPath(ppen, pp);
+                    }
+                    using (Font fp = WasPalette.FontUI(7.8f, FontStyle.Bold)) {
+                        TextRenderer.DrawText(g, "Licença 30 dias", fp, pillRect, WasPalette.TextSecondary, cf);
+                    }
+
+                    // Divisórias
+                    using (Pen div = new Pen(WasPalette.GrayDark, 1f)) {
+                        g.DrawLine(div, 42, 86, 598, 86);
+                        g.DrawLine(div, 430, 104, 430, 280);
+                    }
+
+                    // Textos auxiliares da coluna esquerda
+                    using (Font fh = WasPalette.FontUI(8.0f, FontStyle.Regular)) {
+                        TextRenderer.DrawText(g, "Cole ou digite a chave no formato WAS1-XXXX...", fh, new Rectangle(42, 131, 366, 18), WasPalette.TextMuted, lf);
+                    }
+                    using (GraphicsPath ip = WasPalette.RoundedRect(inputBoxRect, 8)) {
+                        using (SolidBrush ib = new SolidBrush(WasPalette.BgInput)) g.FillPath(ib, ip);
+                        Color bcol = (origInput != null && !origInput.IsDisposed && origInput.Focused) ? WasPalette.Olive : WasPalette.GrayMid;
+                        using (Pen ipen = new Pen(bcol, 1f)) g.DrawPath(ipen, ip);
+                    }
+                    using (Font fn = WasPalette.FontUI(7.6f, FontStyle.Regular)) {
+                        TextRenderer.DrawText(g, "Validada localmente (offline) via proteção DPAPI do Windows.", fn, new Rectangle(42, 205, 366, 17), WasPalette.TextMuted, lf);
+                    }
+
+                    // Título acima do QR Code
+                    using (Font fq = WasPalette.FontUI(8.6f, FontStyle.Bold)) {
+                        TextRenderer.DrawText(g, "Suporte / Chave", fq, new Rectangle(442, 102, 150, 20), WasPalette.OliveText, cf);
+                    }
+                };
+
+                form.ResumeLayout(true);
+                form.Invalidate(true);
+            } finally {
+                _inActivationStyle = false;
+            }
+        }
+
+        private static void HookActivationButtonPaint(Button btn, bool isPrimary) {
+            if (btn == null || btn.IsDisposed) return;
+            BtnState st = HookedButtons.GetOrCreateValue(btn);
+            st.IsPrimary = isPrimary;
+            btn.FlatStyle = FlatStyle.Flat;
+            btn.FlatAppearance.BorderSize = 0;
+            btn.FlatAppearance.MouseOverBackColor = WasPalette.BgCard;
+            btn.FlatAppearance.MouseDownBackColor = WasPalette.BgCard;
+            btn.BackColor = isPrimary ? WasPalette.Olive : WasPalette.BgElevated;
+            btn.ForeColor = isPrimary ? WasPalette.OnAccent : WasPalette.OliveText;
+            btn.Cursor = Cursors.Hand;
+            btn.UseVisualStyleBackColor = false;
+            WasPalette.EnableDoubleBuffer(btn);
+
+            btn.MouseEnter += delegate { st.Hover = true; btn.Invalidate(); };
+            btn.MouseLeave += delegate { st.Hover = false; st.Pressed = false; btn.Invalidate(); };
+            btn.MouseDown += delegate { st.Pressed = true; btn.Invalidate(); };
+            btn.MouseUp += delegate { st.Pressed = false; btn.Invalidate(); };
+            btn.GotFocus += delegate { btn.Invalidate(); };
+            btn.LostFocus += delegate { btn.Invalidate(); };
+            btn.Paint += delegate(object s, PaintEventArgs e) {
+                Graphics g = e.Graphics;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+                using (SolidBrush bg = new SolidBrush(WasPalette.BgCard)) {
+                    g.FillRectangle(bg, btn.ClientRectangle);
+                }
+                Rectangle rc = new Rectangle(0, 0, btn.Width - 1, btn.Height - 1);
+                Color fill;
+                Color border;
+                Color fg;
+                if (st.IsPrimary) {
+                    fill = !btn.Enabled ? WasPalette.OliveDeep : (st.Pressed ? WasPalette.OliveMid : (st.Hover ? WasPalette.OliveHover : WasPalette.Olive));
+                    border = btn.Focused ? WasPalette.AccentBorderHover : fill;
+                    fg = !btn.Enabled ? WasPalette.TextMuted : WasPalette.OnAccent;
+                } else {
+                    fill = st.Pressed ? WasPalette.GrayDark : (st.Hover ? WasPalette.OliveDeep : WasPalette.BgElevated);
+                    border = btn.Focused ? WasPalette.Olive : WasPalette.GrayMid;
+                    fg = WasPalette.OliveText;
+                }
+                using (GraphicsPath path = WasPalette.RoundedRect(rc, 8)) {
+                    using (SolidBrush fb = new SolidBrush(fill)) g.FillPath(fb, path);
+                    using (Pen bp = new Pen(border, 1f)) g.DrawPath(bp, path);
+                }
+                string label = (btn.Text ?? "").Trim().ToUpper();
+                using (Font f = WasPalette.FontUI(8.8f, FontStyle.Bold)) {
+                    TextRenderer.DrawText(g, label, f, rc, fg,
+                        TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+                }
+            };
         }
 
         [DllImport("user32.dll")]

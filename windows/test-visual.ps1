@@ -54,6 +54,32 @@ public static class WasVisualTest {
       button.PerformClick(); if (!clicked) return 4;
       var newLabel = new Label(); form.Controls.Add(newLabel);
       if (newLabel.ForeColor.ToArgb() != ColorTranslator.FromHtml("#f3f4f4").ToArgb()) return 5;
+    }
+
+    // Valida a tela de ativação (WasLicensing.LicenseGate) estilizada com QR Code preservando filhos diretos
+    using (var actForm = new Form { Text = "Ativar WAS A SENDER", ClientSize = new Size(460, 150) }) {
+      var actLabel = new Label { Text = "Digite sua chave de acesso:" };
+      var actInput = new TextBox { Text = "" };
+      var actOk = new Button { Text = "Ativar" };
+      var actCancel = new Button { Text = "Cancelar", DialogResult = DialogResult.Cancel };
+      bool actClicked = false;
+      actOk.Click += delegate { actClicked = true; };
+      actForm.Controls.AddRange(new Control[] { actLabel, actInput, actOk, actCancel });
+      DarkGreenTheme.Apply(actForm);
+      actInput.Text = "WAS1-TESTE";
+      DarkGreenTheme.Apply(actForm); // idempotência
+      if (actForm.Text != "Ativar WAS A SENDER") return 11;
+      if (actForm.BackColor.ToArgb() != ColorTranslator.FromHtml("#050505").ToArgb()) return 12;
+      if (!actForm.Controls.Contains(actInput) || !actForm.Controls.Contains(actOk) || !actForm.Controls.Contains(actCancel)) return 13;
+      if (actOk.Text != "Ativar" || actCancel.Text != "Cancelar") return 14;
+      if (actInput.Text != "WAS1-TESTE") return 15;
+      int qrCount = 0;
+      foreach (Control c in actForm.Controls) {
+        if (c.Name == "wasActivationQrCode") qrCount++;
+      }
+      if (qrCount != 1) return 16;
+      actOk.PerformClick();
+      if (!actClicked) return 17;
       return 0;
     }
   }

@@ -1135,32 +1135,34 @@ namespace WasVisual {
             }
         }
 
-        private static readonly string[] SupportQrModules = new string[] {
-            "#######..##...#...#######",
-            "#.....#..##....##.#.....#",
-            "#.###.#.##..#.#.#.#.###.#",
-            "#.###.#.##...###..#.###.#",
-            "#.###.#.#.#...#...#.###.#",
-            "#.....#.##.#...#..#.....#",
+        internal const string SupportUrl = "https://wa.link/kaaa1v";
+
+        internal static readonly string[] SupportQrModules = new string[] {
+            "#######...##....#.#######",
+            "#.....#..#.#...##.#.....#",
+            "#.###.#.###...#...#.###.#",
+            "#.###.#.#..#.##...#.###.#",
+            "#.###.#.###.#...#.#.###.#",
+            "#.....#.#.#.#..##.#.....#",
             "#######.#.#.#.#.#.#######",
-            "........#.###.#.#........",
-            "#.#####..#..#.###.#####..",
-            "###.#..#..##.#.....#...#.",
-            "##....#####.#.##..####.##",
-            "##.#......#...##.###....#",
-            "###.######...####.###.###",
-            "###.##..#.#.#.##...#.#.#.",
-            "#..######....#.###.###.##",
-            "#.###..#.##.#...#..##...#",
-            "#.##.##...#.#.#.#####.#..",
-            "........#......##...##...",
-            "#######..####...#.#.#.###",
-            "#.....#.####...##...##...",
-            "#.###.#.#.##...######.##.",
-            "#.###.#.###.##...##.###.#",
-            "#.###.#.##...##......##.#",
-            "#.....#..#..##.###.###..#",
-            "#######.##..#.#..########"
+            "........###.#.#.#........",
+            "#.#####..###.##...#####..",
+            "##.###..#.#.#......#...#.",
+            "#.#.####...#...##.####.##",
+            ".##......###..#..###....#",
+            "##.##.#.#.#..#....###.###",
+            "###.#....##.#.#.#..#.#.#.",
+            "#.##..#.#......#.#.###.##",
+            "#.#.#..#.#..#.#.#..##...#",
+            "#.#..###.#..###.#####.#..",
+            "........#.#...###...##...",
+            "#######...#####.#.#.#.###",
+            "#.....#.#..#....#...##...",
+            "#.###.#.####...######.###",
+            "#.###.#.###.##...##.#####",
+            "#.###.#.#.#..####....##.#",
+            "#.....#..##.##.###.###..#",
+            "#######.#...#.#...#######"
         };
 
         private static Panel BuildSupportPanel(ShellState st) {
@@ -1171,7 +1173,7 @@ namespace WasVisual {
 
             const string supportPhone = "5511977888609";
             const string supportEmail = "smartmacro77@gmail.com";
-            const string supportUrl = "https://wa.me/5511977888609";
+            const string supportPhoneUrl = "https://wa.me/5511977888609";
 
             RoundedCardPanel c1 = new RoundedCardPanel {
                 CornerRadius = 16,
@@ -1286,15 +1288,15 @@ namespace WasVisual {
                 CornerRadius = 8,
                 OuterBackColor = contactFill
             };
-            qrBox.Click += delegate { OpenUrl(supportUrl); };
-            tips.SetToolTip(qrBox, "Escaneie ou clique para iniciar atendimento (" + supportPhone + ")");
+            qrBox.Click += delegate { OpenUrl(SupportUrl); };
+            tips.SetToolTip(qrBox, "Escaneie ou clique para iniciar atendimento (wa.link/kaaa1v)");
 
             ContactLinkRow rowPhone = new ContactLinkRow {
                 Icon = WasIconKind.Phone,
                 Text = supportPhone,
                 OuterBackColor = contactFill
             };
-            rowPhone.Click += delegate { OpenUrl(supportUrl); };
+            rowPhone.Click += delegate { OpenUrl(supportPhoneUrl); };
             tips.SetToolTip(rowPhone, "Abrir atendimento no número " + supportPhone);
 
             ContactLinkRow rowMail = new ContactLinkRow {
@@ -1314,7 +1316,7 @@ namespace WasVisual {
                 Height = 34
             };
             btnSupport.SetUiFont(8.5f, FontStyle.Bold);
-            btnSupport.Click += delegate { OpenUrl(supportUrl); };
+            btnSupport.Click += delegate { OpenUrl(SupportUrl); };
             tips.SetToolTip(btnSupport, "Abrir conversa com o suporte");
 
             contactBox.Controls.AddRange(new Control[] { qrBox, rowPhone, rowMail, btnSupport });
@@ -1378,7 +1380,7 @@ namespace WasVisual {
             return root;
         }
 
-        private static void OpenUrl(string url) {
+        internal static void OpenUrl(string url) {
             try {
                 Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
             } catch { }
