@@ -18,6 +18,10 @@ namespace WASender { public class Browser : Form {} public class WaSenderBrowser
 namespace Custom { public class BrowserSubclass : WASender.Browser {} }
 public static class WasVisualTest {
   [STAThread] public static int Main() {
+    try { return Run(); }
+    catch (Exception ex) { Console.WriteLine(ex.ToString()); return 99; }
+  }
+  private static int Run() {
     using (var form = new Form()) {
       var text = new TextBox { Text = "conteúdo preservado" };
       var grid = new DataGridView { AllowUserToAddRows = false };
@@ -58,7 +62,8 @@ $compiled = & $csc /nologo /utf8output /target:exe /out:$exe /reference:System.W
 if ($LASTEXITCODE -ne 0) { $compiled | ForEach-Object { Write-Host ("::error title=Compilação::$_") }; throw 'Falha na compilação do teste visual.' }
 try {
   Push-Location $app
-  try { & $exe; $code = $LASTEXITCODE } finally { Pop-Location }
+  try { $out = & $exe 2>&1; $code = $LASTEXITCODE } finally { Pop-Location }
+  $out | ForEach-Object { Write-Host ("::notice title=WasVisualTest::$_") }
   if ($code -ne 0) { throw "Teste visual falhou com código $code." }
 } finally { Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue }
 Write-Host '::notice title=Tema::Paleta preto/cinza/verde oliva, dados, SALVAR/ABRIR, tradução PT-BR e exclusão do navegador verificados.'
