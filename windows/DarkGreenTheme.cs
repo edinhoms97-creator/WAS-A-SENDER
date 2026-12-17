@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
@@ -33,11 +35,18 @@ namespace WasVisual {
         private static bool _inIdle;
         private static DateTime _lastIdleSweep = DateTime.MinValue;
         private static readonly HashSet<string> PrimaryKeywords = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-            "iniciar", "start", "salvar", "save", "extrair", "grab", "executar", "run",
+            "iniciar", "start", "salvar", "save", "executar", "run",
             "escanear", "qr", "ativar", "activate", "confirmar", "ok", "agendar", "schedule",
-            "exportar", "export", "importar", "import", "gerar", "generate", "buscar", "search",
-            "enviar", "send", "concluir", "finish", "próximo", "next", "validar", "validate",
-            "verificar", "adicionar", "add", "carregar"
+            "gerar", "generate", "buscar", "search", "enviar", "send",
+            "concluir", "finish", "próximo", "next", "validar", "validate",
+            "entrar", "join"
+        };
+
+        private static readonly string[] SecondaryTokens = new string[] {
+            "limpar", "pausar", "parar", "atualizar", "atualizações", "sobre", "bloqueio",
+            "baixar", "desativar", "excluir", "remover", "cancelar", "fechar", "sair",
+            "voltar", "anterior", "clear", "pause", "stop", "update", "about", "block",
+            "download", "deactivate", "delete", "remove", "cancel", "close", "exit", "back"
         };
 
         private static readonly Dictionary<string, string> PtBrExactMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
@@ -56,7 +65,7 @@ namespace WasVisual {
             { "Media", "Mídia" },
             { "Start Now", "Iniciar agora" },
             { "Add File", "Adicionar arquivo" },
-            { "Add Poll", "Adicionar enquete" },
+            { "Add Poll", "Nova enquete" },
             { "Upload excel", "Carregar Excel" },
             { "Download Sample Excel", "Baixar exemplo" },
             { "Click to Initiate", "Escanear QR Code" },
@@ -96,7 +105,7 @@ namespace WasVisual {
             { "AddLocation", "Anexar Localização" },
             { "AddPoll", "Adicionar Enquete" },
             { "AttachContact", "Anexar Contato" },
-            { "BlockList", "Lista de Bloqueios" },
+            { "BlockList", "Bloqueios" },
             { "BuiltInVariable", "Variável Integrada" },
             { "ChooseGroup", "Escolher Grupo" },
             { "CountryCodeInput", "Código do País" },
@@ -121,13 +130,13 @@ namespace WasVisual {
             { "Export", "Exportar" },
             { "Export Excel", "Exportar Excel" },
             { "Export Numbers Only", "Exportar apenas números" },
-            { "Export All", "Exportar tudo" },
+            { "Export All", "Exp. tudo" },
             { "Export Available", "Exportar válidos" },
             { "Import numbers", "Importar números" },
             { "Delay Settings", "Configurações de Atraso" },
             { "Total Found :", "Total encontrado:" },
-            { "Note :", "Observação:" },
-            { "Note", "Observação" },
+            { "Note :", "Nota:" },
+            { "Note", "Nota" },
             { "Mark as Default Account", "Definir como conta principal" },
             { "Add Country Code", "Adicionar código do país" },
             { "Copy Paste Numbers", "Copiar e colar números" },
@@ -135,7 +144,7 @@ namespace WasVisual {
             { "Delete All Rows", "Limpar todas as linhas" },
             { "Add Caption", "Adicionar legenda" },
             { "to", "a" },
-            { "Wait", "Aguardar" },
+            { "Wait", "Pausa" },
             { "Verão", "Resumo" },
             { "Perto", "Fechar" },
             { "Procurador", "Proxy" },
@@ -449,6 +458,92 @@ namespace WasVisual {
                     if (db[i].Visible) db[i].Visible = false;
                 }
                 WasShellLayout.RefreshDynamic(form);
+            } else {
+                AvoidInternalLabelOverlaps(form);
+                if (isMat) {
+                    EnsureInternalFormFits(form);
+                }
+            }
+        }
+
+        private static void EnsureInternalFormFits(Form form) {
+            if (form == null || form.IsDisposed || form.WindowState == FormWindowState.Maximized) return;
+            try {
+                int maxR = 0;
+                int maxB = 0;
+                foreach (Control c in form.Controls) {
+                    if (!c.Visible || c.Name == "wasHeaderAccent") continue;
+                    if (c.Dock == DockStyle.Fill) continue;
+                    if (c.Right > maxR) maxR = c.Right;
+                    if (c.Bottom > maxB) maxB = c.Bottom;
+                }
+                if (maxR <= 0 || maxB <= 0) return;
+                Rectangle wa = Screen.FromControl(form).WorkingArea;
+                int needW = maxR + 14;
+                int needH = maxB + 14;
+                int curW = form.ClientSize.Width;
+                int curH = form.ClientSize.Height;
+                int maxW = Math.Max(curW, wa.Width - 20);
+                int maxH = Math.Max(curH, wa.Height - 20);
+                int targetW = Math.Min(Math.Max(curW, needW), maxW);
+                int targetH = Math.Min(Math.Max(curH, needH), maxH);
+                if (targetW > curW + 4 || targetH > curH + 4) {
+                    if (form.MaximumSize.Width > 0 && form.MaximumSize.Width < targetW) {
+                        form.MaximumSize = new Size(0, form.MaximumSize.Height);
+                    }
+                    if (form.MaximumSize.Height > 0 && form.MaximumSize.Height < targetH) {
+                        form.MaximumSize = new Size(form.MaximumSize.Width, 0);
+                    }
+                    form.ClientSize = new Size(targetW, targetH);
+                    if (form.Left + form.Width > wa.Right) {
+                        form.Left = Math.Max(wa.Left + 4, wa.Right - form.Width - 4);
+                    }
+                    if (form.Top + form.Height > wa.Bottom) {
+                        form.Top = Math.Max(wa.Top + 4, wa.Bottom - form.Height - 4);
+                    }
+                }
+                if (needW > targetW + 6 || needH > targetH + 6) {
+                    form.AutoScroll = true;
+                }
+            } catch { }
+        }
+
+        private static readonly ConditionalWeakTable<Control, object> NudgedControls = new ConditionalWeakTable<Control, object>();
+
+        private static void AvoidInternalLabelOverlaps(Control root) {
+            if (root == null || root.IsDisposed || IsExcludedControl(root)) return;
+            for (int i = 0; i < root.Controls.Count; i++) {
+                Control c = root.Controls[i];
+                if (!c.Visible || IsExcludedControl(c)) continue;
+                Label lbl = c as Label;
+                if (lbl != null && !string.IsNullOrEmpty(lbl.Text) && lbl.Dock == DockStyle.None) {
+                    object seen;
+                    if (!NudgedControls.TryGetValue(lbl, out seen)) {
+                        for (int j = 0; j < root.Controls.Count; j++) {
+                            if (i == j) continue;
+                            Control sib = root.Controls[j];
+                            if (!sib.Visible || sib.Dock != DockStyle.None) continue;
+                            string sfn = sib.GetType().FullName ?? "";
+                            bool isInput = (sib is ComboBox) || (sib is TextBoxBase) || (sib is NumericUpDown) ||
+                                sfn.StartsWith("MaterialSkin.Controls.MaterialComboBox", StringComparison.Ordinal) ||
+                                sfn.StartsWith("MaterialSkin.Controls.MaterialTextBox", StringComparison.Ordinal);
+                            if (!isInput) continue;
+                            if (sib.Left <= lbl.Left + 8) continue;
+                            bool sameRow = lbl.Top < sib.Bottom - 2 && lbl.Bottom > sib.Top + 2;
+                            if (!sameRow) continue;
+                            int textW = lbl.AutoSize ? lbl.Width : TextRenderer.MeasureText(lbl.Text, lbl.Font).Width + 2;
+                            int overlap = (lbl.Left + textW) - (sib.Left - 6);
+                            if (overlap > 0 && overlap <= 32 && sib.Width > 120) {
+                                int shift = overlap;
+                                sib.Left += shift;
+                                sib.Width -= shift;
+                                NudgedControls.Add(lbl, new object());
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (c.HasChildren) AvoidInternalLabelOverlaps(c);
             }
         }
 
@@ -458,33 +553,26 @@ namespace WasVisual {
             HookedControls.Add(form, new object());
             WasPalette.EnableDoubleBuffer(form);
             try {
-                // Desativa sombra pesada e adiciona borda fina + linha oliva sutil abaixo da barra de ação
-                form.Paint += delegate(object s, PaintEventArgs e) {
-                    Form f = s as Form;
-                    if (f == null || f.IsDisposed) return;
-                    Graphics g = e.Graphics;
-                    int headerBottom = 63;
-                    try {
-                        PropertyInfo sp = f.GetType().GetProperty("FormStyle");
-                        if (sp != null) {
-                            int sv = Convert.ToInt32(sp.GetValue(f, null));
-                            if (sv == 0) headerBottom = 0;
-                            else if (sv == 1) headerBottom = 24;
-                            else if (sv == 2) headerBottom = 64;
-                            else if (sv == 3) headerBottom = 72;
-                            else if (sv == 4) headerBottom = 80;
-                            else if (sv == 5) headerBottom = 88;
-                        }
-                    } catch { }
-                    if (headerBottom > 0 && headerBottom < f.Height) {
-                        using (Pen olive = new Pen(WasPalette.Olive, 2f)) {
-                            g.DrawLine(olive, 1, headerBottom, f.Width - 2, headerBottom);
-                        }
-                    }
-                    using (Pen border = new Pen(WasPalette.GrayDark, 1f)) {
-                        g.DrawRectangle(border, 0, 0, f.Width - 1, f.Height - 1);
-                    }
-                };
+                int headerBottom = 63;
+                PropertyInfo sp = form.GetType().GetProperty("FormStyle");
+                if (sp != null) {
+                    int sv = Convert.ToInt32(sp.GetValue(form, null));
+                    if (sv == 0) headerBottom = 0;
+                    else if (sv == 1) headerBottom = 24;
+                    else if (sv == 2) headerBottom = 63;
+                    else if (sv == 3) headerBottom = 71;
+                    else if (sv == 4) headerBottom = 79;
+                    else if (sv == 5) headerBottom = 87;
+                }
+                if (headerBottom >= 24 && form.Controls.Find("wasHeaderAccent", false).Length == 0) {
+                    Panel line = new Panel();
+                    line.Name = "wasHeaderAccent";
+                    line.BackColor = WasPalette.Olive;
+                    line.Bounds = new Rectangle(0, headerBottom, form.ClientSize.Width, 2);
+                    line.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+                    form.Controls.Add(line);
+                    line.BringToFront();
+                }
             } catch { }
         }
 
@@ -601,6 +689,46 @@ namespace WasVisual {
                 typeName == "AeroWizard.WizardPage" || typeName == "AeroWizard.WizardPageContainer") {
                 c.BackColor = WasPalette.BgCard;
                 c.ForeColor = WasPalette.TextPrimary;
+                if (typeName == "AeroWizard.StepWizardControl" || typeName == "AeroWizard.WizardControl") {
+                    try {
+                        Type wt = c.GetType();
+                        PropertyInfo pStyle = wt.GetProperty("Style");
+                        if (pStyle != null && pStyle.PropertyType.IsEnum) {
+                            // ClassicStyle usa cores WinForms em vez do vidro branco nativo Aero
+                            foreach (string en in Enum.GetNames(pStyle.PropertyType)) {
+                                if (en.IndexOf("Classic", StringComparison.OrdinalIgnoreCase) >= 0) {
+                                    pStyle.SetValue(c, Enum.Parse(pStyle.PropertyType, en), null);
+                                    break;
+                                }
+                            }
+                        }
+                        string[] darkPanelFields = new string[] {
+                            "header", "headerPanel", "titlePanel", "commandArea", "commandAreaBorder",
+                            "bodyPanel", "contentArea", "stepList", "body"
+                        };
+                        for (int i = 0; i < darkPanelFields.Length; i++) {
+                            FieldInfo fi = FindFieldHierarchy(wt, darkPanelFields[i]);
+                            Control sub = fi != null ? fi.GetValue(c) as Control : null;
+                            if (sub != null) {
+                                sub.BackColor = WasPalette.BgCard;
+                                sub.ForeColor = WasPalette.TextPrimary;
+                            }
+                        }
+                        FieldInfo[] allFields = wt.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+                        for (int i = 0; i < allFields.Length; i++) {
+                            Control sub = allFields[i].GetValue(c) as Control;
+                            if (sub != null && sub.Parent != null) {
+                                string sn = sub.GetType().Name;
+                                if (sn.IndexOf("Themed", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                    sn.IndexOf("Panel", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                    sn.IndexOf("Table", StringComparison.OrdinalIgnoreCase) >= 0) {
+                                    sub.BackColor = WasPalette.BgCard;
+                                    sub.ForeColor = WasPalette.TextPrimary;
+                                }
+                            }
+                        }
+                    } catch { }
+                }
                 if (isPt) TranslateControlText(c);
                 HookDynamicChildren(c);
                 return;
@@ -649,8 +777,9 @@ namespace WasVisual {
                 bool insideMat = tb.Parent != null && (tb.Parent.GetType().FullName ?? "").StartsWith("MaterialSkin.", StringComparison.Ordinal);
                 tb.BackColor = WasPalette.BgInput;
                 tb.ForeColor = WasPalette.TextPrimary;
-                if (!insideMat && tb.BorderStyle == BorderStyle.Fixed3D) {
+                if (!insideMat && tb.BorderStyle != BorderStyle.None) {
                     tb.BorderStyle = BorderStyle.FixedSingle;
+                    AttachDarkTextBorder(tb);
                 }
                 return;
             }
@@ -731,11 +860,12 @@ namespace WasVisual {
 
             PictureBox pic = c as PictureBox;
             if (pic != null) {
-                if (pic.Name == "pictureBox1") {
+                if (pic.Name == "pictureBox1" && IsInsideMainForm(pic)) {
                     pic.BackColor = WasPalette.BgCanvas;
                 } else {
                     pic.BackColor = Color.Transparent;
                 }
+                RecolorMintStepBadge(pic);
                 return;
             }
 
@@ -757,7 +887,7 @@ namespace WasVisual {
 
             Panel pnl = c as Panel;
             if (pnl != null) {
-                if (pnl.Name == "diasBrandingPanel") return;
+                if (pnl.Name == "diasBrandingPanel" || pnl.Name == "wasHeaderAccent") return;
                 if (shortName == "TableLayoutPanel" || shortName == "FlowLayoutPanel" || shortName == "Panel") {
                     if (pnl.BackColor != Color.Transparent) {
                         Color pbg = pnl.Parent != null ? pnl.Parent.BackColor : WasPalette.BgCanvas;
@@ -783,22 +913,37 @@ namespace WasVisual {
             return false;
         }
 
+        private static bool IsInsideMainForm(Control c) {
+            if (c == null) return false;
+            Form f = c.FindForm();
+            return f != null && IsMainSenderForm(f);
+        }
+
         private static bool LooksPrimary(Control c) {
             string name = (c.Name ?? "").ToLowerInvariant();
+            bool inMain = IsInsideMainForm(c);
             if (name == "btnstart" || name == "btnstartgroup" || name == "btninitwa" ||
                 name == "btnsave" || name == "btnok" || name == "btnactivate" ||
-                name == "wassalvarmodelo" || name.StartsWith("btnaddfile") ||
-                name == "materialbutton4" || name == "materialbutton5" ||
-                name == "materialbutton6" || name == "materialbutton7" || name == "materialbutton8") {
+                name == "wassalvarmodelo") {
                 return true;
             }
-            if (name == "wasabrirmodelo" || name == "materialbutton1" || name == "materialbutton2" ||
+            if (inMain && (name.StartsWith("btnaddfile") ||
+                name == "materialbutton4" || name == "materialbutton5" ||
+                name == "materialbutton6" || name == "materialbutton7" || name == "materialbutton8")) {
+                return true;
+            }
+            if (name == "wasabrirmodelo" ||
+                (inMain && (name == "materialbutton1" || name == "materialbutton2")) ||
                 name.Contains("cancel") || name.Contains("close") || name.Contains("stop") ||
                 name.Contains("clear") || name.Contains("delete") || name.Contains("remove")) {
                 return false;
             }
             string txt = (c.Text ?? "").Trim();
             if (txt.Length == 0 || txt == "?") return false;
+            string low = txt.ToLowerInvariant();
+            for (int i = 0; i < SecondaryTokens.Length; i++) {
+                if (low.IndexOf(SecondaryTokens[i], StringComparison.Ordinal) >= 0) return false;
+            }
             string[] words = txt.Split(new char[] { ' ', '\t', '\r', '\n', ':', '(', ')' }, StringSplitOptions.RemoveEmptyEntries);
             if (words.Length > 0 && PrimaryKeywords.Contains(words[0])) return true;
             return false;
@@ -806,7 +951,9 @@ namespace WasVisual {
 
         private static bool LooksSoftOlive(Control c) {
             string name = (c.Name ?? "").ToLowerInvariant();
-            return name == "wassalvarmodelo" || name.StartsWith("btnaddfile") ||
+            if (name == "wassalvarmodelo") return true;
+            if (!IsInsideMainForm(c)) return false;
+            return name.StartsWith("btnaddfile") ||
                    name == "materialbutton4" || name == "materialbutton5" ||
                    name == "materialbutton6" || name == "materialbutton7" || name == "materialbutton8";
         }
@@ -1042,6 +1189,17 @@ namespace WasVisual {
                     bcol.DefaultCellStyle.SelectionForeColor = WasPalette.TextPrimary;
                 }
             }
+            if (dgv.Columns.Count >= 1 && dgv.Columns.Count <= 5 && dgv.AutoSizeColumnsMode == DataGridViewAutoSizeColumnsMode.None) {
+                int visCount = 0;
+                int totalW = 0;
+                for (int i = 0; i < dgv.Columns.Count; i++) {
+                    if (dgv.Columns[i].Visible) { visCount++; totalW += dgv.Columns[i].Width; }
+                }
+                int avail = dgv.ClientSize.Width - (dgv.RowHeadersVisible ? dgv.RowHeadersWidth : 0) - 2;
+                if (visCount >= 1 && visCount <= 5 && avail > 120 && totalW <= avail + 60) {
+                    try { dgv.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill; } catch { }
+                }
+            }
         }
 
         internal static void StyleToolStrip(ToolStrip ts, bool isPt) {
@@ -1151,6 +1309,153 @@ namespace WasVisual {
             int idx = src.IndexOf(oldVal, StringComparison.OrdinalIgnoreCase);
             if (idx < 0) return src;
             return src.Substring(0, idx) + newVal + ReplaceCI(src.Substring(idx + oldVal.Length), oldVal, newVal);
+        }
+
+        private static FieldInfo FindFieldHierarchy(Type t, string name) {
+            while (t != null) {
+                FieldInfo fi = t.GetField(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.DeclaredOnly);
+                if (fi != null) return fi;
+                t = t.BaseType;
+            }
+            return null;
+        }
+
+        private static readonly ConditionalWeakTable<PictureBox, object> RecoloredBadges = new ConditionalWeakTable<PictureBox, object>();
+
+        private static void RecolorMintStepBadge(PictureBox pic) {
+            if (pic == null || pic.Image == null) return;
+            object done;
+            if (RecoloredBadges.TryGetValue(pic, out done)) return;
+            RecoloredBadges.Add(pic, new object());
+            Bitmap src = pic.Image as Bitmap;
+            if (src == null) return;
+            if (src.Width < 20 || src.Height < 20 || src.Width > 180 || src.Height > 180) return;
+            int ratio = Math.Abs(src.Width - src.Height);
+            if (ratio > Math.Max(src.Width, src.Height) / 3) return;
+            try {
+                int w = src.Width;
+                int h = src.Height;
+                int mintCount = 0;
+                int opaqueCount = 0;
+                using (Bitmap probe = new Bitmap(w, h, PixelFormat.Format32bppArgb)) {
+                    using (Graphics g = Graphics.FromImage(probe)) {
+                        g.DrawImage(src, 0, 0, w, h);
+                    }
+                    for (int y = 0; y < h; y += 2) {
+                        for (int x = 0; x < w; x += 2) {
+                            Color px = probe.GetPixel(x, y);
+                            if (px.A < 80) continue;
+                            opaqueCount++;
+                            int mx = Math.Max(px.R, Math.Max(px.G, px.B));
+                            int mn = Math.Min(px.R, Math.Min(px.G, px.B));
+                            float sat = mx > 0 ? (float)(mx - mn) / mx : 0f;
+                            if (sat > 0.22f && ((px.G > px.R + 18 && px.G >= px.B - 12) || (px.B > px.G + 20 && px.R > px.G + 10))) {
+                                mintCount++;
+                            }
+                        }
+                    }
+                    if (opaqueCount == 0 || (mintCount * 100 / opaqueCount) < 12) return;
+                    Bitmap dst = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+                    for (int y = 0; y < h; y++) {
+                        for (int x = 0; x < w; x++) {
+                            Color px = probe.GetPixel(x, y);
+                            if (px.A == 0) {
+                                dst.SetPixel(x, y, px);
+                                continue;
+                            }
+                            int mx = Math.Max(px.R, Math.Max(px.G, px.B));
+                            int mn = Math.Min(px.R, Math.Min(px.G, px.B));
+                            float sat = mx > 0 ? (float)(mx - mn) / mx : 0f;
+                            if (px.R < 16 && px.G < 16 && px.B < 16) {
+                                dst.SetPixel(x, y, Color.FromArgb(0, 0, 0, 0));
+                                continue;
+                            }
+                            if (sat > 0.14f && ((px.G > px.R + 10 && px.G >= px.B - 14) || (px.B > px.G + 14 && px.R > px.G + 6))) {
+                                // Mistura proporcional entre branco (para dígitos anti-aliased) e oliva #556b2f
+                                float t = Math.Min(1f, sat / 0.50f);
+                                int or = 0x55, og = 0x6b, ob = 0x2f;
+                                int wr = 0xf2, wg = 0xf4, wb = 0xf2;
+                                int nr = (int)(wr + (or - wr) * t);
+                                int ng = (int)(wg + (og - wg) * t);
+                                int nb = (int)(wb + (ob - wb) * t);
+                                float lum = (0.299f * px.R + 0.587f * px.G + 0.114f * px.B) / 255f;
+                                if (lum < 0.35f) {
+                                    float k = lum / 0.35f;
+                                    nr = (int)(nr * k);
+                                    ng = (int)(ng * k);
+                                    nb = (int)(nb * k);
+                                }
+                                dst.SetPixel(x, y, Color.FromArgb(px.A,
+                                    Math.Max(0, Math.Min(255, nr)),
+                                    Math.Max(0, Math.Min(255, ng)),
+                                    Math.Max(0, Math.Min(255, nb))));
+                            } else {
+                                dst.SetPixel(x, y, px);
+                            }
+                        }
+                    }
+                    pic.Image = dst;
+                }
+            } catch { }
+        }
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetWindowDC(IntPtr hWnd);
+        [DllImport("user32.dll")]
+        private static extern int ReleaseDC(IntPtr hWnd, IntPtr hDC);
+        [DllImport("user32.dll")]
+        private static extern bool RedrawWindow(IntPtr hWnd, IntPtr lprcUpdate, IntPtr hrgnUpdate, uint flags);
+
+        private sealed class DarkBorderWindow : NativeWindow {
+            private readonly TextBoxBase _tb;
+            private const int WM_NCPAINT = 0x0085;
+            private const uint RDW_FRAME = 0x0400;
+            private const uint RDW_INVALIDATE = 0x0001;
+            private const uint RDW_UPDATENOW = 0x0100;
+
+            public DarkBorderWindow(TextBoxBase tb) {
+                _tb = tb;
+                if (tb.IsHandleCreated) AssignHandle(tb.Handle);
+                tb.HandleCreated += delegate { try { AssignHandle(_tb.Handle); } catch { } };
+                tb.HandleDestroyed += delegate { try { ReleaseHandle(); } catch { } };
+                tb.GotFocus += delegate { Redraw(); };
+                tb.LostFocus += delegate { Redraw(); };
+            }
+
+            private void Redraw() {
+                if (_tb != null && !_tb.IsDisposed && _tb.IsHandleCreated) {
+                    RedrawWindow(_tb.Handle, IntPtr.Zero, IntPtr.Zero, RDW_FRAME | RDW_INVALIDATE | RDW_UPDATENOW);
+                }
+            }
+
+            protected override void WndProc(ref Message m) {
+                base.WndProc(ref m);
+                if (m.Msg == WM_NCPAINT && _tb != null && !_tb.IsDisposed && _tb.BorderStyle == BorderStyle.FixedSingle) {
+                    IntPtr hdc = GetWindowDC(_tb.Handle);
+                    if (hdc != IntPtr.Zero) {
+                        try {
+                            using (Graphics g = Graphics.FromHdc(hdc)) {
+                                Color col = _tb.Focused ? WasPalette.Olive : WasPalette.GrayMid;
+                                using (Pen p = new Pen(col, 1f)) {
+                                    g.DrawRectangle(p, 0, 0, _tb.Width - 1, _tb.Height - 1);
+                                }
+                            }
+                        } finally {
+                            ReleaseDC(_tb.Handle, hdc);
+                        }
+                    }
+                }
+            }
+        }
+
+        private static readonly ConditionalWeakTable<TextBoxBase, DarkBorderWindow> BorderHooks = new ConditionalWeakTable<TextBoxBase, DarkBorderWindow>();
+
+        private static void AttachDarkTextBorder(TextBoxBase tb) {
+            if (tb == null || tb.IsDisposed) return;
+            DarkBorderWindow hook;
+            if (!BorderHooks.TryGetValue(tb, out hook)) {
+                BorderHooks.Add(tb, new DarkBorderWindow(tb));
+            }
         }
     }
 }

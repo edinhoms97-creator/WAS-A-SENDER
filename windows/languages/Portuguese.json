@@ -149,7 +149,7 @@
   },
   {
     "name": "Wait",
-    "value": "Aguardar"
+    "value": "Pausa"
   },
   {
     "name": "secondsafterevery",
@@ -1061,7 +1061,7 @@
   },
   {
     "name": "CheckforInternalUpdate",
-    "value": "Verificar atualização interna"
+    "value": "Atualizações"
   },
   {
     "name": "UpdateChromeDriver",
@@ -1221,7 +1221,7 @@
   },
   {
     "name": "AddPoll",
-    "value": "Adicionar enquete"
+    "value": "Nova enquete"
   },
   {
     "name": "PollName",
@@ -1277,7 +1277,7 @@
   },
   {
     "name": "BlockList",
-    "value": "Lista de bloqueios"
+    "value": "Bloqueios"
   },
   {
     "name": "WhatsAppWarmer",
@@ -1477,7 +1477,7 @@
   },
   {
     "name": "Note",
-    "value": "Observação"
+    "value": "Nota"
   },
   {
     "name": "MarkAllchatasread",
@@ -2121,7 +2121,7 @@
   },
   {
     "name": "ExportAll",
-    "value": "Exportar tudo"
+    "value": "Exp. tudo"
   },
   {
     "name": "ExportAvailable",

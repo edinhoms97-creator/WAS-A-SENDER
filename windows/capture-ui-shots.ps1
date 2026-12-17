@@ -11,8 +11,10 @@ Get-ChildItem -Path $settingsDir -Filter '*GeneralSettings*' -Recurse -ErrorActi
 
 $src = Join-Path $env:RUNNER_TEMP 'CaptureUiShots.cs'
 $exe = Join-Path $app 'CaptureUiShots.exe'
+$cfg = Join-Path $app 'CaptureUiShots.exe.config'
+$origCfg = Join-Path $app 'WAS A SENDER.exe.config'
 $logFile = Join-Path $outDir 'capture.log'
-$csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+$csc = "$env:WINDIR/Microsoft.NET/Framework/v4.0.30319/csc.exe"
 $visualDll = Join-Path $app 'WasVisual.dll'
 
 @'
@@ -45,7 +47,50 @@ public static class CaptureUiShots {
   private static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
   [DllImport("user32.dll")]
   private static extern bool IsWindowVisible(IntPtr hWnd);
+  [DllImport("user32.dll", CharSet = CharSet.Ansi)]
+  private static extern bool EnumDisplaySettings(string lpszDeviceName, int iModeNum, ref DEVMODE lpDevMode);
+  [DllImport("user32.dll", CharSet = CharSet.Ansi)]
+  private static extern int ChangeDisplaySettings(ref DEVMODE lpDevMode, int dwFlags);
   private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)]
+  private struct DEVMODE {
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmDeviceName;
+    public short dmSpecVersion, dmDriverVersion, dmSize, dmDriverExtra;
+    public int dmFields, dmPositionX, dmPositionY, dmDisplayOrientation, dmDisplayFixedOutput;
+    public short dmColor, dmDuplex, dmYResolution, dmTTOption, dmCollate;
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmFormName;
+    public short dmLogPixels;
+    public int dmBitsPerPel, dmPelsWidth, dmPelsHeight, dmDisplayFlags, dmDisplayFrequency;
+    public int dmICMMethod, dmICMIntent, dmMediaType, dmDitherType, dmReserved1, dmReserved2, dmPanningWidth, dmPanningHeight;
+  }
+
+  private static void TrySetResolution(int wantW, int wantH) {
+    try {
+      DEVMODE dm = new DEVMODE();
+      dm.dmSize = (short)Marshal.SizeOf(typeof(DEVMODE));
+      int bestW = 0, bestH = 0;
+      DEVMODE best = dm;
+      for (int i = 0; EnumDisplaySettings(null, i, ref dm); i++) {
+        if (dm.dmBitsPerPel == 32 && dm.dmPelsWidth >= bestW && dm.dmPelsWidth <= 1600 && dm.dmPelsHeight <= 1050) {
+          if (dm.dmPelsWidth > bestW || (dm.dmPelsWidth == bestW && dm.dmPelsHeight > bestH)) {
+            bestW = dm.dmPelsWidth; bestH = dm.dmPelsHeight; best = dm;
+          }
+          if (dm.dmPelsWidth == wantW && dm.dmPelsHeight == wantH) { best = dm; bestW = wantW; bestH = wantH; break; }
+        }
+      }
+      if (bestW > 1024) {
+        int r = ChangeDisplaySettings(ref best, 0);
+        Log("RES_CHANGE " + bestW + "x" + bestH + " rc=" + r);
+      }
+    } catch (Exception ex) { Log("RES_ERR " + ex.Message); }
+  }
+
+  private static void DumpTree(Control c, int depth, int maxDepth) {
+    if (c == null || depth > maxDepth) return;
+    Log(new string(' ', depth * 2) + "TREE " + c.GetType().Name + " name=" + c.Name + " dock=" + c.Dock + " vis=" + c.Visible + " bg=" + c.BackColor + " fg=" + c.ForeColor + " b=" + c.Bounds + " txt=" + (c.Text ?? "").Replace("\r","").Replace("\n"," "));
+    foreach (Control ch in c.Controls) DumpTree(ch, depth + 1, maxDepth);
+  }
 
   private const uint PW_RENDERFULLCONTENT = 0x00000002;
   private const uint WM_CLOSE = 0x0010;
@@ -143,6 +188,10 @@ public static class CaptureUiShots {
     try {
       Application.EnableVisualStyles();
       Application.SetCompatibleTextRenderingDefault(false);
+      TrySetResolution(1440, 900);
+      using (var g = Graphics.FromHwnd(IntPtr.Zero)) {
+        Log("SCREEN=" + Screen.PrimaryScreen.Bounds + " WA=" + Screen.PrimaryScreen.WorkingArea + " DPI=" + g.DpiX + "x" + g.DpiY + " BIT=" + (IntPtr.Size * 8));
+      }
       DarkGreenTheme.Bootstrap();
       Log("BOOTSTRAP_OK");
 
@@ -239,11 +288,14 @@ public static class CaptureUiShots {
         }
       }
       if (f == null) { Log("SKIP null " + typeName); return; }
+      Log("TOOL_PRE " + typeName + " size=" + f.Size + " min=" + f.MinimumSize + " max=" + f.MaximumSize);
       f.StartPosition = FormStartPosition.Manual;
       f.Location = new Point(20, 20);
       f.Show();
       DarkGreenTheme.Apply(f);
       Pump(850);
+      Log("TOOL_POST " + typeName + " size=" + f.Size + " cs=" + f.ClientSize);
+      if (typeName.EndsWith("Warmer")) DumpTree(f, 0, 4);
       SaveShot(f, Path.Combine(outDir, file));
     } catch (Exception ex) {
       Log("ERR " + typeName + ": " + ex.GetType().Name + ": " + ex.Message);
@@ -254,13 +306,14 @@ public static class CaptureUiShots {
 }
 '@ | Set-Content -LiteralPath $src -Encoding utf8
 
-$compiled = & $csc /nologo /utf8output /target:exe /out:$exe `
+$compiled = & $csc /nologo /utf8output /platform:x86 /target:exe /out:$exe `
   /reference:System.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:$visualDll $src 2>&1
 if ($LASTEXITCODE -ne 0) {
   $compiled | ForEach-Object { Write-Host ("::error title=Compilação Shots::$_") }
   throw 'Falha ao compilar CaptureUiShots.'
 }
 try {
+  if (Test-Path -LiteralPath $origCfg) { Copy-Item -LiteralPath $origCfg -Destination $cfg -Force }
   $psi = New-Object System.Diagnostics.ProcessStartInfo
   $psi.FileName = $exe
   $psi.Arguments = "`"$outDir`""
@@ -275,5 +328,5 @@ try {
   Write-Host "::notice title=Capturas::Gerados $($pngs.Count) screenshots."
   if ($pngs.Count -eq 0) { throw 'Nenhum screenshot gerado.' }
 } finally {
-  Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue
+  Remove-Item -LiteralPath $exe,$cfg -Force -ErrorAction SilentlyContinue
 }
