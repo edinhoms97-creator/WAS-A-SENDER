@@ -78,7 +78,19 @@ public static class CaptureUiShots {
     }
 
     var mainType = asm.GetType("WASender.WaSenderForm");
-    var main = (Form)Activator.CreateInstance(mainType);
+    Form main = null;
+    foreach (var ci in mainType.GetConstructors()) {
+      var ps = ci.GetParameters();
+      if (ps.Length == 0) { main = (Form)ci.Invoke(new object[0]); break; }
+      if (ps.Length == 1 && ps[0].ParameterType == typeof(string)) { main = (Form)ci.Invoke(new object[] { "" }); break; }
+    }
+    if (main == null) {
+      var ci = mainType.GetConstructors()[0];
+      var ps = ci.GetParameters();
+      var a = new object[ps.Length];
+      for (int i = 0; i < ps.Length; i++) a[i] = ps[i].ParameterType == typeof(string) ? "" : (ps[i].ParameterType.IsValueType ? Activator.CreateInstance(ps[i].ParameterType) : null);
+      main = (Form)ci.Invoke(a);
+    }
     main.StartPosition = FormStartPosition.Manual;
     main.Location = new Point(0, 0);
     main.Show();
