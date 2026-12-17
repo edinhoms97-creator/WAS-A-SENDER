@@ -1520,7 +1520,7 @@ namespace WasVisual {
                 int w = _btn.ClientSize.Width;
                 int h = _btn.ClientSize.Height;
                 if (w <= 0 || h <= 0) return;
-                using (Bitmap bmp = new Bitmap(w, h, PixelFormat.Format32bppPArgb))
+                using (Bitmap bmp = new Bitmap(w, h, PixelFormat.Format24bppRgb))
                 using (Graphics bg = Graphics.FromImage(bmp)) {
                     bg.SmoothingMode = SmoothingMode.AntiAlias;
                     bg.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
@@ -1583,23 +1583,27 @@ namespace WasVisual {
                         textLeft = ix + iconSize + 6;
                     }
 
+                    g.DrawImageUnscaled(bmp, 0, 0);
+
                     string text = (_btn.Text ?? "").Trim().ToUpper();
                     if (text.Length > 0) {
                         float fontSize = h <= 30 ? 8.3f : (w < 96 ? 8.3f : 8.9f);
                         using (Font f = WasPalette.FontUI(fontSize, FontStyle.Bold)) {
-                            TextFormatFlags mf = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
-                            Size sz = TextRenderer.MeasureText(bg, text, f, new Size(Math.Max(w, 400), h), mf);
+                            TextFormatFlags mf = TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
+                            Size sz = TextRenderer.MeasureText(g, text, f, new Size(Math.Max(w, 400), h), mf);
+                            int padX = 6;
+                            int availLeft = Math.Max(textLeft, padX);
                             Rectangle tr;
-                            if (icon != null && sz.Width <= w - textLeft * 2) {
-                                tr = new Rectangle(0, 0, w, h);
+                            if (icon != null && sz.Width + 2 <= w - availLeft * 2) {
+                                int tx = (w - sz.Width - 2) / 2;
+                                tr = new Rectangle(tx, 2, sz.Width + 2, Math.Max(4, h - 4));
                             } else {
-                                tr = new Rectangle(textLeft, 0, Math.Max(4, w - textLeft - 8), h);
+                                tr = new Rectangle(availLeft, 2, Math.Max(4, w - availLeft - padX), Math.Max(4, h - 4));
                             }
-                            TextRenderer.DrawText(bg, text, f, tr, fg,
+                            TextRenderer.DrawText(g, text, f, tr, fg,
                                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
                         }
                     }
-                    g.DrawImageUnscaled(bmp, 0, 0);
                 }
             }
 
