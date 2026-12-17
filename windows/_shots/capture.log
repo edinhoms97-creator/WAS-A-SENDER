@@ -1,79 +1,94 @@
-﻿01:50:08.736 RES_CHANGE 1440x900 rc=0
-01:50:08.752 SCREEN={X=0,Y=0,Width=1440,Height=900} WA={X=0,Y=0,Width=1440,Height=860} DPI=96x96 BIT=32
-01:50:08.783 BOOTSTRAP_OK
-01:50:09.205 DEFAULT_LANG=Portuguese
-01:50:09.565 MAIN_CREATED
-01:50:10.005 MAIN_SHOWN
-01:50:12.742 TOP_CTRL Panel dock=Fill vis=True bounds={X=235,Y=1,Width=1204,Height=858} children=4
-01:50:12.742 TOP_CTRL Panel dock=Left vis=True bounds={X=1,Y=1,Width=234,Height=858} children=9
-01:50:12.742 TOP_CTRL MaterialButton dock=None vis=False bounds={X=884,Y=14,Width=41,Height=36} children=0
-01:50:12.742 TOP_CTRL MaterialButton dock=None vis=False bounds={X=940,Y=14,Width=135,Height=36} children=0
-01:50:12.742 TOP_CTRL MaterialButton dock=None vis=False bounds={X=1093,Y=14,Width=45,Height=36} children=0
-01:50:12.742 TOP_CTRL ComboBox dock=None vis=False bounds={X=1157,Y=21,Width=92,Height=25} children=0
-01:50:12.742 TOP_CTRL Label dock=None vis=False bounds={X=1285,Y=26,Width=54,Height=17} children=0
-01:50:12.742 TOP_CTRL CheckBox dock=None vis=False bounds={X=1234,Y=21,Width=94,Height=21} children=0
-01:50:12.742 TOP_CTRL Label dock=None vis=False bounds={X=165,Y=24,Width=105,Height=17} children=0
-01:50:12.742 TOP_CHILDREN_TOTAL=13
-01:50:13.227 SHOT 01-envio-individual.png 1440x860 title=WAS A SENDER
-01:50:13.273 CLICK_SIDEBAR Envio em Grupos
-01:50:14.556 SHOT 02-envio-grupos.png 1440x860 title=WAS A SENDER
-01:50:14.587 CLICK_SIDEBAR Ferramentas Úteis
-01:50:18.546 SHOT 03-ferramentas.png 1440x860 title=WAS A SENDER
-01:50:18.562 CLICK_SIDEBAR Suporte & .wasmsg
-01:50:19.610 SHOT 04-suporte-wasmsg.png 1440x860 title=WAS A SENDER
-01:50:19.626 CLICK_SIDEBAR Envio Individual
-01:50:20.784 SHOT 05-individual-1080.png 1440x860 title=WAS A SENDER
-01:50:20.799 OPEN_TOOL WASender.GetGroupMember
-01:50:20.831 TOOL_PRE WASender.GetGroupMember size={Width=794, Height=638} min={Width=0, Height=0} max={Width=0, Height=0}
-01:50:21.504 DISMISS_DIALOG title=O produto não está ativado.
-01:50:21.723 TOOL_POST WASender.GetGroupMember size={Width=794, Height=638} cs={Width=794, Height=638}
-01:50:22.084 SHOT 06-tool-membros.png 794x638 title=Extrair Membros de Grupos
-01:50:22.099 OPEN_TOOL WASender.NumberFilter
-01:50:22.115 TOOL_PRE WASender.NumberFilter size={Width=1033, Height=659} min={Width=0, Height=0} max={Width=0, Height=0}
-01:50:22.912 DISMISS_DIALOG title=O produto não está ativado.
-01:50:23.038 TOOL_POST WASender.NumberFilter size={Width=1033, Height=659} cs={Width=1033, Height=659}
-01:50:23.444 SHOT 07-tool-filtro.png 1033x659 title=Filtro de Números
-01:50:23.476 OPEN_TOOL WaAutoReplyBot.WaAutoReplyForm
-01:50:23.476 TOOL_PRE WaAutoReplyBot.WaAutoReplyForm size={Width=886, Height=616} min={Width=0, Height=0} max={Width=0, Height=0}
-01:50:24.318 DISMISS_DIALOG title=O produto não está ativado.
-01:50:24.443 TOOL_POST WaAutoReplyBot.WaAutoReplyForm size={Width=896, Height=616} cs={Width=896, Height=616}
-01:50:24.881 SHOT 08-tool-bot.png 896x616 title=Bot de Resposta Automática
-01:50:24.897 OPEN_TOOL WASender.AllSchedules
-01:50:24.897 TOOL_PRE WASender.AllSchedules size={Width=777, Height=437} min={Width=0, Height=0} max={Width=0, Height=0}
-01:50:25.774 TOOL_POST WASender.AllSchedules size={Width=777, Height=437} cs={Width=777, Height=437}
-01:50:26.118 SHOT 09-tool-agendamentos.png 777x437 title=Agendamentos de Envio
-01:50:26.118 OPEN_TOOL WASender.ManageAccounts
-01:50:26.133 TOOL_PRE WASender.ManageAccounts size={Width=610, Height=437} min={Width=0, Height=0} max={Width=0, Height=0}
-01:50:27.103 TOOL_POST WASender.ManageAccounts size={Width=618, Height=437} cs={Width=618, Height=437}
-01:50:27.447 SHOT 10-tool-contas.png 618x437 title=Gerenciar Contas
-01:50:27.447 OPEN_TOOL WASender.GeneralSettings
-01:50:27.557 TOOL_PRE WASender.GeneralSettings size={Width=668, Height=586} min={Width=0, Height=0} max={Width=0, Height=0}
-01:50:28.455 TOOL_POST WASender.GeneralSettings size={Width=668, Height=586} cs={Width=668, Height=586}
-01:50:28.815 SHOT 11-tool-config.png 668x586 title=Configurações Gerais
-01:50:28.830 OPEN_TOOL WASender.Warmer
-01:50:28.924 TOOL_PRE WASender.Warmer size={Width=747, Height=533} min={Width=0, Height=0} max={Width=0, Height=0}
-01:50:29.253 DISMISS_DIALOG title=O produto não está ativado.
-01:50:29.992 TOOL_POST WASender.Warmer size={Width=747, Height=533} cs={Width=731, Height=494}
-01:50:29.992 TREE Warmer name=Warmer dock=None vis=True bg=Color [A=255, R=5, G=5, B=5] fg=Color [A=255, R=242, G=244, B=242] b={X=20,Y=20,Width=747,Height=533} txt=Aquecedor de Contas
-01:50:29.992   TREE StepWizardControl name=stepWizardControl1 dock=Fill vis=True bg=Color [A=255, R=14, G=16, B=15] fg=Color [A=255, R=242, G=244, B=242] b={X=0,Y=0,Width=731,Height=494} txt=Preparar Aquecedor de Contas
-01:50:29.992     TREE Panel name=bodyPanel dock=Fill vis=True bg=Color [A=255, R=14, G=16, B=15] fg=Color [A=255, R=242, G=244, B=242] b={X=0,Y=32,Width=731,Height=416} txt=
-01:50:29.992       TREE ThemedTableLayoutPanel name=contentArea dock=Fill vis=True bg=Color [A=255, R=14, G=16, B=15] fg=Color [A=255, R=242, G=244, B=242] b={X=0,Y=59,Width=731,Height=357} txt=
-01:50:29.992         TREE WizardPageContainer name=pageContainer dock=Fill vis=True bg=Color [A=255, R=14, G=16, B=15] fg=Color [A=255, R=242, G=244, B=242] b={X=38,Y=0,Width=684,Height=338} txt=
-01:50:29.992       TREE ThemedTableLayoutPanel name=header dock=Top vis=True bg=Color [A=255, R=14, G=16, B=15] fg=Color [A=255, R=242, G=244, B=242] b={X=0,Y=0,Width=731,Height=59} txt=
-01:50:29.992         TREE Label name=headerLabel dock=None vis=True bg=Color [Transparent] fg=Color [A=255, R=242, G=244, B=242] b={X=38,Y=19,Width=131,Height=21} txt=Selecionar contas
-01:50:29.992     TREE Panel name=commandAreaBorder dock=Bottom vis=True bg=Color [A=255, R=14, G=16, B=15] fg=Color [A=255, R=242, G=244, B=242] b={X=0,Y=448,Width=731,Height=0} txt=
-01:50:29.992     TREE ThemedTableLayoutPanel name=commandArea dock=Bottom vis=True bg=Color [A=255, R=14, G=16, B=15] fg=Color [A=255, R=242, G=244, B=242] b={X=0,Y=448,Width=731,Height=46} txt=
-01:50:29.992       TREE FlowLayoutPanel name=commandAreaButtonFlowLayout dock=Fill vis=True bg=Color [Transparent] fg=Color [A=255, R=242, G=244, B=242] b={X=0,Y=10,Width=722,Height=27} txt=
-01:50:29.992         TREE Button name=cancelButton dock=None vis=True bg=Color [A=255, R=42, G=45, B=43] fg=Color [A=255, R=181, G=186, B=182] b={X=657,Y=0,Width=65,Height=27} txt=&Cancelar
-01:50:29.992         TREE Button name=nextButton dock=None vis=True bg=Color [A=255, R=42, G=45, B=43] fg=Color [A=255, R=181, G=186, B=182] b={X=588,Y=0,Width=64,Height=27} txt=&Próximo
-01:50:29.992     TREE ThemedTableLayoutPanel name=titleBar dock=Top vis=True bg=Color [Black] fg=Color [A=255, R=242, G=244, B=242] b={X=0,Y=0,Width=731,Height=32} txt=
-01:50:29.992       TREE ThemedLabel name=title dock=None vis=True bg=Color [Transparent] fg=Color [A=255, R=242, G=244, B=242] b={X=54,Y=6,Width=131,Height=19} txt=Aquecedor de Contas
-01:50:29.992       TREE ThemedLabel name=titleImage dock=None vis=True bg=Color [Transparent] fg=Color [A=255, R=242, G=244, B=242] b={X=34,Y=8,Width=12,Height=15} txt=
-01:50:29.992       TREE ThemedImageButton name=backButton dock=None vis=True bg=Color [Transparent] fg=Color [A=255, R=242, G=244, B=242] b={X=0,Y=0,Width=30,Height=30} txt=&Back
-01:50:30.336 SHOT 12-tool-aquecedor.png 747x533 title=Aquecedor de Contas
-01:50:30.352 OPEN_TOOL WASender.GroupsJoiner
-01:50:30.368 TOOL_PRE WASender.GroupsJoiner size={Width=1028, Height=621} min={Width=0, Height=0} max={Width=0, Height=0}
-01:50:30.665 DISMISS_DIALOG title=O produto não está ativado.
-01:50:31.290 TOOL_POST WASender.GroupsJoiner size={Width=1028, Height=621} cs={Width=1028, Height=621}
-01:50:31.681 SHOT 13-tool-grupos-joiner.png 1028x621 title=Entrar em Grupos Automaticamente
-01:50:31.697 ALL_DONE
+﻿01:58:10.825 RES_CHANGE 1440x900 rc=0
+01:58:10.841 SCREEN={X=0,Y=0,Width=1440,Height=900} WA={X=0,Y=0,Width=1440,Height=860} DPI=96x96 BIT=32
+01:58:10.903 BOOTSTRAP_OK
+01:58:11.232 DEFAULT_LANG=Portuguese
+01:58:11.654 MAIN_CREATED
+01:58:12.139 MAIN_SHOWN
+01:58:14.855 TOP_CTRL Panel dock=Fill vis=True bounds={X=235,Y=1,Width=1204,Height=858} children=4
+01:58:14.855 TOP_CTRL Panel dock=Left vis=True bounds={X=1,Y=1,Width=234,Height=858} children=9
+01:58:14.855 TOP_CTRL MaterialButton dock=None vis=False bounds={X=884,Y=14,Width=41,Height=36} children=0
+01:58:14.855 TOP_CTRL MaterialButton dock=None vis=False bounds={X=940,Y=14,Width=135,Height=36} children=0
+01:58:14.855 TOP_CTRL MaterialButton dock=None vis=False bounds={X=1093,Y=14,Width=45,Height=36} children=0
+01:58:14.855 TOP_CTRL ComboBox dock=None vis=False bounds={X=1157,Y=21,Width=92,Height=25} children=0
+01:58:14.855 TOP_CTRL Label dock=None vis=False bounds={X=1285,Y=26,Width=54,Height=17} children=0
+01:58:14.855 TOP_CTRL CheckBox dock=None vis=False bounds={X=1234,Y=21,Width=94,Height=21} children=0
+01:58:14.855 TOP_CTRL Label dock=None vis=False bounds={X=165,Y=24,Width=105,Height=17} children=0
+01:58:14.855 TOP_CHILDREN_TOTAL=13
+01:58:15.324 SHOT 01-envio-individual.png 1440x860 title=WAS A SENDER
+01:58:15.386 CLICK_SIDEBAR Envio em Grupos
+01:58:16.652 SHOT 02-envio-grupos.png 1440x860 title=WAS A SENDER
+01:58:16.684 CLICK_SIDEBAR Ferramentas Úteis
+01:58:20.636 SHOT 03-ferramentas.png 1440x860 title=WAS A SENDER
+01:58:20.651 CLICK_SIDEBAR Suporte & .wasmsg
+01:58:21.667 SHOT 04-suporte-wasmsg.png 1440x860 title=WAS A SENDER
+01:58:21.683 CLICK_SIDEBAR Envio Individual
+01:58:22.647 TREE TabPage name=tabPage3 dock=None vis=True bg=Color [A=255, R=14, G=16, B=15] fg=Color [A=255, R=242, G=244, B=242] b={X=0,Y=0,Width=480,Height=203} txt=Mensagem 1
+01:58:22.647   TREE TableLayoutPanel name=tableLayoutPanel1 dock=None vis=False bg=Color [A=255, R=5, G=5, B=5] fg=Color [A=255, R=242, G=244, B=242] b={X=6,Y=114,Width=468,Height=80} txt=
+01:58:22.647   TREE GroupBox name=groupBox1 dock=None vis=True bg=Color [A=255, R=20, G=23, B=21] fg=Color [A=255, R=181, G=186, B=182] b={X=260,Y=0,Width=220,Height=129} txt=Anexos
+01:58:22.647     TREE MaterialButton name=wasAbrirModelo dock=None vis=True bg=Color [A=255, R=5, G=5, B=5] fg=Color [A=255, R=242, G=244, B=242] b={X=114,Y=93,Width=98,Height=28} txt=ABRIR
+01:58:22.647     TREE MaterialButton name=wasSalvarModelo dock=None vis=True bg=Color [A=255, R=5, G=5, B=5] fg=Color [A=255, R=242, G=244, B=242] b={X=8,Y=93,Width=98,Height=28} txt=SALVAR
+01:58:22.647     TREE MaterialButton name=btnAddFileOne dock=None vis=True bg=Color [A=255, R=5, G=5, B=5] fg=Color [A=255, R=242, G=244, B=242] b={X=106,Y=16,Width=106,Height=28} txt=Arquivo
+01:58:22.647     TREE DataGridView name=dataGridView1 dock=None vis=True bg=Color [A=255, R=5, G=5, B=5] fg=Color [A=255, R=242, G=244, B=242] b={X=8,Y=50,Width=204,Height=40} txt=
+01:58:22.647   TREE Panel name= dock=None vis=True bg=Color [A=255, R=5, G=5, B=5] fg=Color [A=255, R=242, G=244, B=242] b={X=0,Y=0,Width=250,Height=129} txt=
+01:58:22.647     TREE MaterialMultiLineTextBox2 name=txtMsgOne dock=Fill vis=True bg=Color [A=255, R=5, G=5, B=5] fg=Color [A=255, R=242, G=244, B=242] b={X=1,Y=1,Width=248,Height=127} txt=
+01:58:22.647   TREE GroupBox name=groupBox11 dock=None vis=True bg=Color [A=255, R=20, G=23, B=21] fg=Color [A=255, R=181, G=186, B=182] b={X=0,Y=139,Width=480,Height=64} txt=Enquetes
+01:58:22.647     TREE WebBrowser name=webBrowser1 dock=None vis=True bg=Color [A=255, R=5, G=5, B=5] fg=Color [A=255, R=242, G=244, B=242] b={X=132,Y=18,Width=338,Height=38} txt=
+01:58:22.647     TREE MaterialButton name=materialButton19 dock=None vis=True bg=Color [A=255, R=5, G=5, B=5] fg=Color [A=255, R=242, G=244, B=242] b={X=10,Y=22,Width=112,Height=32} txt=Enquete
+01:58:22.647     TREE Panel name=panel1 dock=Fill vis=True bg=Color [A=255, R=5, G=5, B=5] fg=Color [A=255, R=242, G=244, B=242] b={X=2,Y=19,Width=476,Height=43} txt=
+01:58:22.647 TABMAIN dr={X=0,Y=0,Width=836,Height=566} b={X=0,Y=0,Width=836,Height=566}
+01:58:22.647 MT2 dr={X=0,Y=0,Width=480,Height=203} b={X=0,Y=0,Width=480,Height=203}
+01:58:23.086 SHOT 05-individual-1080.png 1080x700 title=WAS A SENDER
+01:58:23.086 OPEN_TOOL WASender.GetGroupMember
+01:58:23.133 TOOL_PRE WASender.GetGroupMember size={Width=794, Height=638} min={Width=0, Height=0} max={Width=0, Height=0}
+01:58:23.633 DISMISS_DIALOG title=O produto não está ativado.
+01:58:24.040 TOOL_POST WASender.GetGroupMember size={Width=794, Height=638} cs={Width=794, Height=638}
+01:58:24.399 SHOT 06-tool-membros.png 794x638 title=Extrair Membros de Grupos
+01:58:24.399 OPEN_TOOL WASender.NumberFilter
+01:58:24.431 TOOL_PRE WASender.NumberFilter size={Width=1033, Height=659} min={Width=0, Height=0} max={Width=0, Height=0}
+01:58:25.042 DISMISS_DIALOG title=O produto não está ativado.
+01:58:25.354 TOOL_POST WASender.NumberFilter size={Width=1033, Height=659} cs={Width=1033, Height=659}
+01:58:25.760 SHOT 07-tool-filtro.png 1033x659 title=Filtro de Números
+01:58:25.776 OPEN_TOOL WaAutoReplyBot.WaAutoReplyForm
+01:58:25.792 TOOL_PRE WaAutoReplyBot.WaAutoReplyForm size={Width=886, Height=616} min={Width=0, Height=0} max={Width=0, Height=0}
+01:58:26.449 DISMISS_DIALOG title=O produto não está ativado.
+01:58:26.762 TOOL_POST WaAutoReplyBot.WaAutoReplyForm size={Width=896, Height=616} cs={Width=896, Height=616}
+01:58:27.184 SHOT 08-tool-bot.png 896x616 title=Bot de Resposta Automática
+01:58:27.184 OPEN_TOOL WASender.AllSchedules
+01:58:27.200 TOOL_PRE WASender.AllSchedules size={Width=777, Height=437} min={Width=0, Height=0} max={Width=0, Height=0}
+01:58:28.089 TOOL_POST WASender.AllSchedules size={Width=777, Height=437} cs={Width=777, Height=437}
+01:58:28.464 SHOT 09-tool-agendamentos.png 777x437 title=Agendamentos de Envio
+01:58:28.464 OPEN_TOOL WASender.ManageAccounts
+01:58:28.479 TOOL_PRE WASender.ManageAccounts size={Width=610, Height=437} min={Width=0, Height=0} max={Width=0, Height=0}
+01:58:29.449 TOOL_POST WASender.ManageAccounts size={Width=618, Height=437} cs={Width=618, Height=437}
+01:58:29.793 SHOT 10-tool-contas.png 618x437 title=Gerenciar Contas
+01:58:29.793 OPEN_TOOL WASender.GeneralSettings
+01:58:29.887 TOOL_PRE WASender.GeneralSettings size={Width=668, Height=586} min={Width=0, Height=0} max={Width=0, Height=0}
+01:58:30.805 TOOL_POST WASender.GeneralSettings size={Width=668, Height=586} cs={Width=668, Height=586}
+01:58:31.228 SHOT 11-tool-config.png 668x586 title=Configurações Gerais
+01:58:31.228 OPEN_TOOL WASender.Warmer
+01:58:31.321 TOOL_PRE WASender.Warmer size={Width=747, Height=533} min={Width=0, Height=0} max={Width=0, Height=0}
+01:58:32.090 DISMISS_DIALOG title=O produto não está ativado.
+01:58:32.387 TOOL_POST WASender.Warmer size={Width=747, Height=533} cs={Width=731, Height=494}
+01:58:32.387 TREE Warmer name=Warmer dock=None vis=True bg=Color [A=255, R=5, G=5, B=5] fg=Color [A=255, R=242, G=244, B=242] b={X=20,Y=20,Width=747,Height=533} txt=Aquecedor de Contas
+01:58:32.387   TREE StepWizardControl name=stepWizardControl1 dock=Fill vis=True bg=Color [A=255, R=14, G=16, B=15] fg=Color [A=255, R=242, G=244, B=242] b={X=0,Y=0,Width=731,Height=494} txt=Preparar Aquecedor de Contas
+01:58:32.387     TREE Panel name=bodyPanel dock=Fill vis=True bg=Color [A=255, R=14, G=16, B=15] fg=Color [A=255, R=242, G=244, B=242] b={X=0,Y=32,Width=731,Height=416} txt=
+01:58:32.387       TREE ThemedTableLayoutPanel name=contentArea dock=Fill vis=True bg=Color [A=255, R=14, G=16, B=15] fg=Color [A=255, R=242, G=244, B=242] b={X=0,Y=59,Width=731,Height=357} txt=
+01:58:32.387         TREE WizardPageContainer name=pageContainer dock=Fill vis=True bg=Color [A=255, R=14, G=16, B=15] fg=Color [A=255, R=242, G=244, B=242] b={X=38,Y=0,Width=684,Height=338} txt=
+01:58:32.387       TREE ThemedTableLayoutPanel name=header dock=Top vis=True bg=Color [A=255, R=14, G=16, B=15] fg=Color [A=255, R=242, G=244, B=242] b={X=0,Y=0,Width=731,Height=59} txt=
+01:58:32.387         TREE Label name=headerLabel dock=None vis=True bg=Color [Transparent] fg=Color [A=255, R=242, G=244, B=242] b={X=38,Y=19,Width=131,Height=21} txt=Selecionar contas
+01:58:32.387     TREE Panel name=commandAreaBorder dock=Bottom vis=True bg=Color [A=255, R=14, G=16, B=15] fg=Color [A=255, R=242, G=244, B=242] b={X=0,Y=448,Width=731,Height=0} txt=
+01:58:32.387     TREE ThemedTableLayoutPanel name=commandArea dock=Bottom vis=True bg=Color [A=255, R=20, G=23, B=21] fg=Color [A=255, R=242, G=244, B=242] b={X=0,Y=448,Width=731,Height=46} txt=
+01:58:32.387       TREE FlowLayoutPanel name=commandAreaButtonFlowLayout dock=Fill vis=True bg=Color [A=255, R=20, G=23, B=21] fg=Color [A=255, R=242, G=244, B=242] b={X=0,Y=10,Width=722,Height=27} txt=
+01:58:32.387         TREE Button name=cancelButton dock=None vis=True bg=Color [A=255, R=42, G=45, B=43] fg=Color [A=255, R=181, G=186, B=182] b={X=657,Y=0,Width=65,Height=27} txt=&Cancelar
+01:58:32.387         TREE Button name=nextButton dock=None vis=True bg=Color [A=255, R=85, G=107, B=47] fg=Color [A=255, R=242, G=244, B=242] b={X=588,Y=0,Width=64,Height=27} txt=&Próximo
+01:58:32.387     TREE ThemedTableLayoutPanel name=titleBar dock=Top vis=True bg=Color [A=255, R=20, G=23, B=21] fg=Color [A=255, R=242, G=244, B=242] b={X=0,Y=0,Width=731,Height=32} txt=
+01:58:32.387       TREE ThemedLabel name=title dock=None vis=True bg=Color [Transparent] fg=Color [A=255, R=242, G=244, B=242] b={X=54,Y=6,Width=131,Height=19} txt=Aquecedor de Contas
+01:58:32.387       TREE ThemedLabel name=titleImage dock=None vis=False bg=Color [Transparent] fg=Color [A=255, R=242, G=244, B=242] b={X=34,Y=8,Width=12,Height=15} txt=
+01:58:32.387       TREE ThemedImageButton name=backButton dock=None vis=True bg=Color [Transparent] fg=Color [A=255, R=242, G=244, B=242] b={X=0,Y=0,Width=30,Height=30} txt=&Back
+01:58:32.716 SHOT 12-tool-aquecedor.png 747x533 title=Aquecedor de Contas
+01:58:32.716 OPEN_TOOL WASender.GroupsJoiner
+01:58:32.747 TOOL_PRE WASender.GroupsJoiner size={Width=1028, Height=621} min={Width=0, Height=0} max={Width=0, Height=0}
+01:58:33.498 DISMISS_DIALOG title=O produto não está ativado.
+01:58:33.655 TOOL_POST WASender.GroupsJoiner size={Width=1028, Height=621} cs={Width=1028, Height=621}
+01:58:34.077 SHOT 13-tool-grupos-joiner.png 1028x621 title=Entrar em Grupos Automaticamente
+01:58:34.093 ALL_DONE
