@@ -1,0 +1,2446 @@
+[
+  {
+    "name": "AppName",
+    "value": "WAS A SENDER"
+  },
+  {
+    "name": "Column1",
+    "value": "Coluna 1"
+  },
+  {
+    "name": "Number",
+    "value": "Número"
+  },
+  {
+    "name": "Column2",
+    "value": "Coluna 2"
+  },
+  {
+    "name": "DownloadSample",
+    "value": "Baixar exemplo"
+  },
+  {
+    "name": "UploadSampleExcel",
+    "value": "Carregar Excel"
+  },
+  {
+    "name": "ContectSender",
+    "value": "Envio Individual"
+  },
+  {
+    "name": "GroupSender",
+    "value": "Envio em Grupos"
+  },
+  {
+    "name": "Tools",
+    "value": "Ferramentas Úteis"
+  },
+  {
+    "name": "Filedownloadedsuccessfully",
+    "value": "Arquivo baixado com sucesso!"
+  },
+  {
+    "name": "WABulkSender",
+    "value": "Enviar mensagens em massa"
+  },
+  {
+    "name": "SelectExcel",
+    "value": "Selecionar arquivo Excel"
+  },
+  {
+    "name": "PleaseselectExcelfilesformatonly",
+    "value": "Selecione apenas arquivos Excel (.xls ou .xlsx)"
+  },
+  {
+    "name": "AddNew",
+    "value": "Adicionar novo"
+  },
+  {
+    "name": "KeyMarkers",
+    "value": "Marcadores Chave"
+  },
+  {
+    "name": "AddKeyMarker",
+    "value": "Adicionar Marcador Chave"
+  },
+  {
+    "name": "SaveNClose",
+    "value": "Salvar e fechar"
+  },
+  {
+    "name": "KeyMarkerFormatinIncorrect",
+    "value": "Formato do marcador chave incorreto"
+  },
+  {
+    "name": "OK",
+    "value": "OK"
+  },
+  {
+    "name": "SelectedKeyMarkeralreadyExist",
+    "value": "O marcador chave selecionado já existe"
+  },
+  {
+    "name": "Delete",
+    "value": "Excluir"
+  },
+  {
+    "name": "WrongKey",
+    "value": "O marcador chave deve começar com {{ KEY : "
+  },
+  {
+    "name": "Target",
+    "value": "Lista de Contatos"
+  },
+  {
+    "name": "Messages",
+    "value": "Mensagens"
+  },
+  {
+    "name": "MessageOne",
+    "value": "Mensagem 1"
+  },
+  {
+    "name": "MessageTwo",
+    "value": "Mensagem 2"
+  },
+  {
+    "name": "MessageThree",
+    "value": "Mensagem 3"
+  },
+  {
+    "name": "MessageFour",
+    "value": "Mensagem 4"
+  },
+  {
+    "name": "MessageFive",
+    "value": "Mensagem 5"
+  },
+  {
+    "name": "Attachments",
+    "value": "Anexos"
+  },
+  {
+    "name": "Addfile",
+    "value": "Adicionar arquivo"
+  },
+  {
+    "name": "Yourfirstmessage",
+    "value": "* Digite sua primeira mensagem"
+  },
+  {
+    "name": "YourSecondmessage",
+    "value": "Digite sua segunda mensagem"
+  },
+  {
+    "name": "YourThirdmessage",
+    "value": "Digite sua terceira mensagem"
+  },
+  {
+    "name": "YourFourthmessage",
+    "value": "Digite sua quarta mensagem"
+  },
+  {
+    "name": "YourFifthmessage",
+    "value": "Digite sua quinta mensagem"
+  },
+  {
+    "name": "DelaySettings",
+    "value": "Configurações de Atraso"
+  },
+  {
+    "name": "Wait",
+    "value": "Aguardar"
+  },
+  {
+    "name": "secondsafterevery",
+    "value": "segundos após cada"
+  },
+  {
+    "name": "to",
+    "value": "a"
+  },
+  {
+    "name": "Clear",
+    "value": "Limpar"
+  },
+  {
+    "name": "StartCampaign",
+    "value": "Iniciar campanha"
+  },
+  {
+    "name": "secondsbeforeeverymessage",
+    "value": "segundos antes de cada mensagem"
+  },
+  {
+    "name": "AddKeyMarkers",
+    "value": "Adicionar Marcadores Chave"
+  },
+  {
+    "name": "RandomNumber",
+    "value": "Número aleatório"
+  },
+  {
+    "name": "PleaseEnterCampaignName",
+    "value": "Insira o nome da campanha"
+  },
+  {
+    "name": "CampaignName",
+    "value": "Nome da campanha"
+  },
+  {
+    "name": "UntitledGroupCampaign",
+    "value": "Campanha de grupo sem título"
+  },
+  {
+    "name": "UntitledCampaign",
+    "value": "Campanha sem título"
+  },
+  {
+    "name": "RowNo",
+    "value": "Nº da linha"
+  },
+  {
+    "name": "Errors",
+    "value": "Erros"
+  },
+  {
+    "name": "WhatsAppBot",
+    "value": "Bot de Resposta Automática"
+  },
+  {
+    "name": "Rules",
+    "value": "Regras"
+  },
+  {
+    "name": "AddRule",
+    "value": "Adicionar regra"
+  },
+  {
+    "name": "Log",
+    "value": "Registros"
+  },
+  {
+    "name": "Status",
+    "value": "Status"
+  },
+  {
+    "name": "Start",
+    "value": "Iniciar"
+  },
+  {
+    "name": "Stop",
+    "value": "Parar"
+  },
+  {
+    "name": "IsActive",
+    "value": "Ativo"
+  },
+  {
+    "name": "UserInput",
+    "value": "Mensagem recebida"
+  },
+  {
+    "name": "Type",
+    "value": "Tipo"
+  },
+  {
+    "name": "Match",
+    "value": "Corresponde"
+  },
+  {
+    "name": "ReplySend",
+    "value": "Resposta enviada"
+  },
+  {
+    "name": "NotMatch",
+    "value": "Não corresponde"
+  },
+  {
+    "name": "Fallback",
+    "value": "Resposta padrão"
+  },
+  {
+    "name": "PleaseaddRules",
+    "value": "Adicione pelo menos uma regra"
+  },
+  {
+    "name": "Run",
+    "value": "Iniciar"
+  },
+  {
+    "name": "InitiateWhatsAppScaneQRCodefromyourrmobile",
+    "value": "Escaneie o QR Code do WhatsApp com seu celular"
+  },
+  {
+    "name": "ClicktoInitiate",
+    "value": "Escanear QR Code"
+  },
+  {
+    "name": "ChatName",
+    "value": "Contato / Grupo"
+  },
+  {
+    "name": "ImportentNotes",
+    "value": "Avisos importantes"
+  },
+  {
+    "name": "Keepapplicationopenwhilesendingmessagesanduntilallmessagesaresentfromyourmobile",
+    "value": "1) Mantenha o aplicativo aberto durante o envio até que todas as mensagens saiam do seu celular."
+  },
+  {
+    "name": "ClearWhatsAppchathistoryafter5001000150020000messagesasperyourphoneconfiguration",
+    "value": "2) Limpe o histórico de conversas do WhatsApp periodicamente conforme a capacidade do seu aparelho."
+  },
+  {
+    "name": "WaSendertendstosubmitmessagestoyourphoneisnotresponsiblefordeliveryofthemessage",
+    "value": "3) O aplicativo envia as mensagens através do seu celular e não se responsabiliza pela entrega final."
+  },
+  {
+    "name": "Completed",
+    "value": "Concluído"
+  },
+  {
+    "name": "PleasefollowStepNo1FirstInitialiseWhatsapp",
+    "value": "Siga o passo 1 e inicialize o WhatsApp primeiro."
+  },
+  {
+    "name": "Processisalreadyrunning",
+    "value": "O processo já está em execução"
+  },
+  {
+    "name": "RunGroup",
+    "value": "Executar Envio em Grupos"
+  },
+  {
+    "name": "KeyMarker",
+    "value": "Marcador Chave"
+  },
+  {
+    "name": "Select",
+    "value": "Selecionar"
+  },
+  {
+    "name": "GroupsJoiner",
+    "value": "Entrar em Grupos Automaticamente"
+  },
+  {
+    "name": "GroupJoin",
+    "value": "Entrada em grupo"
+  },
+  {
+    "name": "secondsbeforeeveryGroupJoin",
+    "value": "segundos antes de cada entrada"
+  },
+  {
+    "name": "StartJoining",
+    "value": "Iniciar entrada"
+  },
+  {
+    "name": "GroupLink",
+    "value": "Link do grupo"
+  },
+  {
+    "name": "PleaseFollowStepnoThree",
+    "value": "Siga o passo 3."
+  },
+  {
+    "name": "GrabGroupLinks",
+    "value": "Links de Grupos na Web"
+  },
+  {
+    "name": "OpenBrowser",
+    "value": "Abrir navegador"
+  },
+  {
+    "name": "Clickbellowbuttontoopenbrowser",
+    "value": "Clique no botão abaixo para abrir o navegador"
+  },
+  {
+    "name": "Navigatetoanywebsitewherelistedgrouplinkstheclickbellowbellowbuton",
+    "value": "Acesse qualquer site com links de grupos e clique no botão abaixo."
+  },
+  {
+    "name": "StartGrabbing",
+    "value": "Iniciar extração"
+  },
+  {
+    "name": "NoGroupLinkfoundincurrentPage",
+    "value": "Nenhum link de grupo encontrado na página atual"
+  },
+  {
+    "name": "GrabChatList",
+    "value": "Extrair Lista de Conversas"
+  },
+  {
+    "name": "InitiateWhatsAppScaneQRCodefromyourmobile",
+    "value": "Escaneie o QR Code do WhatsApp com seu celular"
+  },
+  {
+    "name": "GetGroupMember",
+    "value": "Extrair Membros de Grupos"
+  },
+  {
+    "name": "OpenanyGroupchatClickbuttonbellow",
+    "value": "Abra qualquer grupo e clique no botão abaixo."
+  },
+  {
+    "name": "PleaseGotoanygroupchat",
+    "value": "Abra qualquer conversa em grupo."
+  },
+  {
+    "name": "fallback",
+    "value": "resposta padrão"
+  },
+  {
+    "name": "Usefallback",
+    "value": "Usar resposta padrão (fallback)"
+  },
+  {
+    "name": "If",
+    "value": "Se..."
+  },
+  {
+    "name": "UserSend",
+    "value": "Usuário enviar..."
+  },
+  {
+    "name": "Condition",
+    "value": "Condição"
+  },
+  {
+    "name": "Which",
+    "value": "Que"
+  },
+  {
+    "name": "ThenReplywith",
+    "value": "Então responder com..."
+  },
+  {
+    "name": "AddMessage",
+    "value": "Adicionar mensagem"
+  },
+  {
+    "name": "Message",
+    "value": "Mensagem"
+  },
+  {
+    "name": "Cancel",
+    "value": "Cancelar"
+  },
+  {
+    "name": "Save",
+    "value": "Salvar"
+  },
+  {
+    "name": "Confirm",
+    "value": "Confirmar"
+  },
+  {
+    "name": "AreyousuretodeletethisRule",
+    "value": "Tem certeza de que deseja excluir esta regra?"
+  },
+  {
+    "name": "ReplyMessage",
+    "value": "Mensagem de resposta"
+  },
+  {
+    "name": "TypeYourMessagehere",
+    "value": "Digite sua mensagem aqui"
+  },
+  {
+    "name": "Files",
+    "value": "Arquivos"
+  },
+  {
+    "name": "Add",
+    "value": "Adicionar"
+  },
+  {
+    "name": "GroupNames",
+    "value": "Nome do grupo"
+  },
+  {
+    "name": "PleaseCheckMobileNumberyouhaveadded",
+    "value": "Verifique o número de celular informado."
+  },
+  {
+    "name": "ShouldNotbeempty",
+    "value": "Não deve estar vazio"
+  },
+  {
+    "name": "ContactNumberShouldNotbeEmpty",
+    "value": "O número de contato não deve estar vazio"
+  },
+  {
+    "name": "MessageShouldNotbeEmpty",
+    "value": "A mensagem não deve estar vazia"
+  },
+  {
+    "name": "delayAfterMessagesShouldNotbeEmpty",
+    "value": "Informe o intervalo após o lote de mensagens."
+  },
+  {
+    "name": "delayAfterMessagesFromShouldNotbeEmpty",
+    "value": "Informe o tempo mínimo de espera após o lote."
+  },
+  {
+    "name": "delayAfterMessagesTOShouldNotbeEmpty",
+    "value": "Informe o tempo máximo de espera após o lote."
+  },
+  {
+    "name": "delayAfterEveryMessageFromShouldNotbeEmpty",
+    "value": "Informe o tempo mínimo antes de cada mensagem."
+  },
+  {
+    "name": "delayAfterEveryMessageToShouldNotbeEmpty",
+    "value": "Informe o tempo máximo antes de cada mensagem."
+  },
+  {
+    "name": "ShouldGraterthenoero",
+    "value": "Deve ser maior que 0"
+  },
+  {
+    "name": "delayAfterMessages_ShouldGraterthenoero",
+    "value": "A quantidade de mensagens do lote deve ser maior que 0."
+  },
+  {
+    "name": "delayAfterMessagesFrom_ShouldGraterthenoero",
+    "value": "O tempo mínimo após o lote deve ser maior que 0."
+  },
+  {
+    "name": "delayAfterMessagesTo_ShouldGraterthenoero",
+    "value": "O tempo máximo após o lote deve ser maior que 0."
+  },
+  {
+    "name": "delayAfterEveryMessageFrom_ShouldGraterthenoero",
+    "value": "O tempo mínimo antes de cada mensagem deve ser maior que 0."
+  },
+  {
+    "name": "delayAfterEveryMessageTo_ShouldGraterthenoero",
+    "value": "O tempo máximo antes de cada mensagem deve ser maior que 0."
+  },
+  {
+    "name": "thetoamountismustbegraterthenstartingamount",
+    "value": "O valor final deve ser maior que o valor inicial."
+  },
+  {
+    "name": "UsermessageMustEmptyincaseoffallback",
+    "value": "Deixe a mensagem do usuário vazia ao usar resposta padrão."
+  },
+  {
+    "name": "PleaseAddatleastoneMessage",
+    "value": "Adicione pelo menos uma mensagem"
+  },
+  {
+    "name": "PleaseEnterAmessage",
+    "value": "Digite uma mensagem."
+  },
+  {
+    "name": "PleaseaddatleastoneGroupinlist",
+    "value": "Adicione pelo menos um grupo na lista"
+  },
+  {
+    "name": "PleaseaddatleastoneContactinlist",
+    "value": "Adicione pelo menos um contato na lista"
+  },
+  {
+    "name": "ClickbellowButton",
+    "value": "1) Clique no botão abaixo"
+  },
+  {
+    "name": "ScanQRCode",
+    "value": "2) Escaneie o QR Code"
+  },
+  {
+    "name": "WaitfortheExcel",
+    "value": "3) Aguarde a exportação"
+  },
+  {
+    "name": "Now",
+    "value": "Agora"
+  },
+  {
+    "name": "GrabNow",
+    "value": "Extrair agora"
+  },
+  {
+    "name": "GrabGroupMembers",
+    "value": "Extrair Membros de Grupos"
+  },
+  {
+    "name": "ClickbellowButtonScanQRCode",
+    "value": "1) Clique no botão abaixo e escaneie o QR Code"
+  },
+  {
+    "name": "OpenAnyGroup",
+    "value": "2) Abra qualquer grupo"
+  },
+  {
+    "name": "GrabWhatsAppGroupLinksfromwebpage",
+    "value": "Links de Grupos na Web"
+  },
+  {
+    "name": "OpenAnywebpagewheregivengrouplinks",
+    "value": "2) Abra uma página com links de grupos"
+  },
+  {
+    "name": "ThenClickonSTARTButton",
+    "value": "3) Clique no botão Iniciar"
+  },
+  {
+    "name": "AutoGroupJoiner",
+    "value": "Entrar em Grupos Automaticamente"
+  },
+  {
+    "name": "AddUploadGroupLinks",
+    "value": "1) Adicionar ou carregar links de grupos"
+  },
+  {
+    "name": "ScanWAQRCode",
+    "value": "2) Escaneie o QR Code"
+  },
+  {
+    "name": "StartNow",
+    "value": "Iniciar agora"
+  },
+  {
+    "name": "WhatsAppAutoResponderBot",
+    "value": "Bot de Resposta Automática"
+  },
+  {
+    "name": "SetRules",
+    "value": "1) Defina as regras"
+  },
+  {
+    "name": "AddReplyMessages",
+    "value": "2) Adicionar mensagens de resposta"
+  },
+  {
+    "name": "GeneralSettings",
+    "value": "Configurações Gerais"
+  },
+  {
+    "name": "ChromeProfilePath",
+    "value": "Caminho do perfil do Chrome"
+  },
+  {
+    "name": "InputPathisnotCorrectfolderpath",
+    "value": "O caminho informado não é uma pasta válida."
+  },
+  {
+    "name": "SettingsSavedSuccessfully",
+    "value": "Configurações salvas com sucesso!"
+  },
+  {
+    "name": "MessageSendingType",
+    "value": "Tipo de envio de mensagem"
+  },
+  {
+    "name": "CopyPaste",
+    "value": "Copiar e colar"
+  },
+  {
+    "name": "Typeamessage",
+    "value": "Digitar mensagem"
+  },
+  {
+    "name": "Activate",
+    "value": "Ativar"
+  },
+  {
+    "name": "ActivateAppName",
+    "value": "Ativar WAS A SENDER"
+  },
+  {
+    "name": "YourActivationCodeis",
+    "value": "Seu código de ativação:"
+  },
+  {
+    "name": "ProvideYourActivationKeyHere",
+    "value": "Informe sua chave de ativação aqui"
+  },
+  {
+    "name": "ActivateNow",
+    "value": "Ativar agora"
+  },
+  {
+    "name": "Exit",
+    "value": "Sair"
+  },
+  {
+    "name": "ActivationSuccessfull",
+    "value": "Ativação concluída com sucesso!"
+  },
+  {
+    "name": "InvalidActivationKey",
+    "value": "Chave de ativação inválida"
+  },
+  {
+    "name": "LanguageIsSet",
+    "value": "Idioma salvo. Reinicie o aplicativo para aplicar em todas as telas."
+  },
+  {
+    "name": "Name",
+    "value": "Nome"
+  },
+  {
+    "name": "WhatsAppNumberFilter",
+    "value": "Filtro de Números"
+  },
+  {
+    "name": "AddUploadNumbers",
+    "value": "1) Adicionar ou carregar números"
+  },
+  {
+    "name": "NumberCheck",
+    "value": "Verificação de número"
+  },
+  {
+    "name": "secondsbeforeeveryNumberCheck",
+    "value": "segundos antes de cada verificação"
+  },
+  {
+    "name": "StartChecking",
+    "value": "Iniciar verificação"
+  },
+  {
+    "name": "ContactListGrabber",
+    "value": "Extrair Lista de Contatos"
+  },
+  {
+    "name": "HitGrabNowButton",
+    "value": "2) Clique em Extrair agora"
+  },
+  {
+    "name": "GrabActiveGroupMembers",
+    "value": "Extrair Membros Ativos"
+  },
+  {
+    "name": "TotalFound ",
+    "value": "Total encontrado"
+  },
+  {
+    "name": "Export",
+    "value": "Exportar"
+  },
+  {
+    "name": "Nothingtoexport",
+    "value": "Nada para exportar"
+  },
+  {
+    "name": "GoogleMapDataEExtractor",
+    "value": "Extrator do Google Maps"
+  },
+  {
+    "name": "Usethatwindowtosearchforbusinessesandwhensearchresultsareshown",
+    "value": "Use a janela aberta para pesquisar empresas. Quando os resultados aparecerem, clique em Iniciar extração."
+  },
+  {
+    "name": "PleaseSearchsomething",
+    "value": "Por favor, pesquise algo"
+  },
+  {
+    "name": "ImportInWaSender",
+    "value": "Importar números"
+  },
+  {
+    "name": "EnterCountryCode",
+    "value": "Digite o código do país"
+  },
+  {
+    "name": "SearchYourQUeryonGMap",
+    "value": "Pesquise sua consulta no Google Maps"
+  },
+  {
+    "name": "HitStart",
+    "value": "Clique em Iniciar"
+  },
+  {
+    "name": "Count",
+    "value": "Total"
+  },
+  {
+    "name": "ReviewCount",
+    "value": "Avaliações"
+  },
+  {
+    "name": "Catagory",
+    "value": "Categoria"
+  },
+  {
+    "name": "MobileNumber",
+    "value": "Número de celular"
+  },
+  {
+    "name": "Address",
+    "value": "Endereço"
+  },
+  {
+    "name": "Website",
+    "value": "Site"
+  },
+  {
+    "name": "PlusCode",
+    "value": "Plus Code"
+  },
+  {
+    "name": "AddCountryCode",
+    "value": "Adicionar código do país"
+  },
+  {
+    "name": "One",
+    "value": "1) "
+  },
+  {
+    "name": "Two",
+    "value": "2) "
+  },
+  {
+    "name": "Three",
+    "value": "3) "
+  },
+  {
+    "name": "Rating",
+    "value": "Avaliação"
+  },
+  {
+    "name": "AddButtons",
+    "value": "Adicionar"
+  },
+  {
+    "name": "Buttons",
+    "value": "Botões"
+  },
+  {
+    "name": "ButtonMessage",
+    "value": "Mensagem do botão"
+  },
+  {
+    "name": "ButtonText",
+    "value": "Texto do botão"
+  },
+  {
+    "name": "ButtonType",
+    "value": "Tipo de botão"
+  },
+  {
+    "name": "NormalButton",
+    "value": "Normal"
+  },
+  {
+    "name": "Link",
+    "value": "Link"
+  },
+  {
+    "name": "PhoneNumber",
+    "value": "Telefone"
+  },
+  {
+    "name": "EnterURL",
+    "value": "Cole o link"
+  },
+  {
+    "name": "EnterPhoneNumber",
+    "value": "Digite o número do telefone"
+  },
+  {
+    "name": "AddButton",
+    "value": "Adicionar"
+  },
+  {
+    "name": "GrabAllSavedContacts",
+    "value": "Extrair todos os contatos"
+  },
+  {
+    "name": "GrabAllGroups",
+    "value": "Extrair todos os grupos"
+  },
+  {
+    "name": "ChooseGroup",
+    "value": "Escolher grupo"
+  },
+  {
+    "name": "PleaseSelectGroup",
+    "value": "Por favor, selecione o grupo"
+  },
+  {
+    "name": "CopyPasteNumber",
+    "value": "Copiar e colar números"
+  },
+  {
+    "name": "Import",
+    "value": "Importar"
+  },
+  {
+    "name": "YourSearchterm",
+    "value": "Seu termo de pesquisa"
+  },
+  {
+    "name": "AddCaption",
+    "value": "Adicionar legenda"
+  },
+  {
+    "name": "Caption",
+    "value": "Legenda"
+  },
+  {
+    "name": "File",
+    "value": "Arquivo"
+  },
+  {
+    "name": "BulkAddGroupMembers",
+    "value": "Adicionar Membros em Massa"
+  },
+  {
+    "name": "NumberAdd",
+    "value": "Adicionar número"
+  },
+  {
+    "name": "secondsbeforeeveryNumberAdd",
+    "value": "segundos antes de cada adição"
+  },
+  {
+    "name": "StartAdding",
+    "value": "Iniciar adição"
+  },
+  {
+    "name": "ClickButtonbellow",
+    "value": "Clique no botão abaixo"
+  },
+  {
+    "name": "UploadNumbersExcel",
+    "value": "Carregar números do Excel"
+  },
+  {
+    "name": "SelectGroupandGo",
+    "value": "Selecione o grupo e inicie"
+  },
+  {
+    "name": "GroupFinder",
+    "value": "Localizador de Grupos"
+  },
+  {
+    "name": "GroupSubject",
+    "value": "Assunto do grupo"
+  },
+  {
+    "name": "Search",
+    "value": "Buscar"
+  },
+  {
+    "name": "ImportInGroupJoiner",
+    "value": "Importar em Entrar em Grupos"
+  },
+  {
+    "name": "EnterYourSubject",
+    "value": "2) Digite seu assunto"
+  },
+  {
+    "name": "StartFinding",
+    "value": "3) Iniciar busca"
+  },
+  {
+    "name": "GroupName",
+    "value": "Nome do grupo"
+  },
+  {
+    "name": "Pause",
+    "value": "Pausar"
+  },
+  {
+    "name": "RatingCount",
+    "value": "Avaliação"
+  },
+  {
+    "name": "AttachWithMainMessage",
+    "value": "Com mensagem principal"
+  },
+  {
+    "name": "clossinghour",
+    "value": "Horário de fechamento"
+  },
+  {
+    "name": "latitude",
+    "value": "Latitude"
+  },
+  {
+    "name": "longitude",
+    "value": "Longitude"
+  },
+  {
+    "name": "instagramprofile",
+    "value": "Perfil do Instagram"
+  },
+  {
+    "name": "facebookprofile",
+    "value": "Perfil do Facebook"
+  },
+  {
+    "name": "linkedinprofile",
+    "value": "Perfil do LinkedIn"
+  },
+  {
+    "name": "twitterprofile",
+    "value": "Perfil do Twitter"
+  },
+  {
+    "name": "EmailId",
+    "value": "E-mail"
+  },
+  {
+    "name": "GenerateNumbers",
+    "value": "Gerar números"
+  },
+  {
+    "name": "Increment",
+    "value": "Incremento"
+  },
+  {
+    "name": "Quentity",
+    "value": "Quantidade"
+  },
+  {
+    "name": "CountryCode",
+    "value": "Código do país"
+  },
+  {
+    "name": "BulkGroupGenerator",
+    "value": "Gerador de Grupos em Massa"
+  },
+  {
+    "name": "GroupNameSettings",
+    "value": "Configurações do nome do grupo"
+  },
+  {
+    "name": "GroupNamePrefix",
+    "value": "Prefixo do nome do grupo"
+  },
+  {
+    "name": "GroupNameSuffix",
+    "value": "Sufixo do nome do grupo"
+  },
+  {
+    "name": "DefaultNumberAdd",
+    "value": "Número padrão para adicionar"
+  },
+  {
+    "name": "GenerateTotalGroups",
+    "value": "Quantidade de grupos"
+  },
+  {
+    "name": "Validate",
+    "value": "Validar"
+  },
+  {
+    "name": "GroupCreate",
+    "value": "Criação de grupo"
+  },
+  {
+    "name": "secondsbeforeeveryGroupCreate",
+    "value": "segundos antes de cada criação"
+  },
+  {
+    "name": "IsNotValid",
+    "value": "Não é válido"
+  },
+  {
+    "name": "DontCheckNumberStatusBeforeSendingMessage",
+    "value": "Não verificar o status do número antes de enviar"
+  },
+  {
+    "name": "ProvideInputs",
+    "value": "Preencha os campos"
+  },
+  {
+    "name": "StartGenerating",
+    "value": "Iniciar geração"
+  },
+  {
+    "name": "ChromeEXEpath",
+    "value": "Caminho do executável do Chrome"
+  },
+  {
+    "name": "CheckforInternalUpdate",
+    "value": "Verificar atualização interna"
+  },
+  {
+    "name": "UpdateChromeDriver",
+    "value": "Atualizar ChromeDriver"
+  },
+  {
+    "name": "clearsessions",
+    "value": "Limpar sessões"
+  },
+  {
+    "name": "ClearProfileCache",
+    "value": "Limpar cache do perfil"
+  },
+  {
+    "name": "ClearBOTCache",
+    "value": "Limpar cache do bot"
+  },
+  {
+    "name": "About",
+    "value": "Sobre"
+  },
+  {
+    "name": "UpdateCHromeDriverMethodOne",
+    "value": "Atualizar ChromeDriver - Método 1"
+  },
+  {
+    "name": "UpdateCHromeDriverMethodTwo",
+    "value": "Atualizar ChromeDriver - Método 2"
+  },
+  {
+    "name": "SendGroupInvitationcodeiffail",
+    "value": "Enviar código de convite de grupo se falhar"
+  },
+  {
+    "name": "GrabImages",
+    "value": "Capturar imagens"
+  },
+  {
+    "name": "ImagesFolder",
+    "value": "Pasta de Imagens"
+  },
+  {
+    "name": "GrabEmailId",
+    "value": "Capturar e-mail"
+  },
+  {
+    "name": "GoogleContactsCSVGenerator",
+    "value": "Gerador de CSV Google"
+  },
+  {
+    "name": "GenrateRandomName",
+    "value": "Gerar nomes aleatórios"
+  },
+  {
+    "name": "NamePrefix",
+    "value": "Prefixo do nome"
+  },
+  {
+    "name": "NameSufix",
+    "value": "Sufixo do nome"
+  },
+  {
+    "name": "GenerateNow",
+    "value": "Gerar agora"
+  },
+  {
+    "name": "ExportasGoogleContactCSV",
+    "value": "Exportar como CSV de contatos do Google"
+  },
+  {
+    "name": "Generate",
+    "value": "Gerar"
+  },
+  {
+    "name": "Loding",
+    "value": "Carregando..."
+  },
+  {
+    "name": "DeActivateLicence",
+    "value": "Desativar licença"
+  },
+  {
+    "name": "AreyouSure",
+    "value": "Tem certeza?"
+  },
+  {
+    "name": "Yes",
+    "value": "Sim"
+  },
+  {
+    "name": "ManageAccounts",
+    "value": "Gerenciar Contas"
+  },
+  {
+    "name": "AccountName",
+    "value": "Nome da conta"
+  },
+  {
+    "name": "AreYouSuretodeletethisAccount",
+    "value": "Tem certeza de que deseja excluir esta conta?"
+  },
+  {
+    "name": "AccountDeleted",
+    "value": "Conta excluída"
+  },
+  {
+    "name": "AddNewAccount",
+    "value": "Adicionar nova conta"
+  },
+  {
+    "name": "SameNameAlreadyExists",
+    "value": "O mesmo nome já existe"
+  },
+  {
+    "name": "AccountAddedSuccessfully",
+    "value": "Conta adicionada com sucesso"
+  },
+  {
+    "name": "CantDeleteDefaultAccount",
+    "value": "Não é possível excluir a conta principal."
+  },
+  {
+    "name": "SetasDefaultAccount",
+    "value": "Definir como conta principal"
+  },
+  {
+    "name": "Accounts",
+    "value": "Contas"
+  },
+  {
+    "name": "Load",
+    "value": "Carregar"
+  },
+  {
+    "name": "Primary",
+    "value": "Principal"
+  },
+  {
+    "name": "Launch",
+    "value": "Abrir"
+  },
+  {
+    "name": "SwipeAccountaftermessages",
+    "value": "Alternar conta a cada (mensagens)"
+  },
+  {
+    "name": "YouhaventaddedanyaccountyetToaddnewaccountpleaseuseACCOUNTSbutton",
+    "value": "Você ainda não adicionou nenhuma conta. Use o menu Contas & Proxies para cadastrar."
+  },
+  {
+    "name": "Pleaseselectatleastoneaccount",
+    "value": "Selecione pelo menos uma conta"
+  },
+  {
+    "name": "InvalidPurchaseCode",
+    "value": "Código de compra inválido"
+  },
+  {
+    "name": "AddPoll",
+    "value": "Adicionar enquete"
+  },
+  {
+    "name": "PollName",
+    "value": "Nome da enquete"
+  },
+  {
+    "name": "Options",
+    "value": "Opções"
+  },
+  {
+    "name": "Polls",
+    "value": "Enquetes"
+  },
+  {
+    "name": "selectableCount",
+    "value": "Contagem selecionável"
+  },
+  {
+    "name": "DuplicateValue",
+    "value": "Valor duplicado"
+  },
+  {
+    "name": "SafeModeData1",
+    "value": "Modo seguro: envia apenas para contatos com quem você já conversou."
+  },
+  {
+    "name": "SafeModeData2",
+    "value": "Modo direto: envia para todos os números importados na lista."
+  },
+  {
+    "name": "SafeModeData3",
+    "value": "Esta opção aparece apenas quando uma única conta está selecionada."
+  },
+  {
+    "name": "SafeMode",
+    "value": "Modo de segurança"
+  },
+  {
+    "name": "SendingMode",
+    "value": "Modo de envio"
+  },
+  {
+    "name": "UnSafeMode",
+    "value": "Modo direto (todos os números)"
+  },
+  {
+    "name": "Loading",
+    "value": "Carregando"
+  },
+  {
+    "name": "PleaseWait",
+    "value": "Por favor, aguarde"
+  },
+  {
+    "name": "BlockList",
+    "value": "Lista de bloqueios"
+  },
+  {
+    "name": "WhatsAppWarmer",
+    "value": "Aquecedor de Contas"
+  },
+  {
+    "name": "SelectAccounts",
+    "value": "Selecionar contas"
+  },
+  {
+    "name": "Prepare",
+    "value": "Preparar"
+  },
+  {
+    "name": "Conversessions",
+    "value": "Conversas"
+  },
+  {
+    "name": "Refresh",
+    "value": "Atualizar"
+  },
+  {
+    "name": "Selecttextfile",
+    "value": "Selecione o arquivo de texto"
+  },
+  {
+    "name": "Delaybetween",
+    "value": "Atraso entre"
+  },
+  {
+    "name": "and",
+    "value": "e"
+  },
+  {
+    "name": "Seconds",
+    "value": "Segundos"
+  },
+  {
+    "name": "Finish",
+    "value": "Concluir"
+  },
+  {
+    "name": "Next",
+    "value": "Próximo"
+  },
+  {
+    "name": "Ready",
+    "value": "Pronto"
+  },
+  {
+    "name": "isNotReadytouse",
+    "value": "Não está pronto para uso"
+  },
+  {
+    "name": "SelectedAccount",
+    "value": "Conta selecionada"
+  },
+  {
+    "name": "PleaseSelectTWOormoreaccounts",
+    "value": "Selecione DUAS ou mais contas"
+  },
+  {
+    "name": "PleaseselctyourInputfile",
+    "value": "Selecione o arquivo de texto de entrada."
+  },
+  {
+    "name": "PleaseenteryourDelaysettings",
+    "value": "Informe as configurações de atraso."
+  },
+  {
+    "name": "Returnstoapreviouspage",
+    "value": "Voltar à etapa anterior"
+  },
+  {
+    "name": "Running",
+    "value": "Em execução"
+  },
+  {
+    "name": "Stopped",
+    "value": "Parado"
+  },
+  {
+    "name": "Warmer",
+    "value": "Aquecedor de Contas"
+  },
+  {
+    "name": "NotStarted",
+    "value": "Não iniciado"
+  },
+  {
+    "name": "From",
+    "value": "De"
+  },
+  {
+    "name": "Time",
+    "value": "Horário"
+  },
+  {
+    "name": "WebsiteEMailMobileExtractor",
+    "value": "Extrator de E-mail e Telefone"
+  },
+  {
+    "name": "WebSiteUrls",
+    "value": "URLs dos sites"
+  },
+  {
+    "name": "DeepCheck",
+    "value": "Verificação profunda"
+  },
+  {
+    "name": "ImportAllwebsitesinWebsiteEmailMobileExtractor",
+    "value": "Importar sites no Extrator de E-mail e Telefone"
+  },
+  {
+    "name": "Nowbesitefound",
+    "value": "Nenhum site encontrado"
+  },
+  {
+    "name": "Error",
+    "value": "Erro"
+  },
+  {
+    "name": "ImportNumbers",
+    "value": "Importar números"
+  },
+  {
+    "name": "RemoveDuplicateNumbers",
+    "value": "Remover números duplicados"
+  },
+  {
+    "name": "depth",
+    "value": "Profundidade"
+  },
+  {
+    "name": "SingleSelect",
+    "value": "Seleção única"
+  },
+  {
+    "name": "MultiSelect",
+    "value": "Seleção múltipla"
+  },
+  {
+    "name": "MultiMessagingMode",
+    "value": "Modo de múltiplas mensagens"
+  },
+  {
+    "name": "SendAllMessagestoeachnumber",
+    "value": "Enviar todas as mensagens para cada número"
+  },
+  {
+    "name": "RotateMessages",
+    "value": "Alternar mensagens"
+  },
+  {
+    "name": "Randomly",
+    "value": "Aleatoriamente"
+  },
+  {
+    "name": "Thisfieldstasdesabledifyouenteredonlyonemessage",
+    "value": "Este campo fica desabilitado quando apenas uma mensagem está preenchida."
+  },
+  {
+    "name": "ProductIsNotActivated ",
+    "value": "O produto não está ativado."
+  },
+  {
+    "name": "DiffrentPurchaseCode",
+    "value": "Código de compra diferente"
+  },
+  {
+    "name": "Searches",
+    "value": "Pesquisas"
+  },
+  {
+    "name": "UpdateEDGEDriver",
+    "value": "Atualizar EdgeDriver"
+  },
+  {
+    "name": "Version",
+    "value": "Versão"
+  },
+  {
+    "name": "LicenceInformation",
+    "value": "Informações da licença"
+  },
+  {
+    "name": "Activated",
+    "value": "Ativada"
+  },
+  {
+    "name": "LicenceExpiresOn",
+    "value": "A licença expira em"
+  },
+  {
+    "name": "ExportNumbersOnly",
+    "value": "Exportar apenas números"
+  },
+  {
+    "name": "Note",
+    "value": "Observação"
+  },
+  {
+    "name": "MarkAllchatasread",
+    "value": "Marque todas as conversas como lidas no celular antes de iniciar o bot."
+  },
+  {
+    "name": "GrabAll",
+    "value": "Extrair tudo"
+  },
+  {
+    "name": "GrabByLabel",
+    "value": "Extrair por etiqueta"
+  },
+  {
+    "name": "SelectLebel",
+    "value": "Selecionar etiqueta"
+  },
+  {
+    "name": "LebelName",
+    "value": "Nome da etiqueta"
+  },
+  {
+    "name": "ChatCount",
+    "value": "Qtd. de conversas"
+  },
+  {
+    "name": "PleaseSelectAnyOneLebel",
+    "value": "Selecione pelo menos uma etiqueta."
+  },
+  {
+    "name": "YouDonthaveanyLabeltoselect",
+    "value": "Não há etiquetas disponíveis para selecionar."
+  },
+  {
+    "name": "GetPollResults",
+    "value": "Relatório de Enquetes"
+  },
+  {
+    "name": "Result",
+    "value": "Resultado"
+  },
+  {
+    "name": "PollOptions",
+    "value": "Opções da enquete"
+  },
+  {
+    "name": "NonReactedNumbers",
+    "value": "Números sem voto"
+  },
+  {
+    "name": "Option",
+    "value": "Opção"
+  },
+  {
+    "name": "VotedNumbers",
+    "value": "Números que votaram"
+  },
+  {
+    "name": "BusinessAccount",
+    "value": "Conta comercial"
+  },
+  {
+    "name": "BusinessProfileExtractor",
+    "value": "Extrator de Perfis Comerciais"
+  },
+  {
+    "name": "TotalBusinessProfilestoExtract",
+    "value": "Total de perfis comerciais a extrair"
+  },
+  {
+    "name": "BusinessInstruction_1",
+    "value": "Captura os dados públicos apenas de números que utilizam conta comercial do WhatsApp Business."
+  },
+  {
+    "name": "BusinessName",
+    "value": "Nome da empresa"
+  },
+  {
+    "name": "Description",
+    "value": "Descrição"
+  },
+  {
+    "name": "PrimaryInstruction",
+    "value": "Nenhuma conta foi definida como principal. Abra Contas & Proxies, clique com o botão direito em uma conta e marque como principal."
+  },
+  {
+    "name": "SocialMediaDataExtractor",
+    "value": "Extrator de Redes Sociais"
+  },
+  {
+    "name": "KeyWords",
+    "value": "Palavras-chave"
+  },
+  {
+    "name": "Mobile",
+    "value": "Celular"
+  },
+  {
+    "name": "LocationOptional",
+    "value": "Localização (opcional)"
+  },
+  {
+    "name": "SocialMedicaWebsite",
+    "value": "Rede social"
+  },
+  {
+    "name": "DelayInSecondsAfterEachPage ",
+    "value": "Atraso (segundos)"
+  },
+  {
+    "name": "Title",
+    "value": "Título"
+  },
+  {
+    "name": "WhatareyouLookingFor",
+    "value": "O que você está procurando?"
+  },
+  {
+    "name": "ieWebDevelopersWebDesignersect",
+    "value": "Ex.: clínicas, advogados, restaurantes, etc."
+  },
+  {
+    "name": "Youcanaddmultiplekeywords",
+    "value": "Você pode adicionar várias palavras-chave"
+  },
+  {
+    "name": "KeepeachKeywordinonline",
+    "value": "Informe uma palavra-chave por linha"
+  },
+  {
+    "name": "TograbMobileNumbers",
+    "value": "Para capturar números de celular:"
+  },
+  {
+    "name": "AddYourCountryCodeonly",
+    "value": "Informe apenas o código do país (ex.: 55 ou 351)."
+  },
+  {
+    "name": "KeepeachCountrycodeinonline",
+    "value": "Informe um código de país por linha"
+  },
+  {
+    "name": "TograbEmailIds",
+    "value": "Para capturar endereços de e-mail:"
+  },
+  {
+    "name": "Addemailidsourcetotargetlike",
+    "value": "Informe os domínios desejados, como @gmail.com ou @hotmail.com."
+  },
+  {
+    "name": "Keepeachemailinonline",
+    "value": "Informe um domínio por linha"
+  },
+  {
+    "name": "Pleasefillthecaptcha",
+    "value": "Preencha o captcha para continuar."
+  },
+  {
+    "name": "MSEdgeDriversarenotDownloadedProperly",
+    "value": "O EdgeDriver não foi baixado corretamente. Abra Configurações e clique em Atualizar EdgeDriver."
+  },
+  {
+    "name": "ChromeDriversarenotDownloadedProperly",
+    "value": "O ChromeDriver não foi baixado corretamente. Abra Configurações e clique em Atualizar ChromeDriver."
+  },
+  {
+    "name": "AboutLicence",
+    "value": "Sobre a licença"
+  },
+  {
+    "name": "Paused",
+    "value": "Pausado"
+  },
+  {
+    "name": "NotInitialised",
+    "value": "Não inicializado"
+  },
+  {
+    "name": "Initialising",
+    "value": "Inicializando"
+  },
+  {
+    "name": "initialised",
+    "value": "Inicializado"
+  },
+  {
+    "name": "Warning",
+    "value": "Aviso"
+  },
+  {
+    "name": "YouraretryingtosendLargefile",
+    "value": "Você está tentando enviar arquivos grandes. Para melhor entrega, mantenha os anexos abaixo de 12 MB."
+  },
+  {
+    "name": "GetCommunityMembers",
+    "value": "Extrair membros da comunidade"
+  },
+  {
+    "name": "IsDefault",
+    "value": "Principal"
+  },
+  {
+    "name": "WaitingforyourWhatsappAccountReadiness",
+    "value": "Aguardando a conta do WhatsApp ficar pronta..."
+  },
+  {
+    "name": "fetchingdata",
+    "value": "Buscando dados..."
+  },
+  {
+    "name": "Schedule",
+    "value": "Agendar"
+  },
+  {
+    "name": "ScheduleCampaign",
+    "value": "Agendar campanha"
+  },
+  {
+    "name": "Pending",
+    "value": "Pendente"
+  },
+  {
+    "name": "ScheduleChecker",
+    "value": "Verificador de agendamento"
+  },
+  {
+    "name": "Pleasegiveanyname",
+    "value": "Informe um nome."
+  },
+  {
+    "name": "Dateandtimeisnotvalid",
+    "value": "Data e hora inválidas."
+  },
+  {
+    "name": "ScheduleUpdatedSuccessfully",
+    "value": "Agendamento atualizado com sucesso!"
+  },
+  {
+    "name": "CampaignScheduledSuccessfully",
+    "value": "Campanha agendada com sucesso!"
+  },
+  {
+    "name": "Success",
+    "value": "Sucesso"
+  },
+  {
+    "name": "MakesureyourPCwillbeturnONattheScheduleDateandtime",
+    "value": "Certifique-se de que o computador esteja ligado na data e hora agendadas."
+  },
+  {
+    "name": "ScheduleName",
+    "value": "Nome do agendamento"
+  },
+  {
+    "name": "ScheduleDateandTime",
+    "value": "Data e hora do agendamento"
+  },
+  {
+    "name": "timein24Hoursformat",
+    "value": "(formato 24 horas)"
+  },
+  {
+    "name": "ScheduleNow",
+    "value": "Agendar agora"
+  },
+  {
+    "name": "PleaseNote",
+    "value": "Atenção"
+  },
+  {
+    "name": "Makesure",
+    "value": "Certifique-se de que"
+  },
+  {
+    "name": "isnotRunningonScheduletime",
+    "value": "não esteja aberto no horário agendado"
+  },
+  {
+    "name": "PleasemaintainTenminutesgapbetweenschedules",
+    "value": "Mantenha um intervalo mínimo de 10 minutos entre agendamentos."
+  },
+  {
+    "name": "TryingtoruntheScheduleBut",
+    "value": "Tentando executar o agendamento, mas"
+  },
+  {
+    "name": "alreadyrunning",
+    "value": "já está em execução"
+  },
+  {
+    "name": "IwillstayhereutillyourallSchedulesarecompleted",
+    "value": "Esta janela permanecerá aberta até concluir todos os agendamentos."
+  },
+  {
+    "name": "Days",
+    "value": "Dias"
+  },
+  {
+    "name": "Hours",
+    "value": "Horas"
+  },
+  {
+    "name": "Minutes",
+    "value": "Minutos"
+  },
+  {
+    "name": "NextSchedulein",
+    "value": "Próximo agendamento em"
+  },
+  {
+    "name": "AllSchedules",
+    "value": "Agendamentos de Envio"
+  },
+  {
+    "name": "ScheduleDate",
+    "value": "Data do agendamento"
+  },
+  {
+    "name": "Edit",
+    "value": "Editar"
+  },
+  {
+    "name": "Report",
+    "value": "Relatório"
+  },
+  {
+    "name": "Clone",
+    "value": "Duplicar"
+  },
+  {
+    "name": "SendNow",
+    "value": "Enviar agora"
+  },
+  {
+    "name": "PENDING",
+    "value": "PENDENTE"
+  },
+  {
+    "name": "COMPLETED",
+    "value": "CONCLUÍDO"
+  },
+  {
+    "name": "MISSED",
+    "value": "ATRASADO"
+  },
+  {
+    "name": "Group",
+    "value": "Grupo"
+  },
+  {
+    "name": "individual",
+    "value": "Individual"
+  },
+  {
+    "name": "AreyousuretodeletethisSchedule",
+    "value": "Tem certeza de que deseja excluir este agendamento?"
+  },
+  {
+    "name": "TocreatenewSchedulePrepareyourCampainwithyourmessageandnumbers",
+    "value": "Para criar um agendamento, prepare sua campanha com mensagem e contatos"
+  },
+  {
+    "name": "Clickon",
+    "value": "Clique em"
+  },
+  {
+    "name": "Button",
+    "value": "Botão"
+  },
+  {
+    "name": "OptionwillbeavailableonLauncherwindow",
+    "value": "A opção de agendar aparecerá na janela de disparo."
+  },
+  {
+    "name": "Takinganinternalupdates",
+    "value": "Aplicando atualizações internas..."
+  },
+  {
+    "name": "EnableFriendlyNumbers",
+    "value": "Ativar números de aquecimento (amigáveis)"
+  },
+  {
+    "name": "FriendlyNumbers",
+    "value": "Números amigáveis"
+  },
+  {
+    "name": "FriendlyNumber",
+    "value": "Número amigável"
+  },
+  {
+    "name": "WhatIs",
+    "value": "O que é"
+  },
+  {
+    "name": "SendmessagetothisNumbersaftermessages",
+    "value": "Enviar mensagem para estes números a cada (mensagens)"
+  },
+  {
+    "name": "AspartoftheAntibanSetting",
+    "value": "Como reforço anti-banimento, informe alguns números (com código do país) que estejam nos seus contatos e com quem você conversa com frequência."
+  },
+  {
+    "name": "Recommendedtotalis3to7numbers",
+    "value": "Recomendado: de 3 a 7 números."
+  },
+  {
+    "name": "Ifyouareusingmultipleaccountstosendmessages",
+    "value": "Se você estiver usando várias contas para enviar mensagens, certifique-se de que os números inseridos estejam na lista de contatos de todas as suas contas e de que você converse frequentemente com eles em todas as suas contas."
+  },
+  {
+    "name": "Entereachnumberinoneline",
+    "value": "Digite cada número em uma linha"
+  },
+  {
+    "name": "Pleasecheckinputs",
+    "value": "Por favor, verifique as entradas"
+  },
+  {
+    "name": "Failed",
+    "value": "Falhou"
+  },
+  {
+    "name": "Dontlinkpreviewwhilesendingmessage",
+    "value": "Ignorar pré-visualização de links ao enviar"
+  },
+  {
+    "name": "Fallbackmessagemeansifanyincommingmessage",
+    "value": "Resposta padrão: enviada automaticamente quando a mensagem recebida não corresponde a nenhuma regra."
+  },
+  {
+    "name": "forexampleIdontunderstandthat",
+    "value": "Ex.: Olá! Não entendi sua mensagem."
+  },
+  {
+    "name": "CheckSubLinks",
+    "value": "Verificar sublinks"
+  },
+  {
+    "name": "LimitofSublinksunderanywebsite",
+    "value": "Limite de sublinks por site"
+  },
+  {
+    "name": "Put0asunlimited",
+    "value": "Use 0 para ilimitado"
+  },
+  {
+    "name": "IfincomingmessagematchEXACTwithyourrulemessage",
+    "value": "Se a mensagem recebida corresponder EXATAMENTE à sua mensagem de regras"
+  },
+  {
+    "name": "RuleMessagehi",
+    "value": "Ex.: mensagem da regra: oi"
+  },
+  {
+    "name": "Usersnedhi",
+    "value": "Envio do usuário: oi"
+  },
+  {
+    "name": "IfincomingmessageCONTAINSwithanyspecificword",
+    "value": "Se a mensagem recebida CONTÉM alguma palavra específica"
+  },
+  {
+    "name": "ieRuleMessagenotworking",
+    "value": "Ex.: mensagem da regra: não funciona"
+  },
+  {
+    "name": "UserSendheythereproductisnotworking",
+    "value": "Usuário envia: Olá, o produto não funciona"
+  },
+  {
+    "name": "IfincomingmessageStartwithanyspecificword",
+    "value": "Se a mensagem recebida começar com qualquer palavra específica"
+  },
+  {
+    "name": "ieRuleMessageSameError",
+    "value": "Ex.: mensagem da regra: mesmo erro"
+  },
+  {
+    "name": "UserSendSameerrorafterthesameprocess",
+    "value": "Envio do usuário: mesmo erro após o mesmo processo"
+  },
+  {
+    "name": "IfincomingmessageEndswithanyspecificword",
+    "value": "Se a mensagem recebida terminar com qualquer palavra específica"
+  },
+  {
+    "name": "ieRuleMessageThankYou",
+    "value": "Ex.: mensagem da regra: obrigado"
+  },
+  {
+    "name": "UserSendHaveagoodaybrothankyou",
+    "value": "Usuário envia: Tenha um bom dia, obrigado"
+  },
+  {
+    "name": "Summery",
+    "value": "Resumo"
+  },
+  {
+    "name": "TotalSuccess",
+    "value": "Enviados com sucesso"
+  },
+  {
+    "name": "TotalFail",
+    "value": "Falhas"
+  },
+  {
+    "name": "DownloadReport",
+    "value": "Baixar relatório"
+  },
+  {
+    "name": "DontuseyourAccountforbulkSendingifitsbrandnew",
+    "value": "2) Evite usar uma conta recém-criada do WhatsApp para envios em massa."
+  },
+  {
+    "name": "PleaseConfirm",
+    "value": "Confirmação"
+  },
+  {
+    "name": "Afterobtainingthelistofcommunitymembers",
+    "value": "Após extrair os membros da comunidade, sua conta vinculada do WhatsApp pode ser desconectada do navegador e exigir novo QR Code. Clique em OK para continuar."
+  },
+  {
+    "name": "Toeditaruledoubleclickonit",
+    "value": "Para editar uma regra, clique duas vezes nela"
+  },
+  {
+    "name": "ToeditaMessagedoubleclickonit",
+    "value": "Para editar uma mensagem, clique duas vezes nela"
+  },
+  {
+    "name": "WarmingMethod",
+    "value": "Tipo de aquecimento"
+  },
+  {
+    "name": "OnetoOne",
+    "value": "Um a um"
+  },
+  {
+    "name": "OnetoMany",
+    "value": "Um para muitos"
+  },
+  {
+    "name": "Onetoonemeans",
+    "value": "Um para um significa que uma conta enviará mensagens apenas para outra conta. Se você adicionar quatro contas, as duas primeiras contas se comunicarão entre si e as próximas duas contas se comunicarão entre si. Por exemplo, se você adicionar as contas A, B, C e D, então A se comunicará com B e C se comunicará com D."
+  },
+  {
+    "name": "RecommendedIfyouhavenewwhatsappaccounts",
+    "value": "Recomendado para contas novas do WhatsApp."
+  },
+  {
+    "name": "OnetoManymeans",
+    "value": "Um-para-muitos significa que uma conta enviará mensagens para todas as outras contas. Se você adicionar quatro contas, a primeira conta enviará mensagens para as três contas restantes. Por exemplo, se você adicionar as contas A, B, C e D, a primeira conta (A) enviará mensagens para B, C e D, depois B enviará mensagens para A, C e D"
+  },
+  {
+    "name": "RecommendedifyouhaveOldWhatsAppAccounts",
+    "value": "Recomendado para contas antigas do WhatsApp."
+  },
+  {
+    "name": "Browser",
+    "value": "Navegador"
+  },
+  {
+    "name": "YourComputerdonthaveCompatiblewebviewinstallation",
+    "value": "Este computador não possui uma versão compatível do WebView2 instalada. Clique em Ajuda para instalar."
+  },
+  {
+    "name": "ImportNumberinSender",
+    "value": "Importar números no envio"
+  },
+  {
+    "name": "QuickFilter",
+    "value": "Filtro Rápido"
+  },
+  {
+    "name": "Unknown",
+    "value": "Desconhecido"
+  },
+  {
+    "name": "SkipFiltaringandsendMessagewithoutcheckingnumber",
+    "value": "Pular verificação e enviar sem filtrar os números"
+  },
+  {
+    "name": "Thissoftwaredoesnothaveitsowngroupdatabase",
+    "value": "Este aplicativo não possui base própria de grupos; os resultados são coletados de mecanismos de busca."
+  },
+  {
+    "name": "ItisrecommendedtotrygenerickeywordsinEnglishsuchas",
+    "value": "Dica: use palavras-chave objetivas (ex.: 'Marketing Digital')."
+  },
+  {
+    "name": "TagAllMemberswithmessage",
+    "value": "Marcar todos os membros na mensagem"
+  },
+  {
+    "name": "BuiltInVariable",
+    "value": "Variável integrada"
+  },
+  {
+    "name": "Spoiler",
+    "value": "Spoiler"
+  },
+  {
+    "name": "Info",
+    "value": "Informações"
+  },
+  {
+    "name": "Close",
+    "value": "Fechar"
+  },
+  {
+    "name": "NAMEvariableinsertsausersnameintoamessageautomaticallywhilesendingmessages",
+    "value": "A variável [NAME] insere automaticamente o nome do contato na mensagem durante o envio. Mantenha exatamente como [NAME]."
+  },
+  {
+    "name": "Donottranslatethisvariableintoanyotherlanguage",
+    "value": "Não traduza o texto [NAME] para outro idioma."
+  },
+  {
+    "name": "ImportantNotethisvariableonlyworksforthosenumberswho",
+    "value": "Observação: funciona apenas para contatos com conversa anterior ou salvos na lista de chats; caso contrário, será substituída pelo número."
+  },
+  {
+    "name": "SPOILERthisvariableSendWhatsAppmessageswithspoilertags",
+    "value": "[SPOILER] esta variável vai enviar mensagens com tags spoiler!"
+  },
+  {
+    "name": "NoteSpoilerswillnotworkforiOS",
+    "value": "Observação: tags de spoiler não são exibidas no iPhone (iOS)."
+  },
+  {
+    "name": "CountryShortCode",
+    "value": "Sigla do país"
+  },
+  {
+    "name": "Starting",
+    "value": "Iniciando"
+  },
+  {
+    "name": "FilterNumbersBeforeSendingMessages",
+    "value": "Filtrar números antes de enviar mensagens"
+  },
+  {
+    "name": "ExportAll",
+    "value": "Exportar tudo"
+  },
+  {
+    "name": "ExportAvailable",
+    "value": "Exportar válidos"
+  },
+  {
+    "name": "DeleteAllRows",
+    "value": "Limpar todas as linhas"
+  },
+  {
+    "name": "NoteRightClicktoanyaccounttosentitasprimary",
+    "value": "Nota: clique com o botão direito em qualquer conta para defini-la como principal."
+  },
+  {
+    "name": "CalltoActionButton",
+    "value": "Botão de chamada para ação"
+  },
+  {
+    "name": "ReplyButtons",
+    "value": "Botões de resposta"
+  },
+  {
+    "name": "title",
+    "value": "Título"
+  },
+  {
+    "name": "FooterText",
+    "value": "Texto do rodapé"
+  },
+  {
+    "name": "PleaseSelectButtonType",
+    "value": "Selecione o tipo de botão"
+  },
+  {
+    "name": "PleaseaddOneorMoreButtons",
+    "value": "Adicione um ou mais botões."
+  },
+  {
+    "name": "PleaseEnterTitle",
+    "value": "Informe o título."
+  },
+  {
+    "name": "WhatsAppGroupWarmer",
+    "value": "Aquecedor de Grupos"
+  },
+  {
+    "name": "SelectedAccountsDonthaveanyGroupInCommon",
+    "value": "As contas selecionadas não possuem nenhum grupo em comum."
+  },
+  {
+    "name": "CommonGroups",
+    "value": "Grupos comuns"
+  },
+  {
+    "name": "GettingyourGroups",
+    "value": "Buscando seus grupos..."
+  },
+  {
+    "name": "SelectGrouptowarmingup",
+    "value": "Selecione o grupo para aquecimento"
+  },
+  {
+    "name": "UnfortunatelywithfilesyoucanonlyplaceTwobuttons",
+    "value": "Com anexos de arquivo é possível incluir no máximo 2 botões."
+  },
+  {
+    "name": "General",
+    "value": "Geral"
+  },
+  {
+    "name": "MessageSending",
+    "value": "Envio de mensagens"
+  },
+  {
+    "name": "GoogleMapExtractor",
+    "value": "Extrator do Google Maps"
+  },
+  {
+    "name": "GoogleMapUI",
+    "value": "Interface do Google Maps"
+  },
+  {
+    "name": "NEWUI",
+    "value": "Nova interface (recomendado)"
+  },
+  {
+    "name": "datawillbescrappedacordingtonewGoogleMapUI",
+    "value": "Coleta mais rápida e precisa usando o navegador integrado (sem exigir Google Chrome). Não captura perfis sociais nem imagens."
+  },
+  {
+    "name": "OldClassicUI",
+    "value": "Interface clássica (Chrome)"
+  },
+  {
+    "name": "datawillbescrappedacordingtooldClassicgooglemapUI",
+    "value": "Coleta usando o Google Chrome. Pode ser mais lenta, porém permite opções adicionais."
+  },
+  {
+    "name": "IntheGoogleMapNewUInewdataloadedafterpagescroll",
+    "value": "Define quantos segundos aguardar após rolar a página para carregar novos resultados do Google Maps."
+  },
+  {
+    "name": "State",
+    "value": "Estado"
+  },
+  {
+    "name": "City",
+    "value": "Cidade"
+  },
+  {
+    "name": "GrabEmailIdaftercompletinfetchingalldata",
+    "value": "Capturar e-mails após concluir a extração dos dados"
+  },
+  {
+    "name": "GettignEmailIds",
+    "value": "Capturando e-mails..."
+  },
+  {
+    "name": "Setting",
+    "value": "Configurações"
+  },
+  {
+    "name": "Applythisproxytoselectedaccount",
+    "value": "Aplicar este proxy à conta selecionada"
+  },
+  {
+    "name": "AccountSettings",
+    "value": "Configurações da Conta"
+  },
+  {
+    "name": "Proxy",
+    "value": "Proxy"
+  },
+  {
+    "name": "ProxyServer",
+    "value": "Servidor proxy"
+  },
+  {
+    "name": "Port",
+    "value": "Porta"
+  },
+  {
+    "name": "UserName",
+    "value": "Usuário"
+  },
+  {
+    "name": "Password",
+    "value": "Senha"
+  },
+  {
+    "name": "TestConnection",
+    "value": "Testar conexão"
+  },
+  {
+    "name": "Pleaseproviderequiredinputs",
+    "value": "Forneça as informações necessárias"
+  },
+  {
+    "name": "Connecting",
+    "value": "Conectando..."
+  },
+  {
+    "name": "ProxySettingsaresavedSuccessfully",
+    "value": "Configurações de proxy salvas com sucesso!"
+  },
+  {
+    "name": "BulkGroupLinksVerify",
+    "value": "Verificador de Links de Grupo"
+  },
+  {
+    "name": "GroupLinks",
+    "value": "Links de grupos"
+  },
+  {
+    "name": "LinkCheck",
+    "value": "Verificação de links"
+  },
+  {
+    "name": "MembersCount",
+    "value": "Contagem de membros"
+  },
+  {
+    "name": "Participants",
+    "value": "Participantes"
+  },
+  {
+    "name": "IsAnnouncementGroup",
+    "value": "Grupo somente avisos"
+  },
+  {
+    "name": "Paste",
+    "value": "Colar"
+  },
+  {
+    "name": "RemoveDuplicate",
+    "value": "Remover duplicados"
+  },
+  {
+    "name": "Media",
+    "value": "Mídia"
+  },
+  {
+    "name": "Location",
+    "value": "Localização"
+  },
+  {
+    "name": "Contact",
+    "value": "Contato"
+  },
+  {
+    "name": "AudioRecording",
+    "value": "Gravação de áudio"
+  },
+  {
+    "name": "Sticker",
+    "value": "Figurinha"
+  },
+  {
+    "name": "VideoNote",
+    "value": "Nota de vídeo"
+  },
+  {
+    "name": "Audio",
+    "value": "Áudio"
+  },
+  {
+    "name": "AtachLocation",
+    "value": "Anexar localização"
+  },
+  {
+    "name": "Latitute",
+    "value": "Latitude"
+  },
+  {
+    "name": "Longitude",
+    "value": "Longitude"
+  },
+  {
+    "name": "NameofLocationoptional",
+    "value": "Nome do local (opcional)"
+  },
+  {
+    "name": "Addressoptional",
+    "value": "Endereço (opcional)"
+  },
+  {
+    "name": "URLoptional",
+    "value": "URL (opcional)"
+  },
+  {
+    "name": "Pleaseprovidemandatorydetails",
+    "value": "Forneça detalhes obrigatórios"
+  },
+  {
+    "name": "AddAtachment",
+    "value": "Adicionar anexo"
+  },
+  {
+    "name": "Cantsetcaptionorcantatachitwithmainmessagetononmediatypeofatachments",
+    "value": "Só é possível definir legenda ou enviar junto com a mensagem principal para anexos do tipo Mídia."
+  },
+  {
+    "name": "AttachContact",
+    "value": "Anexar contato"
+  },
+  {
+    "name": "ContactName",
+    "value": "Nome do contato"
+  },
+  {
+    "name": "ContactNumberwithcountrycode",
+    "value": "Número do contato (com código do país)"
+  },
+  {
+    "name": "DataExtractors",
+    "value": "Extratores de Dados"
+  },
+  {
+    "name": "Grouptools",
+    "value": "Ferramentas de Grupo"
+  },
+  {
+    "name": "AutomationsFiltrations",
+    "value": "Automações e Filtros"
+  },
+  {
+    "name": "LeadGenerationtools",
+    "value": "Geração de Leads"
+  },
+  {
+    "name": "ErrorClickonStartButtonagain",
+    "value": "Erro — clique novamente em Iniciar."
+  },
+  {
+    "name": "NoPollsfound",
+    "value": "Nenhuma enquete encontrada."
+  },
+  {
+    "name": "Copy",
+    "value": "Copiar"
+  },
+  {
+    "name": "SafeModeInstruction2",
+    "value": "No modo seguro, o aplicativo ignora números novos e envia apenas para contatos com quem você já conversou antes."
+  },
+  {
+    "name": "NewVersionAvailable",
+    "value": "Nova versão disponível"
+  },
+  {
+    "name": "Pleaseuselatestversionforseamless",
+    "value": "Mantenha o aplicativo atualizado para melhor estabilidade e desempenho."
+  },
+  {
+    "name": "DefaultGoogleSearch",
+    "value": "Pesquisa padrão do Google"
+  },
+  {
+    "name": "GrabChatListThisfeatureusesyourWhatsAppWebbrowser",
+    "value": "Este recurso utiliza o WhatsApp Web no navegador integrado para extrair a lista de conversas carregadas."
+  }
+]

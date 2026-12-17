@@ -8,6 +8,7 @@ $csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
 @'
 using System;
 using System.Drawing;
+using System.Reflection;
 using System.Windows.Forms;
 using WasVisual;
 namespace CefSharp { public class FakeBrowser : Panel {} }
@@ -23,16 +24,22 @@ public static class WasVisualTest {
       grid.Columns.Add("numero", "Número"); grid.Rows.Add("123");
       var button = new Button { Text = "Ação" }; bool clicked = false;
       button.Click += delegate { clicked = true; };
+      var btnSave = new Button { Name = "wasSalvarModelo", Text = "SALVAR" };
+      var btnOpen = new Button { Name = "wasAbrirModelo", Text = "ABRIR" };
+      var btnClose = new Button { Text = "Close" };
       var browser = new AppBrowser.DerivedBrowser { BackColor = Color.Magenta };
       var webview = new Microsoft.Web.WebView2.WinForms.WebView2 { BackColor = Color.Magenta };
       form.Controls.Add(webview);
       var browserChild = new Label { ForeColor = Color.Blue }; browser.Controls.Add(browserChild);
-      form.Controls.AddRange(new Control[] {text, grid, button, browser});
+      form.Controls.AddRange(new Control[] {text, grid, button, btnSave, btnOpen, btnClose, browser});
       DarkGreenTheme.Attach(form);
       DarkGreenTheme.Apply(form);
-      if (form.BackColor.ToArgb() != ColorTranslator.FromHtml("#0D1310").ToArgb()) return 1;
+      if (form.BackColor.ToArgb() != ColorTranslator.FromHtml("#050505").ToArgb()) return 1;
       if (text.Text != "conteúdo preservado" || grid.Rows[0].Cells[0].Value.ToString() != "123") return 2;
       if (browser.BackColor != Color.Magenta || browserChild.ForeColor != Color.Blue || webview.BackColor != Color.Magenta) return 3;
+      if (btnSave.Text != "SALVAR" || btnOpen.Text != "ABRIR") return 7;
+      if (btnClose.Text != "Fechar") return 8;
+      if (btnSave.BackColor.ToArgb() != ColorTranslator.FromHtml("#556b2f").ToArgb()) return 9;
       using (var browserWindow = new Custom.BrowserSubclass { BackColor = Color.Magenta }) {
         var child = new Label { ForeColor = Color.Blue }; browserWindow.Controls.Add(child);
         DarkGreenTheme.Apply(browserWindow);
@@ -41,17 +48,17 @@ public static class WasVisualTest {
       form.Show(); Application.DoEvents();
       button.PerformClick(); if (!clicked) return 4;
       var newLabel = new Label(); form.Controls.Add(newLabel);
-      if (newLabel.ForeColor.ToArgb() != ColorTranslator.FromHtml("#E7EFEB").ToArgb()) return 5;
+      if (newLabel.ForeColor.ToArgb() != ColorTranslator.FromHtml("#f2f4f2").ToArgb()) return 5;
       return 0;
     }
   }
 }
 '@ | Set-Content -LiteralPath $source -Encoding utf8
-$compiled = & $csc /nologo /target:exe /out:$exe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:$dll $source 2>&1
+$compiled = & $csc /nologo /utf8output /target:exe /out:$exe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:$dll $source 2>&1
 if ($LASTEXITCODE -ne 0) { $compiled | ForEach-Object { Write-Host ("::error title=Compilação::$_") }; throw 'Falha na compilação do teste visual.' }
 try {
   Push-Location $app
   try { & $exe; $code = $LASTEXITCODE } finally { Pop-Location }
   if ($code -ne 0) { throw "Teste visual falhou com código $code." }
 } finally { Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue }
-Write-Host '::notice title=Tema::Cores, dados, ações e controles dinâmicos verificados; exclusão do navegador testada com controles simulados.'
+Write-Host '::notice title=Tema::Paleta preto/cinza/verde oliva, dados, SALVAR/ABRIR, tradução PT-BR e exclusão do navegador verificados.'

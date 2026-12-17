@@ -1,81 +1,1149 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Text;
+using System.IO;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 namespace WasVisual {
-    // Applies presentation only. It does not change messages, campaign logic, license,
-    // browser controls, their children, or the system file dialogs.
     public static class DarkGreenTheme {
-        private static readonly Color Background = ColorTranslator.FromHtml("#0D1310");
-        private static readonly Color Card = ColorTranslator.FromHtml("#151F1B");
-        private static readonly Color Input = ColorTranslator.FromHtml("#111916");
-        private static readonly Color Border = ColorTranslator.FromHtml("#1E2D27");
-        private static readonly Color Accent = ColorTranslator.FromHtml("#144A36");
-        private static readonly Color Text = ColorTranslator.FromHtml("#E7EFEB");
-        private static readonly ConditionalWeakTable<Control, object> Styled = new ConditionalWeakTable<Control, object>();
-        private static readonly object Marker = new object();
-        private static bool running;
+        private sealed class BtnState {
+            public bool Hover;
+            public bool Pressed;
+            public bool IsPrimary;
+            public bool IsSoftOlive;
+        }
 
-        public static void Attach(Form main) {
-            try {
-                if (!running) { running = true; Application.Idle += HandleIdle; }
-                Apply(main);
-            } catch { /* A presentation failure must not stop a campaign. */ }
+        private sealed class FormTrack {
+            public bool Attached;
+            public DateTime LastStyleUtc;
         }
-        private static void HandleIdle(object sender, EventArgs e) {
+
+        private static readonly ConditionalWeakTable<Form, FormTrack> TrackedForms = new ConditionalWeakTable<Form, FormTrack>();
+        private static readonly ConditionalWeakTable<Control, BtnState> HookedButtons = new ConditionalWeakTable<Control, BtnState>();
+        private static readonly ConditionalWeakTable<Control, object> HookedControls = new ConditionalWeakTable<Control, object>();
+        private static readonly WasDarkMenuRenderer MenuRenderer = new WasDarkMenuRenderer();
+
+        private static bool _bootstrapped;
+        private static bool _materialPatched;
+        private static bool _inIdle;
+        private static DateTime _lastIdleSweep = DateTime.MinValue;
+        private static readonly HashSet<string> PrimaryKeywords = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+            "iniciar", "start", "salvar", "save", "extrair", "grab", "executar", "run",
+            "escanear", "qr", "ativar", "activate", "confirmar", "ok", "agendar", "schedule",
+            "exportar", "export", "importar", "import", "gerar", "generate", "buscar", "search",
+            "enviar", "send", "concluir", "finish", "próximo", "next", "validar", "validate",
+            "verificar", "adicionar", "add", "carregar"
+        };
+
+        private static readonly Dictionary<string, string> PtBrExactMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
+            { "Never", "Sem expiração" },
+            { "MainForm", "Extrator de Redes Sociais" },
+            { "Not Initialised", "Não inicializado" },
+            { "Not Started", "Não iniciado" },
+            { "Page Scroll Delay", "Atraso de rolagem da página" },
+            { "IsBusiness", "Conta comercial" },
+            { "SesionName", "Sessão" },
+            { "IsDefault", "Principal" },
+            { "Settings", "Configurações" },
+            { "GroupID", "ID do Grupo" },
+            { "CanSend", "Pode enviar" },
+            { "ChatName", "Contato / Grupo" },
+            { "Media", "Mídia" },
+            { "Start NOw", "Iniciar agora" },
+            { "Start Now", "Iniciar agora" },
+            { "Add FIle", "Adicionar arquivo" },
+            { "Add File", "Adicionar arquivo" },
+            { "Add POLL", "Adicionar enquete" },
+            { "Add Poll", "Adicionar enquete" },
+            { "Upload excel", "Carregar Excel" },
+            { "Download Sample Excel", "Baixar exemplo" },
+            { "Click to Initiate", "Escanear QR Code" },
+            { "BusinessExtractor", "Extrator de Perfis Comerciais" },
+            { "GmExtractorForm", "Extrator do Google Maps" },
+            { "GMapExtractor", "Extrator do Google Maps" },
+            { "GoogleCSVGenerator", "Gerador de CSV Google" },
+            { "GrabGroupActiveMembers", "Extrair Membros Ativos" },
+            { "GrabChatList", "Extrair Lista de Conversas" },
+            { "GrabGroupLinks", "Links de Grupos na Web" },
+            { "GetGroupMember", "Extrair Membros de Grupos" },
+            { "ContactGrabber", "Extrair Lista de Contatos" },
+            { "GetPollResults", "Relatório de Enquetes" },
+            { "GroupFinder", "Localizador de Grupos" },
+            { "GroupGenerator", "Gerador de Grupos em Massa" },
+            { "GroupLinkVerify", "Verificador de Links de Grupo" },
+            { "GroupMemberAdder", "Adicionar Membros em Massa" },
+            { "GroupsJoiner", "Entrar em Grupos Automaticamente" },
+            { "NumberFilter", "Filtro de Números" },
+            { "QuickFilter", "Filtro Rápido" },
+            { "WebScrapper", "Extrator de E-mail e Telefone" },
+            { "ManageAccounts", "Gerenciar Contas" },
+            { "AccountSettings", "Configurações da Conta" },
+            { "GeneralSettings", "Configurações Gerais" },
+            { "AllSchedules", "Agendamentos de Envio" },
+            { "ScheduleSingle", "Agendar Campanha" },
+            { "SingleLauncher", "Iniciar Envio Individual" },
+            { "GroupLauncher", "Iniciar Envio em Grupos" },
+            { "RunSingle", "Executar Envio Individual" },
+            { "RunGroup", "Executar Envio em Grupos" },
+            { "RunWarmer", "Executar Aquecedor" },
+            { "RunGroupWarmer", "Executar Aquecedor em Grupo" },
+            { "AddAccount", "Adicionar Conta" },
+            { "AddCaption", "Adicionar Legenda" },
+            { "AddKeyMarker", "Adicionar Marcador Chave" },
+            { "KeyMarker", "Marcadores Chave" },
+            { "AddLocation", "Anexar Localização" },
+            { "AddPoll", "Adicionar Enquete" },
+            { "AttachContact", "Anexar Contato" },
+            { "BlockList", "Lista de Bloqueios" },
+            { "BuiltInVariable", "Variável Integrada" },
+            { "ChooseGroup", "Escolher Grupo" },
+            { "CountryCodeInput", "Código do País" },
+            { "FriendlyNumbers", "Números Amigáveis" },
+            { "GenerateNumbers", "Gerar Números" },
+            { "GenerateRandomNames", "Gerar Nomes Aleatórios" },
+            { "PasteNumber", "Colar Números" },
+            { "SelectLabel", "Selecionar Etiqueta" },
+            { "InfoWindow", "Informações" },
+            { "InputDialog", "Pesquisar" },
+            { "No", "Nº" },
+            { "Close", "Fechar" },
+            { "Cancel", "Cancelar" },
+            { "Delete", "Excluir" },
+            { "Save", "Salvar" },
+            { "Clear", "Limpar" },
+            { "Stop", "Parar" },
+            { "Pause", "Pausar" },
+            { "Status", "Status" },
+            { "Log", "Registros" },
+            { "Result", "Resultado" },
+            { "Export", "Exportar" },
+            { "Export Excel", "Exportar Excel" },
+            { "Export Numbers Only", "Exportar apenas números" },
+            { "Export All", "Exportar tudo" },
+            { "Export Available", "Exportar válidos" },
+            { "Import numbers", "Importar números" },
+            { "Delay Settings", "Configurações de Atraso" },
+            { "Total Found :", "Total encontrado:" },
+            { "Note :", "Observação:" },
+            { "Note", "Observação" },
+            { "Mark as Default Account", "Definir como conta principal" },
+            { "Add Country Code", "Adicionar código do país" },
+            { "Copy Paste Numbers", "Copiar e colar números" },
+            { "Remove Duplicates", "Remover duplicados" },
+            { "Delete All Rows", "Limpar todas as linhas" },
+            { "Add Caption", "Adicionar legenda" },
+            { "to", "a" },
+            { "Wait", "Aguardar" },
+            { "Verão", "Resumo" },
+            { "Perto", "Fechar" },
+            { "Procurador", "Proxy" },
+            { "Porto", "Porta" }
+        };
+
+        public const string DarkPollHtmlPrefix =
+            "<!DOCTYPE html><html><head><meta charset='utf-8'><meta http-equiv='x-ua-compatible' content='ie=edge'>" +
+            "<style>html,body{margin:0;padding:4px 6px;background:#090a09;color:#f2f4f2;font-family:'Segoe UI',Arial,sans-serif;font-size:11px;overflow:auto;" +
+            "scrollbar-base-color:#090a09;scrollbar-face-color:#2a2d2b;scrollbar-track-color:#090a09;scrollbar-arrow-color:#8e948f;}" +
+            "button{background:#141715;color:#f2f4f2;border:1px solid #3a3e3b;border-radius:999px;padding:4px 10px;margin:2px 4px;font-size:11px;cursor:pointer;}" +
+            "button:hover{background:#283614;border-color:#556b2f;color:#c2d999;}</style></head><body>";
+
+        public const string DarkPollButtonStyle =
+            "background:#141715;color:#f2f4f2;border:1px solid #3a3e3b;border-radius:999px;padding:4px 10px;font-size:11px;font-family:Segoe UI,Arial,sans-serif;cursor:pointer;";
+
+        public static void Bootstrap() {
+            if (_bootstrapped) return;
+            _bootstrapped = true;
+            try { EnableIE11Emulation(); } catch { }
+            try { PatchMaterialSkinManager(); } catch { }
+            try { PatchStoragePollHtml(); } catch { }
+            try { Application.Idle += OnApplicationIdle; } catch { }
+        }
+
+        public static void Attach(Form form) {
+            Bootstrap();
+            if (form == null || form.IsDisposed) return;
+            if (IsBrowserWindow(form)) return;
+            FormTrack track = TrackedForms.GetOrCreateValue(form);
+            if (!track.Attached) {
+                track.Attached = true;
+                form.Shown += delegate {
+                    try { ApplyInternal(form); } catch { }
+                };
+            }
+            if (IsMainSenderForm(form)) {
+                try { WasShellLayout.Attach(form); } catch { }
+            }
+            ApplyInternal(form);
+        }
+
+        public static void Apply(Form form) {
+            Bootstrap();
+            ApplyInternal(form);
+        }
+
+        private static void OnApplicationIdle(object sender, EventArgs e) {
+            if (_inIdle) return;
+            DateTime now = DateTime.UtcNow;
+            if ((now - _lastIdleSweep).TotalMilliseconds < 220) return;
+            _lastIdleSweep = now;
+            _inIdle = true;
             try {
-                foreach (Form form in Application.OpenForms) {
-                    if (!IsBrowser(form)) Apply(form);
+                FormCollection open = Application.OpenForms;
+                for (int i = 0; i < open.Count; i++) {
+                    Form f = null;
+                    try { f = open[i]; } catch { continue; }
+                    if (f == null || f.IsDisposed || IsBrowserWindow(f)) continue;
+                    FormTrack tr = TrackedForms.GetOrCreateValue(f);
+                    if (!tr.Attached || (now - tr.LastStyleUtc).TotalSeconds > 2.5) {
+                        bool isNew = !tr.Attached;
+                        tr.Attached = true;
+                        tr.LastStyleUtc = now;
+                        if (isNew && !IsMainSenderForm(f)) {
+                            try {
+                                Form captured = f;
+                                captured.Shown += delegate { try { ApplyInternal(captured); } catch { } };
+                            } catch { }
+                        }
+                        try { ApplyInternal(f); } catch { }
+                    }
                 }
-            } catch (InvalidOperationException) { }
+            } catch { }
+            finally { _inIdle = false; }
         }
-        private static bool IsBrowser(Control control) {
-            if (control is WebBrowser) return true;
-            // Controls and windows can be application-specific subclasses of browser
-            // types. Check the entire hierarchy so those subclasses stay untouched.
-            for (Type type = control.GetType(); type != null; type = type.BaseType) {
-                string name = type.FullName ?? "";
-                if (name.StartsWith("Microsoft.Web.WebView2.", StringComparison.Ordinal) ||
-                    name.StartsWith("CefSharp.", StringComparison.Ordinal) ||
-                    name == "WASender.Browser" || name == "WASender.WaSenderBrowser") return true;
+
+        private static void EnableIE11Emulation() {
+            string exeName = Path.GetFileName(Application.ExecutablePath);
+            string[] names = new string[] { exeName, "WAS A SENDER.exe", "DiasSender.exe" };
+            using (RegistryKey key = Registry.CurrentUser.CreateSubKey(
+                @"Software\Microsoft\Internet Explorer\Main\FeatureControl\FEATURE_BROWSER_EMULATION")) {
+                if (key != null) {
+                    foreach (string n in names) {
+                        if (!string.IsNullOrEmpty(n)) key.SetValue(n, 11001, RegistryValueKind.DWord);
+                    }
+                }
+            }
+            using (RegistryKey key = Registry.CurrentUser.CreateSubKey(
+                @"Software\Microsoft\Internet Explorer\Main\FeatureControl\FEATURE_GPU_RENDERING")) {
+                if (key != null) {
+                    foreach (string n in names) {
+                        if (!string.IsNullOrEmpty(n)) key.SetValue(n, 1, RegistryValueKind.DWord);
+                    }
+                }
+            }
+        }
+
+        private static Type FindLoadedType(string fullName) {
+            Assembly[] asms = AppDomain.CurrentDomain.GetAssemblies();
+            for (int i = 0; i < asms.Length; i++) {
+                Type t = asms[i].GetType(fullName, false);
+                if (t != null) return t;
+            }
+            return null;
+        }
+
+        private static void PatchStoragePollHtml() {
+            Type storage = FindLoadedType("WASender.Storage");
+            if (storage == null) return;
+            BindingFlags bf = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+            FieldInfo fHtml = storage.GetField("DocumentHtmlString", bf);
+            if (fHtml != null && fHtml.FieldType == typeof(string)) {
+                fHtml.SetValue(null, DarkPollHtmlPrefix);
+            }
+            FieldInfo fBtn = storage.GetField("DocumentButtonStypeStrig", bf);
+            if (fBtn != null && fBtn.FieldType == typeof(string)) {
+                fBtn.SetValue(null, DarkPollButtonStyle);
+            }
+        }
+
+        internal static void PatchMaterialSkinManager() {
+            Type msmType = FindLoadedType("MaterialSkin.MaterialSkinManager");
+            if (msmType == null) return;
+            PropertyInfo instProp = msmType.GetProperty("Instance", BindingFlags.Static | BindingFlags.Public);
+            if (instProp == null) return;
+            object msm = instProp.GetValue(null, null);
+            if (msm == null) return;
+
+            BindingFlags sbf = BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
+
+            if (!_materialPatched) {
+                _materialPatched = true;
+                SetColorAndBrush(msmType, sbf, "BACKDROP_DARK", WasPalette.BgCanvas);
+                SetColorAndBrush(msmType, sbf, "BACKGROUND_DARK", WasPalette.BgSidebar);
+                SetColorAndBrush(msmType, sbf, "BACKGROUND_ALTERNATIVE_DARK", WasPalette.BgElevated);
+                SetColorAndBrush(msmType, sbf, "BACKGROUND_HOVER_DARK", Color.FromArgb(44, 85, 107, 47));
+                SetColorAndBrush(msmType, sbf, "BACKGROUND_FOCUS_DARK", Color.FromArgb(64, 85, 107, 47));
+                SetColorAndBrush(msmType, sbf, "BACKGROUND_DISABLED_DARK", WasPalette.BgCard);
+                SetColorAndBrush(msmType, sbf, "EXPANSIONPANEL_FOCUS_DARK", WasPalette.BgElevated);
+                SetStaticField(msmType, sbf, "CARD_BLACK", WasPalette.BgCard);
+
+                // Em MaterialSkin.2, Theme.DARK consome TEXT_*_LIGHT e DIVIDERS_LIGHT
+                SetColorAndBrush(msmType, sbf, "TEXT_HIGH_EMPHASIS_LIGHT", WasPalette.TextPrimary);
+                SetColorAndBrush(msmType, sbf, "TEXT_HIGH_EMPHASIS_LIGHT_NOALPHA", WasPalette.TextPrimary);
+                SetColorAndBrush(msmType, sbf, "TEXT_MEDIUM_EMPHASIS_LIGHT", WasPalette.TextSecondary);
+                SetColorAndBrush(msmType, sbf, "TEXT_DISABLED_OR_HINT_LIGHT", WasPalette.TextMuted);
+                SetColorAndBrush(msmType, sbf, "DIVIDERS_LIGHT", WasPalette.GrayDark);
+                SetColorAndBrush(msmType, sbf, "DIVIDERS_ALTERNATIVE_LIGHT", WasPalette.GrayMid);
+                SetColorAndBrush(msmType, sbf, "CHECKBOX_OFF_DARK", WasPalette.TextMuted);
+                SetStaticField(msmType, sbf, "SWITCH_OFF_THUMB_DARK", WasPalette.TextSecondary);
+                SetStaticField(msmType, sbf, "SWITCH_OFF_TRACK_DARK", WasPalette.GrayMid);
+            }
+
+            // Garante Theme = DARK (1)
+            PropertyInfo themeProp = msmType.GetProperty("Theme", BindingFlags.Instance | BindingFlags.Public);
+            if (themeProp != null) {
+                object darkVal = Enum.ToObject(themeProp.PropertyType, 1);
+                object cur = themeProp.GetValue(msm, null);
+                if (cur == null || !cur.Equals(darkVal)) {
+                    themeProp.SetValue(msm, darkVal, null);
+                }
+            }
+
+            // Define ColorScheme: Primary grafite #141715, DarkPrimary #090a09, LightPrimary #2a2d2b, Accent oliva #556b2f
+            Type csType = FindLoadedType("MaterialSkin.ColorScheme");
+            Type tsType = FindLoadedType("MaterialSkin.TextShade");
+            PropertyInfo csProp = msmType.GetProperty("ColorScheme", BindingFlags.Instance | BindingFlags.Public);
+            if (csType != null && tsType != null && csProp != null) {
+                ConstructorInfo ctor = csType.GetConstructor(new Type[] {
+                    typeof(Color), typeof(Color), typeof(Color), typeof(Color), tsType
+                });
+                if (ctor != null) {
+                    object whiteShade = Enum.Parse(tsType, "WHITE");
+                    object current = csProp.GetValue(msm, null);
+                    bool needsSet = true;
+                    if (current != null) {
+                        FieldInfo pf = csType.GetField("PrimaryColor");
+                        FieldInfo af = csType.GetField("AccentColor");
+                        if (pf != null && af != null) {
+                            Color pc = (Color)pf.GetValue(current);
+                            Color ac = (Color)af.GetValue(current);
+                            if (pc.ToArgb() == WasPalette.BgElevated.ToArgb() && ac.ToArgb() == WasPalette.Olive.ToArgb()) {
+                                needsSet = false;
+                            }
+                        }
+                    }
+                    if (needsSet) {
+                        object scheme = ctor.Invoke(new object[] {
+                            WasPalette.BgElevated,
+                            WasPalette.BgSidebar,
+                            WasPalette.GrayDark,
+                            WasPalette.Olive,
+                            whiteShade
+                        });
+                        csProp.SetValue(msm, scheme, null);
+                    }
+                }
+            }
+        }
+
+        private static void SetColorAndBrush(Type t, BindingFlags bf, string name, Color c) {
+            SetStaticField(t, bf, name, c);
+            SetStaticField(t, bf, name + "_BRUSH", new SolidBrush(c));
+        }
+
+        private static void SetStaticField(Type t, BindingFlags bf, string name, object val) {
+            FieldInfo f = t.GetField(name, bf);
+            if (f != null && val != null && f.FieldType.IsAssignableFrom(val.GetType())) {
+                try { f.SetValue(null, val); } catch { }
+            }
+        }
+
+        internal static bool IsPortugueseActive() {
+            try {
+                Type strings = FindLoadedType("WASender.Strings");
+                if (strings == null) return true;
+                FieldInfo f = strings.GetField("selectedLanguage", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+                if (f == null) return true;
+                string v = f.GetValue(null) as string;
+                if (string.IsNullOrEmpty(v)) return true;
+                return v.IndexOf("Portug", StringComparison.OrdinalIgnoreCase) >= 0;
+            } catch {
+                return true;
+            }
+        }
+
+        private static bool IsMainSenderForm(Form form) {
+            return form != null && form.GetType().FullName == "WASender.WaSenderForm";
+        }
+
+        internal static bool IsBrowserWindow(Control c) {
+            if (c == null) return false;
+            Type t = c.GetType();
+            while (t != null) {
+                string fn = t.FullName ?? "";
+                if (fn == "WASender.Browser" || fn == "WASender.WaSenderBrowser") return true;
+                t = t.BaseType;
             }
             return false;
         }
-        public static void Apply(Control control) {
-            if (control == null || control.IsDisposed || IsBrowser(control)) return;
-            try {
-                object ignored;
-                if (!Styled.TryGetValue(control, out ignored)) {
-                    Styled.Add(control, Marker);
-                    control.ControlAdded += delegate(object sender, ControlEventArgs e) { Apply(e.Control); };
-                    PaintControl(control);
+
+        internal static bool IsExcludedControl(Control c) {
+            if (c == null) return true;
+            if (IsBrowserWindow(c)) return true;
+            Type t = c.GetType();
+            while (t != null) {
+                string fn = t.FullName ?? "";
+                if (fn.StartsWith("CefSharp.", StringComparison.Ordinal) ||
+                    fn.StartsWith("Microsoft.Web.WebView2.", StringComparison.Ordinal) ||
+                    fn == "WASender.MainUC") {
+                    return true;
                 }
-                foreach (Control child in control.Controls) Apply(child);
-            } catch (ObjectDisposedException) { }
+                t = t.BaseType;
+            }
+            return false;
         }
-        private static void PaintControl(Control control) {
-            // MaterialSkin draws its own controls using the application's ColorScheme.
-            if ((control.GetType().FullName ?? "").StartsWith("MaterialSkin.", StringComparison.Ordinal)) return;
-            var grid = control as DataGridView;
-            if (grid != null) {
-                grid.EnableHeadersVisualStyles = false;
-                grid.BackgroundColor = Input; grid.GridColor = Border;
-                grid.DefaultCellStyle.BackColor = Input; grid.DefaultCellStyle.ForeColor = Text;
-                grid.DefaultCellStyle.SelectionBackColor = Accent; grid.DefaultCellStyle.SelectionForeColor = Text;
-                grid.ColumnHeadersDefaultCellStyle.BackColor = Card; grid.ColumnHeadersDefaultCellStyle.ForeColor = Text;
-                grid.RowHeadersDefaultCellStyle.BackColor = Card; grid.RowHeadersDefaultCellStyle.ForeColor = Text;
+
+        private static bool IsCustomShellControl(Control c) {
+            if (c == null) return false;
+            string ns = c.GetType().Namespace;
+            return ns == "WasVisual";
+        }
+
+        private static bool IsMaterialForm(Form f) {
+            Type t = f.GetType();
+            while (t != null) {
+                if (t.FullName == "MaterialSkin.Controls.MaterialForm") return true;
+                t = t.BaseType;
+            }
+            return false;
+        }
+
+        private static void ApplyInternal(Form form) {
+            if (form == null || form.IsDisposed || IsBrowserWindow(form)) return;
+            PatchMaterialSkinManager();
+
+            bool isMain = IsMainSenderForm(form);
+            bool isPt = IsPortugueseActive();
+            bool isMat = IsMaterialForm(form);
+
+            try {
+                if (form.BackColor.ToArgb() != WasPalette.BgCanvas.ToArgb()) {
+                    form.BackColor = WasPalette.BgCanvas;
+                }
+                form.ForeColor = WasPalette.TextPrimary;
+            } catch { }
+
+            if (isPt && !isMain) {
+                TranslateControlText(form);
+            }
+
+            if (isMat && !isMain) {
+                HookInternalMaterialFormPaint(form);
+            } else if (!isMat && !isMain) {
+                // Ex: Warmer (AeroWizard), LicenseGate dialog, Alert
+                WasPalette.EnableDoubleBuffer(form);
+                if (form.GetType().FullName == "WASender.Alerts.Alert") {
+                    form.BackColor = WasPalette.BgCard;
+                }
+            }
+
+            HookDynamicChildren(form);
+            StyleControlChildren(form, isPt);
+            if (form.ContextMenuStrip != null) StyleToolStrip(form.ContextMenuStrip, isPt);
+
+            // Mantém diasBrandingPanel discreto/oculto no header legado do WaSenderForm
+            if (isMain) {
+                Control[] db = form.Controls.Find("diasBrandingPanel", false);
+                for (int i = 0; i < db.Length; i++) {
+                    if (db[i].Visible) db[i].Visible = false;
+                }
+                WasShellLayout.RefreshDynamic(form);
+            }
+        }
+
+        private static void HookInternalMaterialFormPaint(Form form) {
+            object dummy;
+            if (HookedControls.TryGetValue(form, out dummy)) return;
+            HookedControls.Add(form, new object());
+            WasPalette.EnableDoubleBuffer(form);
+            try {
+                // Desativa sombra pesada e adiciona borda fina + linha oliva sutil abaixo da barra de ação
+                form.Paint += delegate(object s, PaintEventArgs e) {
+                    Form f = s as Form;
+                    if (f == null || f.IsDisposed) return;
+                    Graphics g = e.Graphics;
+                    int headerBottom = 63;
+                    try {
+                        PropertyInfo sp = f.GetType().GetProperty("FormStyle");
+                        if (sp != null) {
+                            int sv = Convert.ToInt32(sp.GetValue(f, null));
+                            if (sv == 0) headerBottom = 0;
+                            else if (sv == 1) headerBottom = 24;
+                            else if (sv == 2) headerBottom = 64;
+                            else if (sv == 3) headerBottom = 72;
+                            else if (sv == 4) headerBottom = 80;
+                            else if (sv == 5) headerBottom = 88;
+                        }
+                    } catch { }
+                    if (headerBottom > 0 && headerBottom < f.Height) {
+                        using (Pen olive = new Pen(WasPalette.Olive, 2f)) {
+                            g.DrawLine(olive, 1, headerBottom, f.Width - 2, headerBottom);
+                        }
+                    }
+                    using (Pen border = new Pen(WasPalette.GrayDark, 1f)) {
+                        g.DrawRectangle(border, 0, 0, f.Width - 1, f.Height - 1);
+                    }
+                };
+            } catch { }
+        }
+
+        private static void HookDynamicChildren(Control parent) {
+            object dummy;
+            if (HookedControls.TryGetValue(parent, out dummy)) return;
+            HookedControls.Add(parent, new object());
+            parent.ControlAdded += delegate(object s, ControlEventArgs e) {
+                try {
+                    if (e != null && e.Control != null && !e.Control.IsDisposed) {
+                        StyleSingleControl(e.Control, IsPortugueseActive());
+                        StyleControlChildren(e.Control, IsPortugueseActive());
+                    }
+                } catch { }
+            };
+        }
+
+        internal static void StyleControlChildren(Control parent, bool isPt) {
+            if (parent == null || parent.IsDisposed) return;
+            for (int i = 0; i < parent.Controls.Count; i++) {
+                Control ch = null;
+                try { ch = parent.Controls[i]; } catch { continue; }
+                if (ch == null || ch.IsDisposed || IsExcludedControl(ch)) continue;
+                StyleSingleControl(ch, isPt);
+                if (!IsCustomShellControl(ch)) {
+                    StyleControlChildren(ch, isPt);
+                } else {
+                    // Ainda estiliza filhos nativos embutidos dentro de um RoundedCardPanel do shell
+                    StyleControlChildren(ch, isPt);
+                }
+            }
+        }
+
+        internal static void StyleSingleControl(Control c, bool isPt) {
+            if (c == null || c.IsDisposed || IsExcludedControl(c)) return;
+            if (IsCustomShellControl(c)) {
+                HookDynamicChildren(c);
                 return;
             }
-            if (control is Form) { control.BackColor = Background; control.ForeColor = Text; return; }
-            if (control is GroupBox || control is Panel || control is TabPage) { control.BackColor = Card; control.ForeColor = Text; return; }
-            if (control is TextBoxBase || control is ComboBox || control is NumericUpDown) { control.BackColor = Input; control.ForeColor = Text; return; }
-            if (control is Label || control is CheckBox || control is RadioButton) { control.ForeColor = Text; return; }
-            var button = control as Button;
-            if (button != null) {
-                button.BackColor = Accent; button.ForeColor = Text; button.FlatStyle = FlatStyle.Flat;
-                button.FlatAppearance.BorderColor = Border;
+
+            if (c.ContextMenuStrip != null) StyleToolStrip(c.ContextMenuStrip, isPt);
+
+            // WebBrowser: mantém webBrowser11 (Dashboard.html) e navegadores externos (SocialMediaExtractor) intactos;
+            // escurece apenas strips de enquetes/botões em groupBox/AddMessage/ButtonHolder e documentos about:blank.
+            WebBrowser wb = c as WebBrowser;
+            if (wb != null) {
+                if (string.Equals(wb.Name, "webBrowser11", StringComparison.OrdinalIgnoreCase)) return;
+                Form owner = wb.FindForm();
+                string ownerName = owner != null ? owner.GetType().Name : "";
+                if (ownerName == "SocialMediaExtractor") return;
+                if (ownerName == "WaSenderForm" || ownerName == "AddMessage" || ownerName == "ButtonHolder") {
+                    StylePollWebBrowser(wb, true);
+                } else if (ownerName == "GetPollResults" || ownerName == "InfoWindow") {
+                    StylePollWebBrowser(wb, false);
+                }
+                return;
             }
+
+            string typeName = c.GetType().FullName ?? "";
+            string shortName = c.GetType().Name;
+
+            if (typeName == "MaterialSkin.Controls.MaterialButton") {
+                StyleMaterialButton(c, isPt);
+                return;
+            }
+            if (typeName == "MaterialSkin.Controls.MaterialCard") {
+                StyleMaterialCard(c);
+                HookDynamicChildren(c);
+                return;
+            }
+            if (typeName == "MaterialSkin.Controls.MaterialMultiLineTextBox2" ||
+                typeName == "MaterialSkin.Controls.MaterialTextBox" ||
+                typeName == "MaterialSkin.Controls.MaterialTextBox2" ||
+                typeName == "MaterialSkin.Controls.MaterialMaskedTextBox") {
+                StyleMaterialTextBox(c, isPt);
+                return;
+            }
+            if (typeName == "MaterialSkin.Controls.MaterialComboBox") {
+                c.BackColor = WasPalette.BgInput;
+                c.ForeColor = WasPalette.TextPrimary;
+                return;
+            }
+            if (typeName == "MaterialSkin.Controls.MaterialCheckbox" ||
+                typeName == "MaterialSkin.Controls.MaterialRadioButton" ||
+                typeName == "MaterialSkin.Controls.MaterialSwitch") {
+                c.ForeColor = WasPalette.TextPrimary;
+                if (isPt) TranslateControlText(c);
+                return;
+            }
+            if (typeName == "MaterialSkin.Controls.MaterialTabControl") {
+                c.BackColor = WasPalette.BgCard;
+                HookDynamicChildren(c);
+                return;
+            }
+            if (typeName == "MaterialSkin.Controls.MaterialTabSelector") {
+                c.BackColor = WasPalette.BgElevated;
+                return;
+            }
+            if (typeName == "MaterialSkin.Controls.MaterialListView") {
+                c.BackColor = WasPalette.BgInput;
+                c.ForeColor = WasPalette.TextPrimary;
+                ListView lv = c as ListView;
+                if (lv != null && isPt) {
+                    foreach (ColumnHeader col in lv.Columns) TranslateColumnHeader(col);
+                }
+                return;
+            }
+            if (typeName == "MaterialSkin.Controls.MaterialLabel") {
+                c.ForeColor = WasPalette.TextPrimary;
+                if (isPt) TranslateControlText(c);
+                return;
+            }
+            if (typeName == "AeroWizard.StepWizardControl" || typeName == "AeroWizard.WizardControl" ||
+                typeName == "AeroWizard.WizardPage" || typeName == "AeroWizard.WizardPageContainer") {
+                c.BackColor = WasPalette.BgCard;
+                c.ForeColor = WasPalette.TextPrimary;
+                if (isPt) TranslateControlText(c);
+                HookDynamicChildren(c);
+                return;
+            }
+
+            DataGridView dgv = c as DataGridView;
+            if (dgv != null) {
+                StyleDataGridView(dgv, isPt);
+                return;
+            }
+
+            GroupBox gb = c as GroupBox;
+            if (gb != null) {
+                StyleGroupBox(gb, isPt);
+                HookDynamicChildren(gb);
+                return;
+            }
+
+            TabPage tp = c as TabPage;
+            if (tp != null) {
+                tp.UseVisualStyleBackColor = false;
+                tp.BackColor = (tp.Name == "tabPage1" || tp.Name == "tabPage2" || tp.Name == "Tools")
+                    ? WasPalette.BgCanvas
+                    : WasPalette.BgCard;
+                tp.ForeColor = WasPalette.TextPrimary;
+                if (isPt) TranslateControlText(tp);
+                HookDynamicChildren(tp);
+                return;
+            }
+
+            TabControl tc = c as TabControl;
+            if (tc != null) {
+                tc.BackColor = WasPalette.BgCard;
+                HookDynamicChildren(tc);
+                return;
+            }
+
+            Button btn = c as Button;
+            if (btn != null) {
+                StyleStandardButton(btn, isPt);
+                return;
+            }
+
+            TextBoxBase tb = c as TextBoxBase;
+            if (tb != null) {
+                bool insideMat = tb.Parent != null && (tb.Parent.GetType().FullName ?? "").StartsWith("MaterialSkin.", StringComparison.Ordinal);
+                tb.BackColor = WasPalette.BgInput;
+                tb.ForeColor = WasPalette.TextPrimary;
+                if (!insideMat && tb.BorderStyle == BorderStyle.Fixed3D) {
+                    tb.BorderStyle = BorderStyle.FixedSingle;
+                }
+                return;
+            }
+
+            ComboBox cb = c as ComboBox;
+            if (cb != null) {
+                cb.BackColor = WasPalette.BgInput;
+                cb.ForeColor = WasPalette.TextPrimary;
+                cb.FlatStyle = FlatStyle.Flat;
+                return;
+            }
+
+            ListBox lb = c as ListBox;
+            if (lb != null) {
+                lb.BackColor = WasPalette.BgInput;
+                lb.ForeColor = WasPalette.TextPrimary;
+                lb.BorderStyle = BorderStyle.FixedSingle;
+                return;
+            }
+
+            ListView lvStd = c as ListView;
+            if (lvStd != null) {
+                lvStd.BackColor = WasPalette.BgInput;
+                lvStd.ForeColor = WasPalette.TextPrimary;
+                lvStd.BorderStyle = BorderStyle.FixedSingle;
+                if (isPt) {
+                    foreach (ColumnHeader col in lvStd.Columns) TranslateColumnHeader(col);
+                }
+                return;
+            }
+
+            DateTimePicker dtp = c as DateTimePicker;
+            if (dtp != null) {
+                dtp.CalendarMonthBackground = WasPalette.BgCard;
+                dtp.CalendarForeColor = WasPalette.TextPrimary;
+                dtp.CalendarTitleBackColor = WasPalette.OliveDeep;
+                dtp.CalendarTitleForeColor = WasPalette.TextPrimary;
+                return;
+            }
+
+            LinkLabel ll = c as LinkLabel;
+            if (ll != null) {
+                ll.LinkColor = WasPalette.OliveText;
+                ll.ActiveLinkColor = WasPalette.TextPrimary;
+                ll.VisitedLinkColor = WasPalette.Olive;
+                ll.BackColor = Color.Transparent;
+                if (isPt) TranslateControlText(ll);
+                return;
+            }
+
+            Label lbl = c as Label;
+            if (lbl != null) {
+                if (lbl.Name != "diasBrandingPanel") {
+                    lbl.ForeColor = IsMutedLabel(lbl) ? WasPalette.TextSecondary : WasPalette.TextPrimary;
+                    if (lbl.Parent is GroupBox || lbl.Parent is Panel || lbl.Parent is TabPage || lbl.Parent is Form) {
+                        lbl.BackColor = Color.Transparent;
+                    }
+                    if (isPt) TranslateControlText(lbl);
+                }
+                return;
+            }
+
+            CheckBox chk = c as CheckBox;
+            if (chk != null) {
+                chk.ForeColor = WasPalette.TextPrimary;
+                chk.BackColor = Color.Transparent;
+                if (isPt) TranslateControlText(chk);
+                return;
+            }
+
+            RadioButton rb = c as RadioButton;
+            if (rb != null) {
+                rb.ForeColor = WasPalette.TextPrimary;
+                rb.BackColor = Color.Transparent;
+                if (isPt) TranslateControlText(rb);
+                return;
+            }
+
+            PictureBox pic = c as PictureBox;
+            if (pic != null) {
+                if (pic.Name == "pictureBox1") {
+                    pic.BackColor = WasPalette.BgCanvas;
+                } else {
+                    pic.BackColor = Color.Transparent;
+                }
+                return;
+            }
+
+            ToolStrip ts = c as ToolStrip;
+            if (ts != null) {
+                StyleToolStrip(ts, isPt);
+                return;
+            }
+
+            Panel pnl = c as Panel;
+            if (pnl != null) {
+                if (pnl.Name == "diasBrandingPanel") return;
+                if (shortName == "TableLayoutPanel" || shortName == "FlowLayoutPanel" || shortName == "Panel" || pnl is UserControl) {
+                    if (pnl.BackColor != Color.Transparent) {
+                        Color pbg = pnl.Parent != null ? pnl.Parent.BackColor : WasPalette.BgCanvas;
+                        if (pbg == Color.Transparent) pbg = WasPalette.BgCard;
+                        if (pnl.BackColor.GetBrightness() > 0.4f || pnl.BackColor == SystemColors.Control ||
+                            pnl.BackColor == Color.White || pnl.BackColor.R > 35 && pnl.BackColor.G > 45) {
+                            pnl.BackColor = pnl is UserControl ? WasPalette.BgCanvas : pbg;
+                        }
+                    }
+                    pnl.ForeColor = WasPalette.TextPrimary;
+                }
+                HookDynamicChildren(pnl);
+            }
+        }
+
+        private static bool IsMutedLabel(Label lbl) {
+            string t = (lbl.Text ?? "").Trim();
+            if (t.StartsWith("Nota", StringComparison.OrdinalIgnoreCase) ||
+                t.StartsWith("Observação", StringComparison.OrdinalIgnoreCase) ||
+                t.StartsWith("1)") || t.StartsWith("2)") || t.StartsWith("3)")) {
+                return true;
+            }
+            return false;
+        }
+
+        private static bool LooksPrimary(Control c) {
+            string name = (c.Name ?? "").ToLowerInvariant();
+            if (name == "btnstart" || name == "btnstartgroup" || name == "btninitwa" ||
+                name == "btnsave" || name == "btnok" || name == "btnactivate" ||
+                name == "wassalvarmodelo" || name.StartsWith("btnaddfile") ||
+                name == "materialbutton4" || name == "materialbutton5" ||
+                name == "materialbutton6" || name == "materialbutton7" || name == "materialbutton8") {
+                return true;
+            }
+            if (name == "wasabrirmodelo" || name == "materialbutton1" || name == "materialbutton2" ||
+                name.Contains("cancel") || name.Contains("close") || name.Contains("stop") ||
+                name.Contains("clear") || name.Contains("delete") || name.Contains("remove")) {
+                return false;
+            }
+            string txt = (c.Text ?? "").Trim();
+            if (txt.Length == 0 || txt == "?") return false;
+            string[] words = txt.Split(new char[] { ' ', '\t', '\r', '\n', ':', '(', ')' }, StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length > 0 && PrimaryKeywords.Contains(words[0])) return true;
+            return false;
+        }
+
+        private static bool LooksSoftOlive(Control c) {
+            string name = (c.Name ?? "").ToLowerInvariant();
+            return name == "wassalvarmodelo" || name.StartsWith("btnaddfile") ||
+                   name == "materialbutton4" || name == "materialbutton5" ||
+                   name == "materialbutton6" || name == "materialbutton7" || name == "materialbutton8";
+        }
+
+        private static void StyleMaterialButton(Control btn, bool isPt) {
+            // Preserva SALVAR / ABRIR exatos (test-saved-ui)
+            if (isPt && btn.Name != "wasSalvarModelo" && btn.Name != "wasAbrirModelo") {
+                TranslateControlText(btn);
+            }
+            try {
+                Type t = btn.GetType();
+                PropertyInfo pShadow = t.GetProperty("DrawShadows");
+                if (pShadow != null) pShadow.SetValue(btn, false, null);
+                PropertyInfo pAccent = t.GetProperty("UseAccentColor");
+                if (pAccent != null) pAccent.SetValue(btn, LooksPrimary(btn), null);
+                PropertyInfo pType = t.GetProperty("Type");
+                if (pType != null) pType.SetValue(btn, Enum.ToObject(pType.PropertyType, 2), null);
+            } catch { }
+
+            BtnState state;
+            if (!HookedButtons.TryGetValue(btn, out state)) {
+                state = new BtnState();
+                HookedButtons.Add(btn, state);
+                btn.Cursor = Cursors.Hand;
+                btn.MouseEnter += delegate { state.Hover = true; btn.Invalidate(); };
+                btn.MouseLeave += delegate { state.Hover = false; state.Pressed = false; btn.Invalidate(); };
+                btn.MouseDown += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) { state.Pressed = true; btn.Invalidate(); } };
+                btn.MouseUp += delegate { state.Pressed = false; btn.Invalidate(); };
+                btn.Paint += OnMaterialButtonPaint;
+            }
+            state.IsPrimary = LooksPrimary(btn);
+            state.IsSoftOlive = LooksSoftOlive(btn);
+        }
+
+        private static void OnMaterialButtonPaint(object sender, PaintEventArgs e) {
+            Control btn = sender as Control;
+            if (btn == null || btn.IsDisposed || btn.Width < 12 || btn.Height < 12) return;
+            BtnState st;
+            if (!HookedButtons.TryGetValue(btn, out st)) return;
+
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+
+            Color outer = btn.Parent != null ? btn.Parent.BackColor : WasPalette.BgCard;
+            if (outer == Color.Transparent) {
+                outer = (btn.Parent is GroupBox) ? WasPalette.BgElevated : WasPalette.BgCard;
+            }
+            using (SolidBrush bg = new SolidBrush(outer)) {
+                g.FillRectangle(bg, btn.ClientRectangle);
+            }
+
+            Color fill, border, fg;
+            if (!btn.Enabled) {
+                fill = WasPalette.BgElevated;
+                border = WasPalette.GrayDark;
+                fg = WasPalette.TextMuted;
+            } else if (st.IsSoftOlive) {
+                fill = st.Pressed ? WasPalette.OliveMid : (st.Hover ? ColorTranslator.FromHtml("#334419") : WasPalette.OliveDeep);
+                border = WasPalette.Olive;
+                fg = st.Hover ? WasPalette.TextPrimary : WasPalette.OliveText;
+            } else if (st.IsPrimary) {
+                fill = st.Pressed ? WasPalette.OliveMid : (st.Hover ? WasPalette.OliveHover : WasPalette.Olive);
+                border = st.Hover ? ColorTranslator.FromHtml("#739041") : ColorTranslator.FromHtml("#627b37");
+                fg = WasPalette.TextPrimary;
+            } else {
+                fill = st.Pressed ? WasPalette.GrayMid : (st.Hover ? ColorTranslator.FromHtml("#313532") : WasPalette.GrayDark);
+                border = st.Hover ? ColorTranslator.FromHtml("#4b504c") : WasPalette.GrayMid;
+                fg = st.Hover ? WasPalette.TextPrimary : WasPalette.TextSecondary;
+            }
+
+            int radius = btn.Height >= 28 ? Math.Min(btn.Height / 2, 18) : btn.Height / 2;
+            Rectangle rect = new Rectangle(0, 0, btn.Width - 1, btn.Height - 1);
+            using (GraphicsPath path = WasPalette.RoundedRect(rect, radius)) {
+                using (SolidBrush sb = new SolidBrush(fill)) g.FillPath(sb, path);
+                using (Pen pen = new Pen(border, 1f)) g.DrawPath(pen, path);
+            }
+
+            string text = btn.Text ?? "";
+            float fontSize = btn.Height <= 30 ? 8.2f : (btn.Width < 90 ? 8.3f : 8.8f);
+            FontStyle fs = (st.IsPrimary || btn.Name == "wasSalvarModelo" || btn.Name == "wasAbrirModelo") ? FontStyle.Bold : FontStyle.Regular;
+            using (Font f = WasPalette.FontUI(fontSize, fs)) {
+                Rectangle tr = new Rectangle(8, 0, Math.Max(4, btn.Width - 16), btn.Height);
+                TextRenderer.DrawText(g, text, f, tr, fg,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+            }
+        }
+
+        private static void StyleStandardButton(Button btn, bool isPt) {
+            if (isPt && btn.Name != "wasSalvarModelo" && btn.Name != "wasAbrirModelo") {
+                TranslateControlText(btn);
+            }
+            bool primary = LooksPrimary(btn);
+            btn.UseVisualStyleBackColor = false;
+            btn.FlatStyle = FlatStyle.Flat;
+            btn.FlatAppearance.BorderSize = 1;
+            btn.FlatAppearance.BorderColor = primary ? ColorTranslator.FromHtml("#627b37") : WasPalette.GrayMid;
+            btn.FlatAppearance.MouseOverBackColor = primary ? WasPalette.OliveHover : ColorTranslator.FromHtml("#313532");
+            btn.FlatAppearance.MouseDownBackColor = primary ? WasPalette.OliveMid : WasPalette.GrayMid;
+            btn.BackColor = primary ? WasPalette.Olive : WasPalette.GrayDark;
+            btn.ForeColor = primary ? WasPalette.TextPrimary : WasPalette.TextSecondary;
+            btn.Cursor = Cursors.Hand;
+        }
+
+        private static void StyleMaterialCard(Control card) {
+            object dummy;
+            if (HookedControls.TryGetValue(card, out dummy)) return;
+            HookedControls.Add(card, new object());
+            card.BackColor = WasPalette.BgCard;
+            card.Paint += delegate(object s, PaintEventArgs e) {
+                Control c = s as Control;
+                if (c == null || c.IsDisposed) return;
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                Rectangle r = new Rectangle(0, 0, c.Width - 1, c.Height - 1);
+                using (Pen p = new Pen(WasPalette.GrayDark, 1f)) {
+                    e.Graphics.DrawRectangle(p, r);
+                }
+            };
+        }
+
+        private static void StyleMaterialTextBox(Control tb, bool isPt) {
+            try {
+                Type t = tb.GetType();
+                if (isPt) {
+                    PropertyInfo hp = t.GetProperty("Hint");
+                    if (hp != null && hp.CanWrite) {
+                        string h = hp.GetValue(tb, null) as string;
+                        string mapped = TranslateString(h);
+                        if (mapped != null && mapped != h) hp.SetValue(tb, mapped, null);
+                    }
+                }
+                FieldInfo inner = t.GetField("baseTextBox", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+                if (inner != null) {
+                    Control baseTb = inner.GetValue(tb) as Control;
+                    if (baseTb != null) {
+                        baseTb.BackColor = WasPalette.BgInput;
+                        baseTb.ForeColor = WasPalette.TextPrimary;
+                    }
+                }
+                PropertyInfo ua = t.GetProperty("UseAccent");
+                if (ua != null && ua.CanWrite) ua.SetValue(tb, true, null);
+            } catch { }
+            if (tb.Name == "txtMsgOne" || tb.Name == "txtMsgTwo" || tb.Name == "txtMsgThree" ||
+                tb.Name == "txtMsgFour" || tb.Name == "txtMsgFive" || tb.Name == "txtMsgOneGroup" ||
+                tb.Name == "txtMsgTwoGroup" || tb.Name == "txtMsgTHreeGroup" ||
+                tb.Name == "txtMsgFourGroup" || tb.Name == "txtMsgFiveGroup") {
+                try { tb.ForeColor = WasPalette.TextPrimary; } catch { }
+            }
+        }
+
+        private static void StyleGroupBox(GroupBox gb, bool isPt) {
+            if (isPt) TranslateControlText(gb);
+            gb.BackColor = WasPalette.BgElevated;
+            gb.ForeColor = WasPalette.TextSecondary;
+            object dummy;
+            if (HookedControls.TryGetValue(gb, out dummy)) return;
+            HookedControls.Add(gb, new object());
+            WasPalette.EnableDoubleBuffer(gb);
+            gb.Paint += delegate(object s, PaintEventArgs e) {
+                GroupBox box = s as GroupBox;
+                if (box == null || box.IsDisposed) return;
+                Graphics g = e.Graphics;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+                Color outer = box.Parent != null ? box.Parent.BackColor : WasPalette.BgCard;
+                if (outer == Color.Transparent) outer = WasPalette.BgCard;
+                using (SolidBrush ob = new SolidBrush(outer)) g.FillRectangle(ob, box.ClientRectangle);
+
+                Rectangle rect = new Rectangle(0, 0, box.Width - 1, box.Height - 1);
+                using (GraphicsPath path = WasPalette.RoundedRect(rect, 12)) {
+                    using (SolidBrush fb = new SolidBrush(WasPalette.BgElevated)) g.FillPath(fb, path);
+                    using (Pen pen = new Pen(WasPalette.GrayDark, 1f)) g.DrawPath(pen, path);
+                }
+                string title = (box.Text ?? "").Trim();
+                if (title.Length > 0) {
+                    using (Font f = WasPalette.FontUI(8.4f, FontStyle.Bold)) {
+                        TextRenderer.DrawText(g, title, f, new Rectangle(12, 6, Math.Max(40, box.Width - 120), 18),
+                            WasPalette.TextSecondary, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                    }
+                }
+            };
+        }
+
+        internal static void StyleDataGridView(DataGridView dgv, bool isPt) {
+            WasPalette.EnableDoubleBuffer(dgv);
+            dgv.EnableHeadersVisualStyles = false;
+            dgv.BorderStyle = BorderStyle.None;
+            dgv.BackgroundColor = WasPalette.BgInput;
+            dgv.GridColor = WasPalette.GrayDark;
+            dgv.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+            dgv.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
+            dgv.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+            dgv.ColumnHeadersHeight = 30;
+            dgv.RowTemplate.Height = 28;
+
+            dgv.ColumnHeadersDefaultCellStyle.BackColor = WasPalette.BgElevated;
+            dgv.ColumnHeadersDefaultCellStyle.ForeColor = WasPalette.TextSecondary;
+            dgv.ColumnHeadersDefaultCellStyle.SelectionBackColor = WasPalette.BgElevated;
+            dgv.ColumnHeadersDefaultCellStyle.SelectionForeColor = WasPalette.TextSecondary;
+            dgv.ColumnHeadersDefaultCellStyle.Font = WasPalette.FontUI(8.2f, FontStyle.Bold);
+            dgv.ColumnHeadersDefaultCellStyle.Padding = new Padding(6, 0, 6, 0);
+
+            dgv.DefaultCellStyle.BackColor = WasPalette.BgInput;
+            dgv.DefaultCellStyle.ForeColor = WasPalette.TextPrimary;
+            dgv.DefaultCellStyle.SelectionBackColor = WasPalette.OliveDeep;
+            dgv.DefaultCellStyle.SelectionForeColor = WasPalette.TextPrimary;
+            dgv.DefaultCellStyle.Font = WasPalette.FontUI(8.6f, FontStyle.Regular);
+            dgv.DefaultCellStyle.Padding = new Padding(6, 0, 6, 0);
+
+            dgv.AlternatingRowsDefaultCellStyle.BackColor = ColorTranslator.FromHtml("#0c0e0d");
+            dgv.AlternatingRowsDefaultCellStyle.ForeColor = WasPalette.TextPrimary;
+            dgv.AlternatingRowsDefaultCellStyle.SelectionBackColor = WasPalette.OliveDeep;
+            dgv.AlternatingRowsDefaultCellStyle.SelectionForeColor = WasPalette.TextPrimary;
+
+            dgv.RowHeadersDefaultCellStyle.BackColor = WasPalette.BgElevated;
+            dgv.RowHeadersDefaultCellStyle.ForeColor = WasPalette.TextMuted;
+            dgv.RowHeadersDefaultCellStyle.SelectionBackColor = WasPalette.OliveDeep;
+            dgv.RowHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
+            if (dgv.RowHeadersVisible && dgv.RowHeadersWidth > 26) dgv.RowHeadersWidth = 24;
+
+            for (int i = 0; i < dgv.Columns.Count; i++) {
+                DataGridViewColumn col = dgv.Columns[i];
+                if (isPt) {
+                    string mapped = TranslateString(col.HeaderText);
+                    if (mapped != null && mapped != col.HeaderText) col.HeaderText = mapped;
+                }
+                DataGridViewButtonColumn bcol = col as DataGridViewButtonColumn;
+                if (bcol != null) {
+                    bcol.FlatStyle = FlatStyle.Flat;
+                    bcol.DefaultCellStyle.BackColor = WasPalette.OliveDeep;
+                    bcol.DefaultCellStyle.ForeColor = WasPalette.TextPrimary;
+                    bcol.DefaultCellStyle.SelectionBackColor = WasPalette.Olive;
+                    bcol.DefaultCellStyle.SelectionForeColor = WasPalette.TextPrimary;
+                }
+            }
+        }
+
+        internal static void StyleToolStrip(ToolStrip ts, bool isPt) {
+            if (ts == null || ts.IsDisposed) return;
+            try {
+                ts.Renderer = MenuRenderer;
+                ts.BackColor = WasPalette.BgCard;
+                ts.ForeColor = WasPalette.TextPrimary;
+                foreach (ToolStripItem item in ts.Items) {
+                    item.ForeColor = WasPalette.TextSecondary;
+                    item.BackColor = WasPalette.BgCard;
+                    if (isPt) {
+                        string mapped = TranslateString(item.Text);
+                        if (mapped != null && mapped != item.Text) item.Text = mapped;
+                    }
+                    ToolStripDropDownItem ddi = item as ToolStripDropDownItem;
+                    if (ddi != null && ddi.HasDropDownItems) {
+                        StyleToolStrip(ddi.DropDown, isPt);
+                    }
+                }
+            } catch { }
+        }
+
+        private static void StylePollWebBrowser(WebBrowser wb, bool setEmptyPlaceholder) {
+            object dummy;
+            if (HookedControls.TryGetValue(wb, out dummy)) return;
+            HookedControls.Add(wb, new object());
+            try {
+                wb.ScriptErrorsSuppressed = true;
+                wb.IsWebBrowserContextMenuEnabled = false;
+                wb.WebBrowserShortcutsEnabled = false;
+                wb.DocumentCompleted += delegate { InjectDarkCssIntoBrowser(wb); };
+                if (setEmptyPlaceholder && (wb.Document == null || string.IsNullOrEmpty(wb.DocumentText) ||
+                    wb.Url == null || wb.Url.AbsoluteUri == "about:blank")) {
+                    wb.DocumentText = DarkPollHtmlPrefix +
+                        "<span style='color:#8e948f;font-size:10.5px;'>Nenhuma enquete adicionada nesta aba.</span></body></html>";
+                } else {
+                    InjectDarkCssIntoBrowser(wb);
+                }
+            } catch { }
+        }
+
+        private static void InjectDarkCssIntoBrowser(WebBrowser wb) {
+            try {
+                if (wb == null || wb.IsDisposed || wb.Document == null || wb.Document.Body == null) return;
+                wb.Document.Body.Style = "margin:0;padding:4px 6px;background-color:#090a09;color:#f2f4f2;font-family:Segoe UI,Arial,sans-serif;";
+                HtmlElement head = wb.Document.GetElementsByTagName("head").Count > 0
+                    ? wb.Document.GetElementsByTagName("head")[0]
+                    : null;
+                if (head != null && wb.Document.GetElementById("wasDarkPollCss") == null) {
+                    HtmlElement st = wb.Document.CreateElement("style");
+                    st.Id = "wasDarkPollCss";
+                    st.SetAttribute("type", "text/css");
+                    string css = "html,body{background:#090a09!important;color:#f2f4f2!important;margin:0;padding:4px 6px;}" +
+                        "button{background:#141715!important;color:#f2f4f2!important;border:1px solid #3a3e3b!important;border-radius:999px!important;padding:4px 10px!important;font-size:11px!important;}" +
+                        "table,tr,td,th{background:#0e100f!important;color:#f2f4f2!important;border-color:#2a2d2b!important;}";
+                    try {
+                        object dom = st.DomElement;
+                        object sheet = dom.GetType().InvokeMember("styleSheet", BindingFlags.GetProperty, null, dom, null);
+                        if (sheet != null) {
+                            sheet.GetType().InvokeMember("cssText", BindingFlags.SetProperty, null, sheet, new object[] { css });
+                        } else {
+                            st.InnerText = css;
+                        }
+                    } catch {
+                        try { st.InnerText = css; } catch { }
+                    }
+                    head.AppendChild(st);
+                }
+            } catch { }
+        }
+
+        private static void TranslateColumnHeader(ColumnHeader col) {
+            string m = TranslateString(col.Text);
+            if (m != null && m != col.Text) col.Text = m;
+        }
+
+        private static void TranslateControlText(Control c) {
+            if (c == null || c is TextBoxBase) return;
+            string cur = c.Text;
+            if (string.IsNullOrEmpty(cur)) return;
+            string mapped = TranslateString(cur);
+            if (mapped != null && mapped != cur) {
+                try { c.Text = mapped; } catch { }
+            }
+        }
+
+        internal static string TranslateString(string input) {
+            if (string.IsNullOrWhiteSpace(input)) return input;
+            string trimmed = input.Trim();
+            string mapped;
+            if (PtBrExactMap.TryGetValue(trimmed, out mapped)) return mapped;
+            if (trimmed.IndexOf("plataforma", StringComparison.OrdinalIgnoreCase) >= 0) {
+                string r = trimmed;
+                r = ReplaceCI(r, "do plataforma", "do WhatsApp");
+                r = ReplaceCI(r, "no plataforma", "no WhatsApp");
+                r = ReplaceCI(r, "da plataforma", "do WhatsApp");
+                r = ReplaceCI(r, "de plataforma", "do WhatsApp");
+                r = ReplaceCI(r, "o plataforma", "o WhatsApp");
+                r = ReplaceCI(r, "plataforma", "WhatsApp");
+                return r;
+            }
+            return input;
+        }
+
+        private static string ReplaceCI(string src, string oldVal, string newVal) {
+            int idx = src.IndexOf(oldVal, StringComparison.OrdinalIgnoreCase);
+            if (idx < 0) return src;
+            return src.Substring(0, idx) + newVal + ReplaceCI(src.Substring(idx + oldVal.Length), oldVal, newVal);
         }
     }
 }

@@ -1,101 +1,282 @@
 $ErrorActionPreference = 'Stop'
 trap { Write-Host ('::error title=Tema visual::' + $_.Exception.Message); throw }
 $root = Join-Path $env:RUNNER_TEMP 'was-release'
+if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }
 $zip = Join-Path $env:RUNNER_TEMP 'download/WAS-A-SENDER-MENSAGENS.zip'
 Expand-Archive -LiteralPath $zip -DestinationPath $root
 $app = Join-Path $root 'WAS A SENDER'
 $keygen = Join-Path $root 'GERADOR PRIVADO/Keygen.exe'
 $gate = Join-Path $app 'WasLicensing.dll'
 $messages = Join-Path $app 'WasSavedMessages.dll'
-# Style only the legacy tools dashboard; Chromium assets are not changed.
+
+# 1. Atualiza tradução PT-BR (611 entradas, mantendo AppName = WAS A SENDER)
+$ptSrc = Join-Path $env:GITHUB_WORKSPACE 'windows/languages/Portuguese.json'
+$ptDst = Join-Path $app 'languages/Portuguese.json'
+if (!(Test-Path -LiteralPath $ptSrc)) { throw 'Arquivo Portuguese.json atualizado não encontrado.' }
+$ptParsed = Get-Content -LiteralPath $ptSrc -Raw -Encoding UTF8 | ConvertFrom-Json
+if (@($ptParsed).Count -ne 611) { throw "Portuguese.json inesperado: $(@($ptParsed).Count) entradas." }
+Copy-Item -LiteralPath $ptSrc -Destination $ptDst -Force
+
+# 2. Atualiza apenas o dashboard de ferramentas (assets do Chromium/WebView2/Selenium intocados)
 $dashboard = Join-Path $app 'HelpDocs/Dashboard.html'
 $dashboardText = [IO.File]::ReadAllText($dashboard)
 if (([regex]::Matches($dashboardText, '(?i)</head>')).Count -ne 1) { throw 'Dashboard de ferramentas em formato inesperado.' }
 if (([regex]::Matches($dashboardText, 'class="card"')).Count -ne 20) { throw 'Os 20 cards originais não foram encontrados.' }
+foreach ($id in @(
+  'Box_GetGroupMembers','Box_ContactListGrabber','Box_GrabActiveGroupMembers','Box_GrabChatList','Box_PollReport',
+  'Box_GetWhatsAppGroupLinksfromweb','Box_AutoGroupJoiner','Box_BulkAddGroupMembers','Box_GroupFinder','Box_BulkGroupGenerator',
+  'Box_WhatsAppAutoreplyBot','Box_WhatsAppNumberFilter','Box_WhatsAppWarmer','Box_WhatsAppWarmerGroup','Box_GoogleContactCSVGenerator',
+  'Box_GoogleMagDataExtractor','Box_WebsiteEmailMobileExtractor','Box_SocialMediaExtractor','Box_GroupLinkVerify','Box_Scheduler'
+)) {
+  if (([regex]::Matches($dashboardText, 'id="' + $id + '"')).Count -ne 1) { throw "Card original não encontrado: $id" }
+}
+if (([regex]::Matches($dashboardText, '(?i)</body>')).Count -ne 1) { throw 'Fim do dashboard em formato inesperado.' }
+
 $iconsDir = Join-Path $app 'HelpDocs/images/was-tools'
 New-Item -ItemType Directory -Path $iconsDir -Force | Out-Null
 for ($i = 1; $i -le 20; $i++) {
   $icon = Join-Path $env:GITHUB_WORKSPACE "windows/tools-icons/t$i.png"
   if (!(Test-Path -LiteralPath $icon)) { throw "Ícone de ferramenta ausente: t$i" }
-  Copy-Item -LiteralPath $icon -Destination $iconsDir
+  Copy-Item -LiteralPath $icon -Destination $iconsDir -Force
 }
-$style = [IO.File]::ReadAllText((Join-Path $env:GITHUB_WORKSPACE 'windows/tools-dashboard.css'))
-foreach ($id in @('Box_GoogleContactCSVGenerator','Box_WhatsAppWarmerGroup','Box_GroupLinkVerify','Box_Scheduler','Box_SocialMediaExtractor')) {
-  if (([regex]::Matches($dashboardText, 'id="' + $id + '"')).Count -ne 1) { throw "Card original não encontrado: $id" }
+
+$style = [IO.File]::ReadAllText((Join-Path $env:GITHUB_WORKSPACE 'windows/tools-dashboard.css'), [System.Text.Encoding]::UTF8)
+$script = [IO.File]::ReadAllText((Join-Path $env:GITHUB_WORKSPACE 'windows/tools-dashboard.js'), [System.Text.Encoding]::UTF8)
+$styleBlock = "`r`n<style id=`"was-olive-dashboard`">`r`n" + $style + "`r`n</style>`r`n"
+$scriptBlock = "`r`n<script id=`"was-olive-dashboard-js`">`r`n" + $script + "`r`n</script>`r`n"
+
+# Normaliza doctype/viewport/lang/título e injeta CSS/JS sem interpretação de '$'
+$headIdx = $dashboardText.IndexOf('</head>', [System.StringComparison]::OrdinalIgnoreCase)
+$dashboardUpdated = $dashboardText.Insert($headIdx, $styleBlock)
+$bodyIdx = $dashboardUpdated.IndexOf('</body>', [System.StringComparison]::OrdinalIgnoreCase)
+$dashboardUpdated = $dashboardUpdated.Insert($bodyIdx, $scriptBlock)
+$dashboardUpdated = $dashboardUpdated -replace '(?i)<meta\s+name="viewport"\s+content="initial-scale=0\.1"\s*/?>', '<meta name="viewport" content="width=device-width, initial-scale=1">'
+$dashboardUpdated = $dashboardUpdated -replace '(?i)<html\s+lang="en"\s*>', '<html lang="pt-BR">'
+$dashboardUpdated = $dashboardUpdated -replace '(?i)<title>\s*UNTITLED\s*</title>', '<title>WAS A SENDER — Ferramentas Úteis</title>'
+if ($dashboardUpdated -notmatch '(?i)^\s*<!doctype\s+html>') {
+  $dashboardUpdated = "<!DOCTYPE html>`r`n" + $dashboardUpdated
 }
-if (([regex]::Matches($dashboardText, '(?i)</body>')).Count -ne 1) { throw 'Fim do dashboard em formato inesperado.' }
-$script = [IO.File]::ReadAllText((Join-Path $env:GITHUB_WORKSPACE 'windows/tools-dashboard.js'))
-$styleBlock = "<style>`r`n" + $style + "`r`n</style>`r`n"
-$scriptBlock = "<script>`r`n" + $script + "`r`n</script>`r`n"
-$dashboardUpdated = $dashboardText -replace '(?i)</head>', ($styleBlock + '</head>')
-$dashboardUpdated = $dashboardUpdated -replace '(?i)</body>', ($scriptBlock + '</body>')
-if ($dashboardUpdated.Replace($styleBlock, '').Replace($scriptBlock, '') -cne $dashboardText) { throw 'Conteúdo original do dashboard foi modificado.' }
-[IO.File]::WriteAllText($dashboard, $dashboardUpdated, (New-Object System.Text.UTF8Encoding($true)))
-$before = @{}; foreach ($item in @($keygen,$gate,$messages)) { $before[$item] = (Get-FileHash -LiteralPath $item -Algorithm SHA256).Hash }
+[IO.File]::WriteAllText($dashboard, $dashboardUpdated, (New-Object System.Text.UTF8Encoding($false)))
+
+# 3. Guarda hashes dos binários protegidos
+$before = @{}
+foreach ($item in @($keygen, $gate, $messages)) {
+  $before[$item] = (Get-FileHash -LiteralPath $item -Algorithm SHA256).Hash
+}
+
+# 4. Compila WasVisual.dll (C# 5 / .NET Framework 4)
 $csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
 $dll = Join-Path $app 'WasVisual.dll'
-$out = & $csc /nologo /target:library /out:$dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll (Join-Path $env:GITHUB_WORKSPACE 'windows/DarkGreenTheme.cs') 2>&1
-if ($LASTEXITCODE -ne 0) { $out | ForEach-Object { Write-Host ("::error title=Compilação::$_") }; throw 'Compilação do tema falhou.' }
+$sources = @(
+  (Join-Path $env:GITHUB_WORKSPACE 'windows/WasPalette.cs'),
+  (Join-Path $env:GITHUB_WORKSPACE 'windows/DarkGreenTheme.cs'),
+  (Join-Path $env:GITHUB_WORKSPACE 'windows/WasShellLayout.cs')
+)
+$out = & $csc /nologo /target:library /utf8output /optimize+ /out:$dll `
+  /reference:System.dll `
+  /reference:System.Core.dll `
+  /reference:System.Drawing.dll `
+  /reference:System.Windows.Forms.dll `
+  $sources 2>&1
+if ($LASTEXITCODE -ne 0) {
+  $out | ForEach-Object { Write-Host ("::error title=Compilação WasVisual::$_") }
+  throw 'Compilação do WasVisual.dll falhou.'
+}
+Write-Host '::notice title=WasVisual::WasVisual.dll compilado com sucesso.'
+
+# 5. Aplica hooks em WAS A SENDER.exe e DiasSender.exe via Mono.Cecil 0.11.6
 $cecilZip = Join-Path $env:RUNNER_TEMP 'cecil-theme.zip'
-Invoke-WebRequest -Uri 'https://api.nuget.org/v3-flatcontainer/mono.cecil/0.11.6/mono.cecil.0.11.6.nupkg' -OutFile $cecilZip
+if (!(Test-Path -LiteralPath $cecilZip)) {
+  Invoke-WebRequest -Uri 'https://api.nuget.org/v3-flatcontainer/mono.cecil/0.11.6/mono.cecil.0.11.6.nupkg' -OutFile $cecilZip
+}
 $cecil = Join-Path $env:RUNNER_TEMP 'cecil-theme'
-Expand-Archive -LiteralPath $cecilZip -DestinationPath $cecil
+if (!(Test-Path -LiteralPath $cecil)) {
+  Expand-Archive -LiteralPath $cecilZip -DestinationPath $cecil
+}
 Add-Type -Path (Join-Path $cecil 'lib/netstandard2.0/Mono.Cecil.dll')
+$rocksPath = Join-Path $cecil 'lib/netstandard2.0/Mono.Cecil.Rocks.dll'
+if (Test-Path -LiteralPath $rocksPath) { Add-Type -Path $rocksPath }
+
+function Insert-BeforeReturns($method, $ilCreator) {
+  $body = $method.Body
+  if ([Mono.Cecil.Rocks.MethodBodyRocks] -as [type]) {
+    [Mono.Cecil.Rocks.MethodBodyRocks]::SimplifyMacros($body)
+  }
+  $il = $body.GetILProcessor()
+  $rets = @($body.Instructions | Where-Object { $_.OpCode.Code -eq [Mono.Cecil.Cil.Code]::Ret })
+  if ($rets.Count -eq 0) { throw "Nenhum ret encontrado em $($method.FullName)." }
+  foreach ($ret in $rets) {
+    $newIns = & $ilCreator $il
+    $firstNew = $newIns[0]
+    foreach ($ni in $newIns) { $il.InsertBefore($ret, $ni) }
+    # Redireciona saltos e handlers que apontavam para o ret
+    foreach ($ins in $body.Instructions) {
+      if ($ins.Operand -is [Mono.Cecil.Cil.Instruction] -and $ins.Operand -eq $ret) {
+        $ins.Operand = $firstNew
+      } elseif ($ins.Operand -is [Mono.Cecil.Cil.Instruction[]]) {
+        $arr = $ins.Operand
+        for ($k = 0; $k -lt $arr.Length; $k++) {
+          if ($arr[$k] -eq $ret) { $arr[$k] = $firstNew }
+        }
+      }
+    }
+    foreach ($eh in $body.ExceptionHandlers) {
+      if ($eh.TryEnd -eq $ret) { $eh.TryEnd = $firstNew }
+      if ($eh.HandlerEnd -eq $ret) { $eh.HandlerEnd = $firstNew }
+    }
+  }
+  if ([Mono.Cecil.Rocks.MethodBodyRocks] -as [type]) {
+    [Mono.Cecil.Rocks.MethodBodyRocks]::OptimizeMacros($body)
+  }
+}
+
 $skin = [Mono.Cecil.ModuleDefinition]::ReadModule($dll)
 try {
-  $attach = ($skin.Types | Where-Object { $_.FullName -eq 'WasVisual.DarkGreenTheme' }).Methods | Where-Object { $_.Name -eq 'Attach' }
-  if (!$attach) { throw 'Método de tema não encontrado.' }
-  foreach ($name in @('WAS A SENDER.exe','DiasSender.exe')) {
+  $themeType = $skin.Types | Where-Object { $_.FullName -eq 'WasVisual.DarkGreenTheme' }
+  $mBootstrap = $themeType.Methods | Where-Object { $_.Name -eq 'Bootstrap' }
+  $mAttach = $themeType.Methods | Where-Object { $_.Name -eq 'Attach' }
+  $mApply = $themeType.Methods | Where-Object { $_.Name -eq 'Apply' }
+  if (!$mBootstrap -or !$mAttach -or !$mApply) { throw 'Métodos públicos de WasVisual.DarkGreenTheme não encontrados.' }
+
+  foreach ($name in @('WAS A SENDER.exe', 'DiasSender.exe')) {
     $path = Join-Path $app $name
-    $module = [Mono.Cecil.ModuleDefinition]::ReadModule($path)
+    $resolver = New-Object Mono.Cecil.DefaultAssemblyResolver
+    $resolver.AddSearchDirectory($app)
+    $rp = New-Object Mono.Cecil.ReaderParameters
+    $rp.AssemblyResolver = $resolver
+    $module = [Mono.Cecil.ModuleDefinition]::ReadModule($path, $rp)
     try {
+      $refBoot = $module.ImportReference($mBootstrap)
+      $refAttach = $module.ImportReference($mAttach)
+      $refApply = $module.ImportReference($mApply)
+
+      # 5a. EntryPoint -> DarkGreenTheme.Bootstrap() antes de criar qualquer Form
+      $entry = $module.EntryPoint
+      if (!$entry) { throw "EntryPoint não encontrado em $name." }
+      $eil = $entry.Body.GetILProcessor()
+      $eil.InsertBefore($entry.Body.Instructions[0], $eil.Create([Mono.Cecil.Cil.OpCodes]::Call, $refBoot))
+
+      # 5b. WaSenderForm.Form1_Load -> DarkGreenTheme.Attach(this) ao final (após SavedMessages, Branding, initLanguage)
       $form = $module.Types | Where-Object { $_.FullName -eq 'WASender.WaSenderForm' }
       $load = $form.Methods | Where-Object { $_.Name -eq 'Form1_Load' }
+      if (!$load) { throw "Form1_Load não encontrado em $name." }
+      Insert-BeforeReturns $load {
+        param($il)
+        @(
+          $il.Create([Mono.Cecil.Cil.OpCodes]::Ldarg_0),
+          $il.Create([Mono.Cecil.Cil.OpCodes]::Call, $refAttach)
+        )
+      }
+
+      # 5c. Utils.SetColorScheme -> paleta Preto/Cinza/Verde Oliva + Theme.DARK + DarkGreenTheme.Apply(form)
       $utils = $module.Types | Where-Object { $_.FullName -eq 'WASender.Utils' }
       $scheme = $utils.Methods | Where-Object { $_.Name -eq 'SetColorScheme' }
-      if (!$load -or !$scheme) { throw "Pontos de aparência não encontrados em $name." }
-      $il = $load.Body.GetILProcessor(); $first = $load.Body.Instructions[0]
-      $il.InsertBefore($first, $il.Create([Mono.Cecil.Cil.OpCodes]::Ldarg_0))
-      $il.InsertBefore($first, $il.Create([Mono.Cecil.Cil.OpCodes]::Call, $module.ImportReference($attach)))
+      if (!$scheme) { throw "SetColorScheme não encontrado em $name." }
       $instructions = $scheme.Body.Instructions
       $changed = 0; $darkSet = 0
       for ($i = 5; $i -lt $instructions.Count; $i++) {
         $item = $instructions[$i]
         if ($item.OpCode.Code -eq [Mono.Cecil.Cil.Code]::Newobj -and $item.Operand.DeclaringType.FullName -eq 'MaterialSkin.ColorScheme') {
-          $colors = @(0x144A36, 0x090E0C, 0x1A5C43, 0x227053, 0xffffff)
+          # Primary #141715, DarkPrimary #090a09, LightPrimary #2a2d2b, Accent #556b2f (oliva), TextShade WHITE
+          $colors = @(0x141715, 0x090a09, 0x2a2d2b, 0x556b2f, 0xffffff)
           for ($j = 0; $j -lt 5; $j++) {
-            $previous = $instructions[$i-5+$j]
+            $previous = $instructions[$i - 5 + $j]
             if ($previous.OpCode.Code -ne [Mono.Cecil.Cil.Code]::Ldc_I4) { throw 'Esquema de cor em formato inesperado.' }
             $previous.Operand = [int]$colors[$j]
           }
           $changed++
         }
-        if (($item.OpCode.Code -eq [Mono.Cecil.Cil.Code]::Callvirt) -and $item.Operand.Name -eq 'set_Theme' -and $item.Operand.DeclaringType.FullName -eq 'MaterialSkin.MaterialSkinManager') {
-          $previous = $instructions[$i-1]
-          if ($previous.OpCode.Code -ne [Mono.Cecil.Cil.Code]::Ldc_I4_0) { throw 'Tema Material em formato inesperado.' }
+        if ($item.OpCode.Code -eq [Mono.Cecil.Cil.Code]::Callvirt -and $item.Operand.Name -eq 'set_Theme' -and $item.Operand.DeclaringType.FullName -eq 'MaterialSkin.MaterialSkinManager') {
+          $previous = $instructions[$i - 1]
           $previous.OpCode = [Mono.Cecil.Cil.OpCodes]::Ldc_I4_1
+          $previous.Operand = $null
           $darkSet++
         }
       }
-      if ($changed -lt 1 -or $darkSet -ne 1) { throw 'Esquema de cor ou tema escuro não encontrado.' }
+      if ($changed -lt 1 -or $darkSet -ne 1) { throw "Esquema de cor ($changed) ou tema escuro ($darkSet) não encontrado em $name." }
+      Insert-BeforeReturns $scheme {
+        param($il)
+        @(
+          $il.Create([Mono.Cecil.Cil.OpCodes]::Ldarg_1),
+          $il.Create([Mono.Cecil.Cil.OpCodes]::Call, $refApply)
+        )
+      }
+
+      # 5d. Idioma padrão = Português (14) quando não há preferência salva
+      $strings = $module.Types | Where-Object { $_.FullName -eq 'WASender.Strings' }
+      if ($strings) {
+        $cctor = $strings.Methods | Where-Object { $_.Name -eq '.cctor' }
+        $langPatched = $false
+        if ($cctor) {
+          if ([Mono.Cecil.Rocks.MethodBodyRocks] -as [type]) { [Mono.Cecil.Rocks.MethodBodyRocks]::SimplifyMacros($cctor.Body) }
+          $cins = $cctor.Body.Instructions
+          for ($i = 1; $i -lt $cins.Count; $i++) {
+            if ($cins[$i].OpCode.Code -eq [Mono.Cecil.Cil.Code]::Call -and $cins[$i].Operand.Name -eq 'getLanguage') {
+              $prev = $cins[$i - 1]
+              $prev.OpCode = [Mono.Cecil.Cil.OpCodes]::Ldc_I4
+              $prev.Operand = [int]14
+              $langPatched = $true
+              break
+            }
+          }
+          if ([Mono.Cecil.Rocks.MethodBodyRocks] -as [type]) { [Mono.Cecil.Rocks.MethodBodyRocks]::OptimizeMacros($cctor.Body) }
+        }
+        if (!$langPatched) { throw "Idioma padrão não encontrado em Strings..cctor de $name." }
+        $llj = $strings.Methods | Where-Object { $_.Name -eq 'LoadLanguageJson' }
+        if ($llj) {
+          foreach ($ins in $llj.Body.Instructions) {
+            if ($ins.OpCode.Code -eq [Mono.Cecil.Cil.Code]::Ldstr -and $ins.Operand -eq 'English.json') {
+              $ins.Operand = 'Portuguese.json'
+            }
+          }
+        }
+      }
+      foreach ($ucName in @('WASender.NewUI', 'WASender.OldClassic')) {
+        $uct = $module.Types | Where-Object { $_.FullName -eq $ucName }
+        if ($uct) {
+          $gsl = $uct.Methods | Where-Object { $_.Name -eq 'getSelectedLanguage' }
+          if ($gsl) {
+            foreach ($ins in $gsl.Body.Instructions) {
+              if ($ins.OpCode.Code -eq [Mono.Cecil.Cil.Code]::Ldstr -and $ins.Operand -eq 'English') {
+                $ins.Operand = 'Portuguese'
+              }
+            }
+          }
+        }
+      }
+
       $module.Write("$path.new")
-    } finally { $module.Dispose() }
+    } finally {
+      $module.Dispose()
+      $resolver.Dispose()
+    }
     Move-Item -LiteralPath "$path.new" -Destination $path -Force
   }
-} finally { $skin.Dispose() }
-# Restore the logo resource after rewriting the PE image.
+} finally {
+  $skin.Dispose()
+}
+
+# 6. Restaura ícone logo.ico nos dois executáveis após reescrita PE
 $rcDir = Join-Path $env:RUNNER_TEMP 'rcedit-theme'
-New-Item -ItemType Directory -Path $rcDir | Out-Null
-Push-Location $rcDir
-try {
-  $tarball = (npm pack rcedit@5.0.2 --ignore-scripts --silent | Select-Object -Last 1)
-  if ($LASTEXITCODE -ne 0) { throw 'Editor de recursos indisponível.' }
-  & tar -xzf $tarball
-  if ($LASTEXITCODE -ne 0) { throw 'Falha ao extrair editor de recursos.' }
-  foreach ($name in @('WAS A SENDER.exe','DiasSender.exe')) {
-    & (Join-Path $rcDir 'package/bin/rcedit-x64.exe') (Join-Path $app $name) --set-icon (Join-Path $env:GITHUB_WORKSPACE 'branding/logo.ico')
-    if ($LASTEXITCODE -ne 0) { throw "Falha ao preservar ícone em $name." }
+if (!(Test-Path -LiteralPath $rcDir)) {
+  New-Item -ItemType Directory -Path $rcDir | Out-Null
+  Push-Location $rcDir
+  try {
+    $tarball = (npm pack rcedit@5.0.2 --ignore-scripts --silent | Select-Object -Last 1)
+    if ($LASTEXITCODE -ne 0) { throw 'Editor de recursos indisponível.' }
+    & tar -xzf $tarball
+    if ($LASTEXITCODE -ne 0) { throw 'Falha ao extrair editor de recursos.' }
+  } finally { Pop-Location }
+}
+foreach ($name in @('WAS A SENDER.exe', 'DiasSender.exe')) {
+  & (Join-Path $rcDir 'package/bin/rcedit-x64.exe') (Join-Path $app $name) --set-icon (Join-Path $env:GITHUB_WORKSPACE 'branding/logo.ico')
+  if ($LASTEXITCODE -ne 0) { throw "Falha ao preservar ícone em $name." }
+}
+
+# 7. Confirma integridade SHA-256 de Keygen, WasLicensing e WasSavedMessages
+foreach ($item in $before.Keys) {
+  if ((Get-FileHash -LiteralPath $item -Algorithm SHA256).Hash -ne $before[$item]) {
+    throw "Binário protegido foi alterado: $item"
   }
-} finally { Pop-Location }
-foreach ($item in $before.Keys) { if ((Get-FileHash -LiteralPath $item -Algorithm SHA256).Hash -ne $before[$item]) { throw 'Licenciamento ou salvamento de mensagens foi alterado.' } }
-Write-Host '::notice title=Compatibilidade::Gerador, licenciamento e salvamento de mensagens preservados.'
+}
+Write-Host ('::notice title=Compatibilidade::Keygen SHA256=' + $before[$keygen] + ' | WasLicensing e WasSavedMessages preservados bit a bit.')

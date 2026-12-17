@@ -1,15 +1,460 @@
-/* The tools dashboard is the legacy Windows WebBrowser page, not Chromium.
-   Keep the original markup, translated strings and data-id click targets. */
-html, body { background: #0c1210 !important; color: #e7efec !important; font-family: Inter, Roboto, 'Segoe UI', Arial, sans-serif !important; }
-.mainsection { padding: 14px !important; }
-.mainsection > div { margin-bottom: 10px !important; }
-.mainsection > div > div { padding: 0 !important; }
-.mainsection h5[id^="txt_"] { color: #e7efec !important; font-size: 15px !important; font-weight: 600 !important; margin: 10px 0 !important; }
-.mainsection .col-md-12 { padding-left: 5px; padding-right: 5px; }
-.mainsection .col-md-3 { min-width: 0 !important; width: 20% !important; -ms-flex: 0 0 20% !important; flex: 0 0 20% !important; max-width: 20% !important; padding-left: 5px !important; padding-right: 5px !important; margin: 0 0 10px !important; }
-.mainsection .card { background: #101713 !important; background: linear-gradient(#141d19,#101713) !important; border: 1px solid #26332d !important; border-radius: 9px !important; box-shadow: none !important; }
-.mainsection .card-block { padding: 9px !important; }
-.mainsection .card img { width: 25px !important; height: 25px !important; object-fit: contain; }
-.mainsection .card-title { color: #e4eeea !important; font-size: 12px !important; line-height: 15px !important; min-height: 34px; margin: 6px 0 !important; }
-.mainsection .btn { background: #195239 !important; background: linear-gradient(#1f6148,#195239) !important; color: #f1fbf7 !important; border: 1px solid #2f8f68 !important; border-radius: 4px !important; font-size: 11px !important; margin: 0 !important; padding: 5px 4px !important; box-shadow: none !important; white-space: normal; }
-.mainsection .btn:hover, .mainsection .btn:focus { background: #278369 !important; }
+/* WAS A SENDER — Catálogo de Ferramentas Úteis
+ * Paleta oficial: Preto (#050505, #090a09, #0e100f, #141715),
+ * Cinza (#2a2d2b, #3a3e3b, #8e948f, #b5bab6) e
+ * Verde Oliva (#556b2f, #3f5220, #283614).
+ * Compatível com WebBrowser IE11 (Trident 11001).
+ */
+
+html, body {
+  margin: 0 !important;
+  padding: 0 !important;
+  background: #050505 !important;
+  background-color: #050505 !important;
+  color: #f2f4f2 !important;
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden !important;
+  scrollbar-base-color: #090a09;
+  scrollbar-face-color: #2a2d2b;
+  scrollbar-track-color: #090a09;
+  scrollbar-arrow-color: #8e948f;
+  scrollbar-highlight-color: #3a3e3b;
+  scrollbar-shadow-color: #090a09;
+  scrollbar-3dlight-color: #141715;
+  scrollbar-darkshadow-color: #050505;
+  zoom: 1 !important;
+}
+
+* {
+  box-sizing: border-box !important;
+}
+
+/* Remove Chrome-extension / zoom legado se existir */
+.was-zoom, #zoomControls, .zoom-controls, body > .box,
+.m-drainage, #wa-total, .rocket-marquee, .wa-update-banner, .wa-leads-root {
+  display: none !important;
+}
+
+/* Container principal */
+.was-catalog-bar {
+  display: -ms-flexbox !important;
+  display: flex !important;
+  -ms-flex-align: center !important;
+  align-items: center !important;
+  -ms-flex-pack: justify !important;
+  justify-content: space-between !important;
+  -ms-flex-wrap: wrap !important;
+  flex-wrap: wrap !important;
+  padding: 6px 14px 14px 14px !important;
+  margin: 0 0 6px 0 !important;
+  border-bottom: 1px solid #2a2d2b !important;
+}
+
+.was-catalog-title-wrap {
+  display: -ms-flexbox !important;
+  display: flex !important;
+  -ms-flex-align: center !important;
+  align-items: center !important;
+}
+
+.was-catalog-title {
+  margin: 0 !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  color: #f2f4f2 !important;
+  letter-spacing: -0.01em !important;
+}
+
+.was-catalog-count {
+  display: inline-block !important;
+  margin-left: 10px !important;
+  padding: 3px 10px !important;
+  border-radius: 999px !important;
+  background: #283614 !important;
+  border: 1px solid #556b2f !important;
+  color: #c2d999 !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+}
+
+.was-filter-chips {
+  display: -ms-flexbox !important;
+  display: flex !important;
+  -ms-flex-wrap: wrap !important;
+  flex-wrap: wrap !important;
+  -ms-flex-align: center !important;
+  align-items: center !important;
+}
+
+.was-chip {
+  display: inline-block !important;
+  margin: 2px 0 2px 6px !important;
+  padding: 6px 13px !important;
+  border-radius: 999px !important;
+  background: #0e100f !important;
+  border: 1px solid #2a2d2b !important;
+  color: #b5bab6 !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  outline: none !important;
+  text-decoration: none !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.was-chip:hover {
+  background: #141715 !important;
+  border-color: #3a3e3b !important;
+  color: #f2f4f2 !important;
+}
+
+.was-chip.is-active {
+  background: #556b2f !important;
+  border-color: #6b853c !important;
+  color: #f2f4f2 !important;
+}
+
+/* Wrapper do catálogo */
+.container, .container-fluid, .mainsection {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 12px 10px 26px 10px !important;
+  background: #050505 !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+.mainsection .mainsection {
+  padding: 0 !important;
+}
+
+.was-sec {
+  margin: 14px 4px 10px 4px !important;
+  padding: 0 !important;
+}
+
+.was-sec-head {
+  display: -ms-flexbox !important;
+  display: flex !important;
+  -ms-flex-align: center !important;
+  align-items: center !important;
+  margin: 0 6px 10px 6px !important;
+}
+
+.was-sec-dot {
+  display: inline-block !important;
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 999px !important;
+  background: #556b2f !important;
+  margin-right: 9px !important;
+  -ms-flex-negative: 0 !important;
+  flex-shrink: 0 !important;
+}
+
+.was-sec-head h1,
+.was-sec-head h2,
+.was-sec-head h3,
+.was-sec-head h4,
+.was-sec-head h5,
+.was-sec-head h6,
+.was-sec-head .was-sec-title,
+#txt_DataExtractor,
+#txt_Grouptools,
+#txt_Automations_n_Filtrations,
+#txt_LeadGenerationtools {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: #f2f4f2 !important;
+  letter-spacing: 0.02em !important;
+  text-transform: uppercase !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  white-space: nowrap !important;
+}
+
+.was-sec-line {
+  -ms-flex: 1 1 auto !important;
+  flex: 1 1 auto !important;
+  height: 1px !important;
+  background: #2a2d2b !important;
+  margin: 0 12px !important;
+}
+
+.was-sec-badge {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: #8e948f !important;
+  white-space: nowrap !important;
+}
+
+/* Linha de 5 cards (compatível com test-tools-dashboard e IE11) */
+.was-grid-row {
+  display: -ms-flexbox !important;
+  display: flex !important;
+  -ms-flex-wrap: wrap !important;
+  flex-wrap: wrap !important;
+  -ms-flex-align: stretch !important;
+  align-items: stretch !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100% !important;
+}
+
+.was-grid-row > div[id^="Box_"] {
+  width: 20% !important;
+  max-width: 20% !important;
+  min-width: 0 !important;
+  -ms-flex: 0 0 20% !important;
+  flex: 0 0 20% !important;
+  padding: 6px !important;
+  margin: 0 !important;
+  float: none !important;
+  display: -ms-flexbox !important;
+  display: flex !important;
+  -ms-flex-direction: column !important;
+  flex-direction: column !important;
+}
+
+@media screen and (max-width: 920px) {
+  .was-grid-row > div[id^="Box_"] {
+    width: 25% !important;
+    max-width: 25% !important;
+    -ms-flex: 0 0 25% !important;
+    flex: 0 0 25% !important;
+  }
+}
+
+@media screen and (max-width: 720px) {
+  .was-grid-row > div[id^="Box_"] {
+    width: 33.3333% !important;
+    max-width: 33.3333% !important;
+    -ms-flex: 0 0 33.3333% !important;
+    flex: 0 0 33.3333% !important;
+  }
+}
+
+/* Card individual — preserva class="card" exatamente */
+.mainsection .card {
+  position: relative !important;
+  display: -ms-flexbox !important;
+  display: flex !important;
+  -ms-flex-direction: column !important;
+  flex-direction: column !important;
+  -ms-flex: 1 1 auto !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-height: 196px !important;
+  margin: 0 !important;
+  padding: 15px 14px 14px 14px !important;
+  background: #0e100f !important;
+  background-image: none !important;
+  border: 1px solid #2a2d2b !important;
+  border-radius: 16px !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35) !important;
+  color: #f2f4f2 !important;
+  cursor: pointer !important;
+  overflow: hidden !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.mainsection .card:hover {
+  background: #141715 !important;
+  border-color: #556b2f !important;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(85, 107, 47, 0.38) !important;
+}
+
+/* Oculta elementos MDB/Bootstrap legados que sobrarem */
+.mainsection .card .card-body,
+.mainsection .card .view,
+.mainsection .card .mask,
+.mainsection .card .rgba-white-slight,
+.mainsection .card .card-footer,
+.mainsection .card .card-header {
+  display: block !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.mainsection .card .was-card-top {
+  display: -ms-flexbox !important;
+  display: flex !important;
+  -ms-flex-align: center !important;
+  align-items: center !important;
+  -ms-flex-pack: justify !important;
+  justify-content: space-between !important;
+  margin-bottom: 11px !important;
+  width: 100% !important;
+}
+
+.mainsection .card .was-icon-wrap {
+  width: 42px !important;
+  height: 42px !important;
+  border-radius: 12px !important;
+  background: #141715 !important;
+  border: 1px solid #2a2d2b !important;
+  display: -ms-flexbox !important;
+  display: flex !important;
+  -ms-flex-align: center !important;
+  align-items: center !important;
+  -ms-flex-pack: center !important;
+  justify-content: center !important;
+  -ms-flex-negative: 0 !important;
+  flex-shrink: 0 !important;
+}
+
+.mainsection .card:hover .was-icon-wrap {
+  background: #283614 !important;
+  border-color: #556b2f !important;
+}
+
+.mainsection .card img {
+  width: 24px !important;
+  height: 24px !important;
+  max-width: 24px !important;
+  max-height: 24px !important;
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+.mainsection .card .was-cat-tag {
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  color: #8e948f !important;
+  background: #090a09 !important;
+  border: 1px solid #2a2d2b !important;
+  border-radius: 999px !important;
+  padding: 2px 8px !important;
+  letter-spacing: 0.02em !important;
+  white-space: nowrap !important;
+}
+
+.mainsection .card:hover .was-cat-tag {
+  color: #c2d999 !important;
+  border-color: rgba(85, 107, 47, 0.5) !important;
+}
+
+/* Título da ferramenta */
+.mainsection .card h5,
+.mainsection .card h5[id^="txt"],
+.mainsection .card .card-title {
+  margin: 0 0 6px 0 !important;
+  padding: 0 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  color: #f2f4f2 !important;
+  text-align: left !important;
+  background: transparent !important;
+  border: none !important;
+  min-height: 34px !important;
+  word-wrap: break-word !important;
+}
+
+/* Descrição curta */
+.mainsection .card .was-card-desc {
+  margin: 0 0 12px 0 !important;
+  padding: 0 !important;
+  font-size: 11.2px !important;
+  line-height: 1.38 !important;
+  color: #8e948f !important;
+  text-align: left !important;
+  -ms-flex: 1 1 auto !important;
+  flex: 1 1 auto !important;
+}
+
+/* Oculta listas/parágrafos antigos quebrados de passos 1) 2) 3) se ainda existirem */
+.mainsection .card .was-legacy-hidden {
+  display: none !important;
+}
+
+/* Botão CTA */
+.mainsection .card button,
+.mainsection .card .btn {
+  display: block !important;
+  width: 100% !important;
+  margin: auto 0 0 0 !important;
+  padding: 8px 10px !important;
+  border-radius: 999px !important;
+  background: #283614 !important;
+  background-color: #283614 !important;
+  background-image: none !important;
+  border: 1px solid #556b2f !important;
+  color: #f2f4f2 !important;
+  font-family: "Segoe UI", Arial, sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.03em !important;
+  text-transform: uppercase !important;
+  text-align: center !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  outline: none !important;
+  line-height: 1.2 !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.mainsection .card:hover button,
+.mainsection .card button:hover,
+.mainsection .card .btn:hover {
+  background: #556b2f !important;
+  background-color: #556b2f !important;
+  border-color: #6e8a3e !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(85, 107, 47, 0.32) !important;
+}
+
+.mainsection .card button:active,
+.mainsection .card .btn:active {
+  background: #3f5220 !important;
+  background-color: #3f5220 !important;
+}
+
+.mainsection .card button i,
+.mainsection .card button span {
+  display: none !important;
+}
+
+/* Oculta linhas/divisores antigos vazios fora do grid montado */
+.was-hidden-legacy {
+  display: none !important;
+}
+
+.was-is-filtered-out {
+  display: none !important;
+}
+
+.was-empty-state {
+  display: none;
+  margin: 28px 12px;
+  padding: 28px 20px;
+  text-align: center;
+  background: #0e100f;
+  border: 1px dashed #3a3e3b;
+  border-radius: 16px;
+  color: #b5bab6;
+  font-size: 13px;
+}
+
+.was-empty-state.is-visible {
+  display: block !important;
+}
+
+.was-empty-state strong {
+  color: #f2f4f2;
+}
