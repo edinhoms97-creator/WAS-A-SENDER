@@ -16,7 +16,6 @@ on:
       - windows/test-visual.ps1
       - windows/test-tools-dashboard.ps1
       - windows/test-saved-messages.ps1
-      - windows/capture-qr-shots.ps1
   workflow_dispatch:
     inputs:
       publish_release:
@@ -62,11 +61,6 @@ jobs:
       - name: Inspecionar botões SALVAR/ABRIR na aplicação
         shell: pwsh
         run: ./windows/test-saved-ui.ps1
-      - name: Capturar screenshots da ativação e suporte (QR Code)
-        if: github.event_name == 'push' && hashFiles('windows/capture-qr-shots.ps1') != ''
-        timeout-minutes: 4
-        shell: powershell
-        run: ./windows/capture-qr-shots.ps1
       - name: Empacotar ZIP somente cliente (sem Keygen.exe)
         shell: pwsh
         run: |
@@ -125,17 +119,12 @@ jobs:
           $shaFile = "$outZip.sha256"
           $sha = (Get-Content -LiteralPath $shaFile -Raw).Trim()
           $assets = @($outZip, $shaFile)
-          foreach ($shotName in @('tela-ativacao-key.png', 'tela-suporte-wasmsg.png')) {
-            $sp = Join-Path $env:GITHUB_WORKSPACE "windows/_shots/$shotName"
-            if (Test-Path -LiteralPath $sp) { $assets += $sp }
-          }
           $notesTemplate = @'
           Atualização da última versão do **WAS A SENDER** (tema **preto, cinza escuro e cinza claro**, sem verde) com:
 
           - **Novo QR Code (`https://wa.link/kaaa1v`) na tela de ativação (key) e na tela de suporte**:
             - A tela **Ativar WAS A SENDER** (onde o cliente informa a chave de acesso) recebeu o tema monocromático escuro/cinza com o mesmo QR Code clicável e escaneável (`https://wa.link/kaaa1v`) ao lado do campo da chave — mantendo `WasLicensing.dll` e `Keygen.exe` preservados bit a bit (as mesmas 2.000 chaves continuam funcionando).
             - A tela **Suporte & .wasmsg** foi atualizada com o mesmo QR Code (`https://wa.link/kaaa1v`). O QR Code e o botão **"Falar com o suporte"** abrem `https://wa.link/kaaa1v`; o telefone exibido (`5511977888609`) continua abrindo `https://wa.me/5511977888609` e o e-mail abre `mailto:smartmacro77@gmail.com`.
-            - Capturas reais anexadas nesta release: `tela-ativacao-key.png` e `tela-suporte-wasmsg.png`.
           - **Paleta monocromática preto, cinza escuro e cinza claro**: todo o verde foi substituído por cinza claro (`#c8caca` / `#dcdddd` / `#aeb0b0`, com texto escuro `#0d0d0d` sobre botões claros) sobre fundos neutros (`#050505` / `#090909` / `#0f0f10` / `#161717`).
           - **Salvar / Abrir múltiplas mensagens (`.wasmsg`)**: clicar em `SALVAR` grava todas as mensagens preenchidas (1 a 5) e seus anexos da seção atual em um único arquivo `.wasmsg`; clicar em `ABRIR` restaura todas de uma vez (compatível com arquivos antigos de 1 mensagem).
           - **Preservado**: `WasLicensing.dll`, `Keygen.exe` (SHA-256 bit a bit), WebView2/Chromium/Selenium, `DiasSender.exe`, `ScheduleChecker.exe` e as 20 ferramentas originais.
