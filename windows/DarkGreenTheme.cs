@@ -1279,15 +1279,6 @@ namespace WasVisual {
             return src.Substring(0, idx) + newVal + ReplaceCI(src.Substring(idx + oldVal.Length), oldVal, newVal);
         }
 
-        private static FieldInfo FindFieldHierarchy(Type t, string name) {
-            while (t != null) {
-                FieldInfo fi = t.GetField(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.DeclaredOnly);
-                if (fi != null) return fi;
-                t = t.BaseType;
-            }
-            return null;
-        }
-
         private static readonly ConditionalWeakTable<PictureBox, object> RecoloredBadges = new ConditionalWeakTable<PictureBox, object>();
 
         private static void RecolorMintStepBadge(PictureBox pic) {

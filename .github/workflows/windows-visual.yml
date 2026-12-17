@@ -14,13 +14,8 @@ on:
       - windows/build-visual.ps1
       - windows/test-visual.ps1
       - windows/test-tools-dashboard.ps1
-      - windows/capture-ui-shots.ps1
   workflow_dispatch:
     inputs:
-      capture_shots:
-        description: 'Capturar screenshots temporários em windows/_shots'
-        type: boolean
-        default: false
       publish_release:
         description: 'Publicar Release pública (somente cliente, sem Keygen)'
         type: boolean
@@ -64,25 +59,6 @@ jobs:
       - name: Inspecionar botões SALVAR/ABRIR na aplicação
         shell: pwsh
         run: ./windows/test-saved-ui.ps1
-      - name: Capturar screenshots para auditoria visual
-        if: inputs.capture_shots == true || (github.event_name == 'push' && hashFiles('windows/capture-ui-shots.ps1') != '')
-        timeout-minutes: 4
-        shell: pwsh
-        run: ./windows/capture-ui-shots.ps1
-      - name: Salvar screenshots temporários no ramo
-        if: always() && (inputs.capture_shots == true || (github.event_name == 'push' && hashFiles('windows/capture-ui-shots.ps1') != ''))
-        shell: bash
-        run: |
-          if [ -d windows/_shots ] && (ls windows/_shots/*.png >/dev/null 2>&1 || ls windows/_shots/*.log >/dev/null 2>&1); then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -f windows/_shots/*.png windows/_shots/*.log 2>/dev/null || true
-            if ! git diff --cached --quiet; then
-              git commit -m "chore: capturas temporarias de auditoria visual [skip ci]"
-              git pull --rebase origin arena/f7f0ef3b-was-a-sender || true
-              git push origin HEAD:arena/f7f0ef3b-was-a-sender
-            fi
-          fi
       - name: Empacotar ZIP somente cliente (sem Keygen.exe)
         shell: pwsh
         run: |
@@ -112,8 +88,8 @@ jobs:
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $za = [System.IO.Compression.ZipFile]::OpenRead($outZip)
           try {
-            $bad = @($za.Entries | Where-Object { $_.FullName -match '(?i)keygen|gerador' })
-            if ($bad.Count -gt 0) { throw "ERRO DE SEGURANÇA: Keygen encontrado no ZIP cliente: $($bad[0].FullName)" }
+            $bad = @($za.Entries | Where-Object { $_.FullName -match '(?i)keygen|gerador|license\.dat|captureuishots|wasvisualtest' })
+            if ($bad.Count -gt 0) { throw "ERRO DE SEGURANÇA: arquivo indevido encontrado no ZIP cliente: $($bad[0].FullName)" }
             $count = $za.Entries.Count
           } finally { $za.Dispose() }
           $sha = (Get-FileHash -LiteralPath $outZip -Algorithm SHA256).Hash

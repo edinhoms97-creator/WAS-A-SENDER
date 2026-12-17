@@ -935,6 +935,12 @@ namespace WasVisual {
                             ts.PollBrowsersAlt[i].Anchor = AnchorStyles.None;
                             if (ts.PollBrowsersAlt[i].Parent != ts.PollGroups[i]) ts.PollGroups[i].Controls.Add(ts.PollBrowsersAlt[i]);
                         }
+                        // Oculta painéis legados vazios (ex.: panel1..panel10) que sobrepunham o título "Enquetes"
+                        foreach (Control pch in ts.PollGroups[i].Controls) {
+                            if (pch is Panel && !pch.HasChildren && pch != ts.PollAddBtns[i] && pch != ts.PollBrowsers[i] && pch != ts.PollBrowsersAlt[i]) {
+                                pch.Visible = false;
+                            }
+                        }
                     }
                     // Oculta qualquer controle legado solto dentro da aba de mensagem
                     foreach (Control ch in mp.Controls) {
@@ -1680,7 +1686,7 @@ namespace WasVisual {
                     }
                     if (ts.AttachGrids[i] != null) {
                         int gTop = 50;
-                        int gH = Math.Max(40, btnTop - gTop - 6);
+                        int gH = Math.Max(20, btnTop - gTop - 4);
                         ts.AttachGrids[i].Bounds = new Rectangle(8, gTop, Math.Max(80, aw - 16), gH);
                     }
                 }
