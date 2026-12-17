@@ -494,7 +494,7 @@
 
   // Sobrescreve hooks globais chamados pelo C# de forma segura
   window.setPrimaryColor = function () {
-    // Mantém a paleta oficial verde oliva / preto / cinza definida no CSS
+    // Mantém a paleta oficial preto / cinza escuro / cinza claro definida no CSS
     try {
       document.body.style.backgroundColor = "#050505";
       document.body.style.color = "#f2f4f2";

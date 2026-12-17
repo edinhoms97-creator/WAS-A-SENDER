@@ -1,4 +1,4 @@
-name: WAS A SENDER - visual oliva
+name: WAS A SENDER - visual cinza claro
 on:
   push:
     branches: [arena/f7f0ef3b-was-a-sender]
@@ -7,6 +7,7 @@ on:
       - windows/WasPalette.cs
       - windows/DarkGreenTheme.cs
       - windows/WasShellLayout.cs
+      - windows/SavedMessages.cs
       - windows/tools-dashboard.css
       - windows/tools-dashboard.js
       - windows/tools-icons/**
@@ -14,8 +15,14 @@ on:
       - windows/build-visual.ps1
       - windows/test-visual.ps1
       - windows/test-tools-dashboard.ps1
+      - windows/test-saved-messages.ps1
+      - windows/capture-ui-shots.ps1
   workflow_dispatch:
     inputs:
+      capture_shots:
+        description: 'Capturar screenshots temporários em windows/_shots'
+        type: boolean
+        default: false
       publish_release:
         description: 'Publicar Release pública (somente cliente, sem Keygen)'
         type: boolean
@@ -23,7 +30,7 @@ on:
       release_tag:
         description: 'Tag da nova Release'
         type: string
-        default: 'visual-oliva-v1'
+        default: 'visual-cinza-v1'
 permissions:
   contents: write
   actions: read
@@ -41,7 +48,7 @@ jobs:
           path: ${{ runner.temp }}/download
           github-token: ${{ github.token }}
           run-id: 49673743809
-      - name: Aplicar novo layout, paleta oliva e PT-BR
+      - name: Aplicar novo layout, paleta cinza claro, PT-BR e .wasmsg múltiplo
         shell: pwsh
         run: ./windows/build-visual.ps1
       - name: Testar tema, controles e preservação do navegador
@@ -59,6 +66,25 @@ jobs:
       - name: Inspecionar botões SALVAR/ABRIR na aplicação
         shell: pwsh
         run: ./windows/test-saved-ui.ps1
+      - name: Capturar screenshots para auditoria visual
+        if: inputs.capture_shots == true || (github.event_name == 'push' && hashFiles('windows/capture-ui-shots.ps1') != '')
+        timeout-minutes: 4
+        shell: pwsh
+        run: ./windows/capture-ui-shots.ps1
+      - name: Salvar screenshots temporários no ramo
+        if: always() && (inputs.capture_shots == true || (github.event_name == 'push' && hashFiles('windows/capture-ui-shots.ps1') != ''))
+        shell: bash
+        run: |
+          if [ -d windows/_shots ] && (ls windows/_shots/*.png >/dev/null 2>&1 || ls windows/_shots/*.log >/dev/null 2>&1); then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -f windows/_shots/*.png windows/_shots/*.log 2>/dev/null || true
+            if ! git diff --cached --quiet; then
+              git commit -m "chore: capturas temporarias de auditoria visual [skip ci]"
+              git pull --rebase origin arena/f7f0ef3b-was-a-sender || true
+              git push origin HEAD:arena/f7f0ef3b-was-a-sender
+            fi
+          fi
       - name: Empacotar ZIP somente cliente (sem Keygen.exe)
         shell: pwsh
         run: |
@@ -69,22 +95,21 @@ jobs:
           New-Item -ItemType Directory -Path $stage | Out-Null
           Copy-Item -LiteralPath (Join-Path $root 'WAS A SENDER') -Destination (Join-Path $stage 'WAS A SENDER') -Recurse
           @'
-          WAS A SENDER — NOVO LAYOUT (PRETO, CINZA E VERDE OLIVA)
+          WAS A SENDER — NOVO LAYOUT (PRETO, CINZA ESCURO E CINZA CLARO)
 
           COMO USAR:
           1. Extraia toda a pasta "WAS A SENDER" para um diretório de sua preferência (ex.: C:\WAS A SENDER).
           2. Execute "WAS A SENDER.exe".
           3. Na primeira execução, informe sua chave de ativação (gerada pelo seu Keygen privado original da pasta "GERADOR PRIVADO" do pacote WAS-A-SENDER-MENSAGENS.zip — compatibilidade 100% preservada).
-          4. Para salvar ou restaurar modelos de mensagem com anexos (.wasmsg), use os botões SALVAR e ABRIR nas abas de Mensagem 1 a 5.
+          4. Para salvar ou restaurar modelos de mensagem com anexos (.wasmsg), use os botões SALVAR e ABRIR (nas abas ou no topo). Ao salvar, todas as mensagens preenchidas (1 a 5) e seus anexos da seção atual são gravados de uma só vez; ao abrir, todas são restauradas automaticamente (modelos antigos de 1 mensagem continuam compatíveis).
           5. Não remova "DiasSender.exe" nem "ScheduleChecker.exe": eles garantem a execução dos envios agendados.
 
           NOTA DE SEGURANÇA:
           Este pacote contém apenas o aplicativo cliente. O gerador de chaves privado (Keygen.exe) NÃO está incluído neste ZIP por segurança; continue utilizando o seu Keygen original.
           '@ | Set-Content -LiteralPath (Join-Path $stage 'LEIA-ME.txt') -Encoding utf8
-          $outZip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-OLIVA-CLIENTE.zip'
+          $outZip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-CINZA-CLIENTE.zip'
           if (Test-Path -LiteralPath $outZip) { Remove-Item -LiteralPath $outZip -Force }
           Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $outZip -CompressionLevel Optimal
-          # Garantia explícita: nenhum Keygen no ZIP cliente
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $za = [System.IO.Compression.ZipFile]::OpenRead($outZip)
           try {
@@ -94,14 +119,14 @@ jobs:
           } finally { $za.Dispose() }
           $sha = (Get-FileHash -LiteralPath $outZip -Algorithm SHA256).Hash
           $size = (Get-Item -LiteralPath $outZip).Length
-          "$sha  WAS-A-SENDER-OLIVA-CLIENTE.zip" | Set-Content -LiteralPath "$outZip.sha256" -Encoding ascii
-          Write-Host "::notice title=PacoteCliente::WAS-A-SENDER-OLIVA-CLIENTE.zip size=$size entries=$count sha256=$sha"
+          "$sha  WAS-A-SENDER-CINZA-CLIENTE.zip" | Set-Content -LiteralPath "$outZip.sha256" -Encoding ascii
+          Write-Host "::notice title=PacoteCliente::WAS-A-SENDER-CINZA-CLIENTE.zip size=$size entries=$count sha256=$sha"
       - uses: actions/upload-artifact@v4
         with:
-          name: WAS-A-SENDER-OLIVA-CLIENTE
+          name: WAS-A-SENDER-CINZA-CLIENTE
           path: |
-            ${{ runner.temp }}/WAS-A-SENDER-OLIVA-CLIENTE.zip
-            ${{ runner.temp }}/WAS-A-SENDER-OLIVA-CLIENTE.zip.sha256
+            ${{ runner.temp }}/WAS-A-SENDER-CINZA-CLIENTE.zip
+            ${{ runner.temp }}/WAS-A-SENDER-CINZA-CLIENTE.zip.sha256
           if-no-files-found: error
           retention-days: 30
       - name: Publicar Release no GitHub (somente cliente)
@@ -112,17 +137,19 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $tag = '${{ inputs.release_tag }}'
-          if ([string]::IsNullOrWhiteSpace($tag)) { $tag = 'visual-oliva-v1' }
+          if ([string]::IsNullOrWhiteSpace($tag)) { $tag = 'visual-cinza-v1' }
           if ($tag -eq 'interface-ui') { throw 'Tag de release inválida.' }
-          $outZip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-OLIVA-CLIENTE.zip'
+          $outZip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-CINZA-CLIENTE.zip'
           $shaFile = "$outZip.sha256"
           $sha = (Get-Content -LiteralPath $shaFile -Raw).Trim()
           $notesTemplate = @'
-          Atualização visual do **WAS A SENDER** com novo layout baseado no preview HTML de referência, paleta oficial **preto, cinza e verde oliva** (`#050505`/`#090a09`/`#0e100f`/`#141715`, `#2a2d2b`/`#3a3e3b`/`#8e948f`/`#b5bab6`, `#556b2f`/`#3f5220`/`#283614`) e textos padronizados em português (PT-BR).
+          Atualização do **WAS A SENDER** com:
 
-          - **Base utilizada**: `WAS-A-SENDER-MENSAGENS.zip` (hash validado bit a bit com o arquivo do Dropbox).
-          - **Preservado 100%**: `WAS A SENDER.exe`, `DiasSender.exe`, `WasLicensing.dll`, `WasSavedMessages.dll` (`.wasmsg`), WebView2/Chromium/Selenium e as 20 ferramentas com seus IDs originais.
-          - **Segurança**: este pacote é **somente cliente** e **não inclui** `GERADOR PRIVADO/Keygen.exe`. Utilize o `Keygen.exe` original (SHA-256 preservado bit a bit).
+          - **Paleta monocromática preto, cinza escuro e cinza claro**: todo o verde foi substituído por cinza claro (`#c8caca` / `#dcdddd` / `#aeb0b0`, com texto escuro `#0d0d0d` sobre botões claros) sobre fundos neutros (`#050505` / `#090909` / `#0f0f10` / `#161717`), incluindo tela principal, dashboard das 20 ferramentas, ícones e telas internas.
+          - **Tela "Suporte & .wasmsg" atualizada**: removidas as referências a grupo de WhatsApp, canais oficiais e Instagram; adicionado bloco de contato com QR Code nítido (`https://wa.me/5511977888609`), telefone `5511977888609`, e-mail `smartmacro77@gmail.com` e botão **Falar com o suporte**.
+          - **Salvar / Abrir múltiplas mensagens (`.wasmsg`)**: clicar em `SALVAR` grava todas as mensagens preenchidas (1 a 5) e seus anexos da seção atual em um único arquivo `.wasmsg`; clicar em `ABRIR` restaura todas de uma vez (mantendo compatibilidade com arquivos antigos de 1 mensagem).
+          - **Preservado**: `WasLicensing.dll`, `Keygen.exe` (SHA-256 bit a bit), WebView2/Chromium/Selenium, `DiasSender.exe`, `ScheduleChecker.exe` e as 20 ferramentas originais.
+          - **Segurança**: pacote **somente cliente** — **não inclui** `GERADOR PRIVADO/Keygen.exe`. Utilize o seu `Keygen.exe` original.
 
           SHA-256:
           ```
@@ -132,5 +159,9 @@ jobs:
           $notes = $notesTemplate.Replace('__SHA__', $sha)
           $notesFile = Join-Path $env:RUNNER_TEMP 'release-notes.md'
           $notes | Set-Content -LiteralPath $notesFile -Encoding utf8
-          gh release create $tag $outZip $shaFile --title "WAS A SENDER — Novo Layout (Verde Oliva)" --notes-file $notesFile --target $env:GITHUB_SHA
-
+          if (gh release view $tag 2>$null) {
+            gh release upload $tag $outZip $shaFile --clobber
+            gh release edit $tag --title "WAS A SENDER — Novo Layout (Cinza Claro)" --notes-file $notesFile
+          } else {
+            gh release create $tag $outZip $shaFile --title "WAS A SENDER — Novo Layout (Cinza Claro)" --notes-file $notesFile --target $env:GITHUB_SHA
+          }

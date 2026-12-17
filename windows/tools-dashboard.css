@@ -1,7 +1,7 @@
 /* WAS A SENDER — Catálogo de Ferramentas Úteis
- * Paleta oficial: Preto (#050505, #090a09, #0e100f, #141715),
- * Cinza (#2a2d2b, #3a3e3b, #8e948f, #b5bab6) e
- * Verde Oliva (#556b2f, #3f5220, #283614).
+ * Paleta oficial: Preto (#050505, #090909, #0f0f10, #161717),
+ * Cinza escuro/médio (#2a2b2b, #3c3e3e, #909292, #b6b8b8) e
+ * Cinza claro (#c8caca, #dcdddd, #aeb0b0).
  * Compatível com WebBrowser IE11 (Trident 11001).
  */
 
@@ -10,17 +10,17 @@ html, body {
   padding: 0 !important;
   background: #050505 !important;
   background-color: #050505 !important;
-  color: #f2f4f2 !important;
+  color: #f3f4f4 !important;
   font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif !important;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden !important;
-  scrollbar-base-color: #090a09;
-  scrollbar-face-color: #2a2d2b;
-  scrollbar-track-color: #090a09;
-  scrollbar-arrow-color: #8e948f;
-  scrollbar-highlight-color: #3a3e3b;
-  scrollbar-shadow-color: #090a09;
-  scrollbar-3dlight-color: #141715;
+  scrollbar-base-color: #090909;
+  scrollbar-face-color: #2a2b2b;
+  scrollbar-track-color: #090909;
+  scrollbar-arrow-color: #909292;
+  scrollbar-highlight-color: #3c3e3e;
+  scrollbar-shadow-color: #090909;
+  scrollbar-3dlight-color: #161717;
   scrollbar-darkshadow-color: #050505;
   zoom: 1 !important;
 }
@@ -47,7 +47,7 @@ html, body {
   flex-wrap: wrap !important;
   padding: 6px 14px 14px 14px !important;
   margin: 0 0 6px 0 !important;
-  border-bottom: 1px solid #2a2d2b !important;
+  border-bottom: 1px solid #2a2b2b !important;
 }
 
 .was-catalog-title-wrap {
@@ -61,7 +61,7 @@ html, body {
   margin: 0 !important;
   font-size: 15px !important;
   font-weight: 700 !important;
-  color: #f2f4f2 !important;
+  color: #f3f4f4 !important;
   letter-spacing: -0.01em !important;
 }
 
@@ -70,9 +70,9 @@ html, body {
   margin-left: 10px !important;
   padding: 3px 10px !important;
   border-radius: 999px !important;
-  background: #283614 !important;
-  border: 1px solid #556b2f !important;
-  color: #c2d999 !important;
+  background: #242626 !important;
+  border: 1px solid #c8caca !important;
+  color: #e6e8e8 !important;
   font-size: 11px !important;
   font-weight: 600 !important;
   line-height: 1.3 !important;
@@ -92,9 +92,9 @@ html, body {
   margin: 2px 0 2px 6px !important;
   padding: 6px 13px !important;
   border-radius: 999px !important;
-  background: #0e100f !important;
-  border: 1px solid #2a2d2b !important;
-  color: #b5bab6 !important;
+  background: #0f0f10 !important;
+  border: 1px solid #2a2b2b !important;
+  color: #b6b8b8 !important;
   font-size: 11.5px !important;
   font-weight: 600 !important;
   cursor: pointer !important;
@@ -104,15 +104,15 @@ html, body {
 }
 
 .was-chip:hover {
-  background: #141715 !important;
-  border-color: #3a3e3b !important;
-  color: #f2f4f2 !important;
+  background: #161717 !important;
+  border-color: #3c3e3e !important;
+  color: #f3f4f4 !important;
 }
 
 .was-chip.is-active {
-  background: #556b2f !important;
-  border-color: #6b853c !important;
-  color: #f2f4f2 !important;
+  background: #c8caca !important;
+  border-color: #d8dada !important;
+  color: #0d0d0d !important;
 }
 
 /* Wrapper do catálogo */
@@ -151,7 +151,7 @@ html, body {
   width: 8px !important;
   height: 8px !important;
   border-radius: 999px !important;
-  background: #556b2f !important;
+  background: #c8caca !important;
   margin-right: 9px !important;
   -ms-flex-negative: 0 !important;
   flex-shrink: 0 !important;
@@ -172,7 +172,7 @@ html, body {
   padding: 0 !important;
   font-size: 13px !important;
   font-weight: 700 !important;
-  color: #f2f4f2 !important;
+  color: #f3f4f4 !important;
   letter-spacing: 0.02em !important;
   text-transform: uppercase !important;
   background: transparent !important;
@@ -185,14 +185,14 @@ html, body {
   -ms-flex: 1 1 auto !important;
   flex: 1 1 auto !important;
   height: 1px !important;
-  background: #2a2d2b !important;
+  background: #2a2b2b !important;
   margin: 0 12px !important;
 }
 
 .was-sec-badge {
   font-size: 11px !important;
   font-weight: 600 !important;
-  color: #8e948f !important;
+  color: #909292 !important;
   white-space: nowrap !important;
 }
 
@@ -255,21 +255,21 @@ html, body {
   min-height: 196px !important;
   margin: 0 !important;
   padding: 15px 14px 14px 14px !important;
-  background: #0e100f !important;
+  background: #0f0f10 !important;
   background-image: none !important;
-  border: 1px solid #2a2d2b !important;
+  border: 1px solid #2a2b2b !important;
   border-radius: 16px !important;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35) !important;
-  color: #f2f4f2 !important;
+  color: #f3f4f4 !important;
   cursor: pointer !important;
   overflow: hidden !important;
   transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
 }
 
 .mainsection .card:hover {
-  background: #141715 !important;
-  border-color: #556b2f !important;
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(85, 107, 47, 0.38) !important;
+  background: #161717 !important;
+  border-color: #c8caca !important;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(200, 202, 202, 0.38) !important;
 }
 
 /* Oculta elementos MDB/Bootstrap legados que sobrarem */
@@ -302,8 +302,8 @@ html, body {
   width: 42px !important;
   height: 42px !important;
   border-radius: 12px !important;
-  background: #141715 !important;
-  border: 1px solid #2a2d2b !important;
+  background: #161717 !important;
+  border: 1px solid #2a2b2b !important;
   display: -ms-flexbox !important;
   display: flex !important;
   -ms-flex-align: center !important;
@@ -315,8 +315,8 @@ html, body {
 }
 
 .mainsection .card:hover .was-icon-wrap {
-  background: #283614 !important;
-  border-color: #556b2f !important;
+  background: #242626 !important;
+  border-color: #c8caca !important;
 }
 
 .mainsection .card img {
@@ -335,9 +335,9 @@ html, body {
 .mainsection .card .was-cat-tag {
   font-size: 10px !important;
   font-weight: 600 !important;
-  color: #8e948f !important;
-  background: #090a09 !important;
-  border: 1px solid #2a2d2b !important;
+  color: #909292 !important;
+  background: #090909 !important;
+  border: 1px solid #2a2b2b !important;
   border-radius: 999px !important;
   padding: 2px 8px !important;
   letter-spacing: 0.02em !important;
@@ -345,8 +345,8 @@ html, body {
 }
 
 .mainsection .card:hover .was-cat-tag {
-  color: #c2d999 !important;
-  border-color: rgba(85, 107, 47, 0.5) !important;
+  color: #e6e8e8 !important;
+  border-color: rgba(200, 202, 202, 0.5) !important;
 }
 
 /* Título da ferramenta */
@@ -358,7 +358,7 @@ html, body {
   font-size: 13px !important;
   font-weight: 700 !important;
   line-height: 1.3 !important;
-  color: #f2f4f2 !important;
+  color: #f3f4f4 !important;
   text-align: left !important;
   background: transparent !important;
   border: none !important;
@@ -372,7 +372,7 @@ html, body {
   padding: 0 !important;
   font-size: 11.2px !important;
   line-height: 1.38 !important;
-  color: #8e948f !important;
+  color: #909292 !important;
   text-align: left !important;
   -ms-flex: 1 1 auto !important;
   flex: 1 1 auto !important;
@@ -391,11 +391,11 @@ html, body {
   margin: auto 0 0 0 !important;
   padding: 8px 10px !important;
   border-radius: 999px !important;
-  background: #283614 !important;
-  background-color: #283614 !important;
+  background: #242626 !important;
+  background-color: #242626 !important;
   background-image: none !important;
-  border: 1px solid #556b2f !important;
-  color: #f2f4f2 !important;
+  border: 1px solid #c8caca !important;
+  color: #f3f4f4 !important;
   font-family: "Segoe UI", Arial, sans-serif !important;
   font-size: 11px !important;
   font-weight: 700 !important;
@@ -412,17 +412,18 @@ html, body {
 .mainsection .card:hover button,
 .mainsection .card button:hover,
 .mainsection .card .btn:hover {
-  background: #556b2f !important;
-  background-color: #556b2f !important;
-  border-color: #6e8a3e !important;
-  color: #ffffff !important;
-  box-shadow: 0 4px 12px rgba(85, 107, 47, 0.32) !important;
+  background: #c8caca !important;
+  background-color: #c8caca !important;
+  border-color: #dcdddd !important;
+  color: #0d0d0d !important;
+  box-shadow: 0 4px 12px rgba(200, 202, 202, 0.25) !important;
 }
 
 .mainsection .card button:active,
 .mainsection .card .btn:active {
-  background: #3f5220 !important;
-  background-color: #3f5220 !important;
+  background: #aeb0b0 !important;
+  background-color: #aeb0b0 !important;
+  color: #0d0d0d !important;
 }
 
 .mainsection .card button i,
@@ -444,10 +445,10 @@ html, body {
   margin: 28px 12px;
   padding: 28px 20px;
   text-align: center;
-  background: #0e100f;
-  border: 1px dashed #3a3e3b;
+  background: #0f0f10;
+  border: 1px dashed #3c3e3e;
   border-radius: 16px;
-  color: #b5bab6;
+  color: #b6b8b8;
   font-size: 13px;
 }
 
@@ -456,5 +457,5 @@ html, body {
 }
 
 .was-empty-state strong {
-  color: #f2f4f2;
+  color: #f3f4f4;
 }

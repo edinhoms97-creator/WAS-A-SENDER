@@ -326,13 +326,13 @@ namespace WasVisual {
                 Rectangle logo = new Rectangle(18, 18, 38, 38);
                 using (GraphicsPath gp = WasPalette.RoundedRect(logo, 11)) {
                     using (LinearGradientBrush lg = new LinearGradientBrush(
-                        logo, WasPalette.Olive, WasPalette.OliveDeep, LinearGradientMode.ForwardDiagonal)) {
+                        logo, WasPalette.OliveHover, WasPalette.OliveMid, LinearGradientMode.ForwardDiagonal)) {
                         g.FillPath(lg, gp);
                     }
-                    using (Pen bp = new Pen(WasPalette.OliveBorderSoft, 1f)) g.DrawPath(bp, gp);
+                    using (Pen bp = new Pen(WasPalette.AccentBorder, 1f)) g.DrawPath(bp, gp);
                 }
                 using (Font wf = WasPalette.FontUI(14.5f, FontStyle.Bold)) {
-                    TextRenderer.DrawText(g, "W", wf, logo, WasPalette.TextPrimary,
+                    TextRenderer.DrawText(g, "W", wf, logo, WasPalette.OnAccent,
                         TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
                 }
                 using (Font tf = WasPalette.FontUI(10.2f, FontStyle.Bold))
@@ -466,11 +466,11 @@ namespace WasVisual {
                     using (Pen bp = new Pen(WasPalette.GrayDark, 1f)) g.DrawPath(bp, gp);
                 }
                 Rectangle av = new Rectangle(5, 5, 28, 28);
-                using (LinearGradientBrush lg = new LinearGradientBrush(av, WasPalette.Olive, WasPalette.OliveDeep, LinearGradientMode.ForwardDiagonal)) {
+                using (LinearGradientBrush lg = new LinearGradientBrush(av, WasPalette.OliveHover, WasPalette.OliveMid, LinearGradientMode.ForwardDiagonal)) {
                     g.FillEllipse(lg, av);
                 }
                 using (Font af = WasPalette.FontUI(8.2f, FontStyle.Bold)) {
-                    TextRenderer.DrawText(g, "WA", af, av, WasPalette.TextPrimary,
+                    TextRenderer.DrawText(g, "WA", af, av, WasPalette.OnAccent,
                         TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
                 }
                 using (Font tf = WasPalette.FontUI(8.2f, FontStyle.Bold)) {
@@ -1135,9 +1135,43 @@ namespace WasVisual {
             }
         }
 
+        private static readonly string[] SupportQrModules = new string[] {
+            "#######..##...#...#######",
+            "#.....#..##....##.#.....#",
+            "#.###.#.##..#.#.#.#.###.#",
+            "#.###.#.##...###..#.###.#",
+            "#.###.#.#.#...#...#.###.#",
+            "#.....#.##.#...#..#.....#",
+            "#######.#.#.#.#.#.#######",
+            "........#.###.#.#........",
+            "#.#####..#..#.###.#####..",
+            "###.#..#..##.#.....#...#.",
+            "##....#####.#.##..####.##",
+            "##.#......#...##.###....#",
+            "###.######...####.###.###",
+            "###.##..#.#.#.##...#.#.#.",
+            "#..######....#.###.###.##",
+            "#.###..#.##.#...#..##...#",
+            "#.##.##...#.#.#.#####.#..",
+            "........#......##...##...",
+            "#######..####...#.#.#.###",
+            "#.....#.####...##...##...",
+            "#.###.#.#.##...######.##.",
+            "#.###.#.###.##...##.###.#",
+            "#.###.#.##...##......##.#",
+            "#.....#..#..##.###.###..#",
+            "#######.##..#.#..########"
+        };
+
         private static Panel BuildSupportPanel(ShellState st) {
             Panel root = new Panel { BackColor = WasPalette.BgCanvas };
             WasPalette.EnableDoubleBuffer(root);
+            ToolTip tips = new ToolTip { InitialDelay = 300, ReshowDelay = 120, AutoPopDelay = 6000 };
+            root.Disposed += delegate { try { tips.Dispose(); } catch { } };
+
+            const string supportPhone = "5511977888609";
+            const string supportEmail = "smartmacro77@gmail.com";
+            const string supportUrl = "https://wa.me/5511977888609";
 
             RoundedCardPanel c1 = new RoundedCardPanel {
                 CornerRadius = 16,
@@ -1168,19 +1202,18 @@ namespace WasVisual {
             Label body1 = new Label {
                 Text =
                     "Como funciona o recurso SALVAR / ABRIR (.wasmsg):\r\n\r\n" +
-                    "• Em qualquer uma das 5 abas de mensagem (Envio Individual ou em Grupos), clique em SALVAR para gravar o texto e todos os anexos da aba em um único arquivo .wasmsg.\r\n\r\n" +
-                    "• Clique em ABRIR para restaurar imediatamente o texto e os anexos salvos em qualquer aba, mantendo total compatibilidade com o agendador (DiasSender.exe).\r\n\r\n" +
-                    "• Os arquivos temporários extraídos ao abrir um modelo ficam organizados em %LOCALAPPDATA%\\WAS A SENDER\\Mensagens Salvas.\r\n\r\n" +
-                    "• A licença é validada localmente (offline) no computador por 30 dias via proteção DPAPI do Windows.",
+                    "• Clique em SALVAR (em qualquer aba ou no topo) para gravar todas as mensagens preenchidas (1 a 5) e seus anexos da seção atual em um único arquivo .wasmsg.\r\n\r\n" +
+                    "• Clique em ABRIR para restaurar todas as mensagens e anexos salvos de uma só vez (modelos antigos de 1 mensagem continuam compatíveis).\r\n\r\n" +
+                    "• Os anexos extraídos ao abrir um modelo ficam em %LOCALAPPDATA%\\WAS A SENDER\\Mensagens Salvas.\r\n\r\n" +
+                    "• A licença é validada localmente (offline) por 30 dias via proteção DPAPI do Windows.",
                 ForeColor = WasPalette.TextSecondary,
                 BackColor = Color.Transparent,
                 UseMnemonic = false,
                 Location = new Point(22, 92),
                 Size = new Size(420, 250)
             };
-            WasPalette.LockFont(body1, WasPalette.FontUI(9.1f, FontStyle.Regular));
+            WasPalette.LockFont(body1, WasPalette.FontUI(9.0f, FontStyle.Regular));
             OlivePillButton bData = MakeActionPill("Abrir pasta de dados", WasIconKind.Folder, PillVariant.SoftOlive, 180);
-            bData.Location = new Point(22, 358);
             bData.Click += delegate {
                 try {
                     string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WAS A SENDER");
@@ -1189,15 +1222,12 @@ namespace WasVisual {
                 } catch { }
             };
             OlivePillButton bAcc = MakeActionPill("Gerenciar contas", WasIconKind.Key, PillVariant.GhostGray, 160);
-            bAcc.Location = new Point(212, 358);
             bAcc.Click += delegate { TriggerClick(Field<Control>(st.Form, "materialButton34")); };
 
             OlivePillButton bCfg = MakeActionPill("Configurações gerais", WasIconKind.Settings, PillVariant.GhostGray, 180);
-            bCfg.Location = new Point(22, 404);
             bCfg.Click += delegate { TriggerClick(Field<Control>(st.Form, "materialButton31")); };
 
             OlivePillButton bBrw = MakeActionPill("Navegador integrado", WasIconKind.Globe, PillVariant.GhostGray, 180);
-            bBrw.Location = new Point(212, 404);
             bBrw.Click += delegate { TriggerClick(Field<Control>(st.Form, "materialButton35")); };
 
             c1.Controls.AddRange(new Control[] { t1, st.SupportLicenseBadge, body1, bData, bAcc, bCfg, bBrw });
@@ -1209,7 +1239,7 @@ namespace WasVisual {
                 ParentCanvasColor = WasPalette.BgCanvas
             };
             Label t2 = new Label {
-                Text = "Comunidade, Boas Práticas & Atalhos",
+                Text = "Boas Práticas & Suporte",
                 ForeColor = WasPalette.TextPrimary,
                 BackColor = WasPalette.BgCard,
                 Location = new Point(22, 20),
@@ -1228,27 +1258,67 @@ namespace WasVisual {
                 BackColor = Color.Transparent,
                 UseMnemonic = false,
                 Location = new Point(22, 60),
-                Size = new Size(420, 240)
+                Size = new Size(420, 220)
             };
-            WasPalette.LockFont(body2, WasPalette.FontUI(9.1f, FontStyle.Regular));
+            WasPalette.LockFont(body2, WasPalette.FontUI(9.0f, FontStyle.Regular));
+
             Label comLbl = new Label {
-                Text = "Canais oficiais",
+                Text = "Suporte & Contato",
                 ForeColor = WasPalette.TextPrimary,
                 BackColor = WasPalette.BgCard,
                 UseMnemonic = false,
-                Location = new Point(22, 314),
                 AutoSize = true
             };
-            WasPalette.LockFont(comLbl, WasPalette.FontUI(9.2f, FontStyle.Bold));
-            OlivePillButton bWa = MakeActionPill("Acessar grupo no WhatsApp", WasIconKind.External, PillVariant.PrimaryOlive, 224);
-            bWa.Location = new Point(22, 344);
-            bWa.Click += delegate { OpenUrl("https://chat.whatsapp.com/JzQmriVRRzS4P9syv4drW2?s=cl&p=a&iam=2"); };
+            WasPalette.LockFont(comLbl, WasPalette.FontUI(9.4f, FontStyle.Bold));
 
-            OlivePillButton bIg = MakeActionPill("Instagram @diasdotrafego", WasIconKind.External, PillVariant.GhostGray, 210);
-            bIg.Location = new Point(22, 392);
-            bIg.Click += delegate { OpenUrl("https://www.instagram.com/diasdotrafego"); };
+            Color contactFill = ColorTranslator.FromHtml("#151616");
+            Color contactBorder = ColorTranslator.FromHtml("#4b4e4e");
+            RoundedCardPanel contactBox = new RoundedCardPanel {
+                CornerRadius = 12,
+                FillColor = contactFill,
+                BackColor = contactFill,
+                BorderColor = contactBorder,
+                ParentCanvasColor = WasPalette.BgCard
+            };
 
-            c2.Controls.AddRange(new Control[] { t2, body2, comLbl, bWa, bIg });
+            QrCodePanel qrBox = new QrCodePanel {
+                Modules = SupportQrModules,
+                CornerRadius = 8,
+                OuterBackColor = contactFill
+            };
+            qrBox.Click += delegate { OpenUrl(supportUrl); };
+            tips.SetToolTip(qrBox, "Escaneie ou clique para iniciar atendimento (" + supportPhone + ")");
+
+            ContactLinkRow rowPhone = new ContactLinkRow {
+                Icon = WasIconKind.Phone,
+                Text = supportPhone,
+                OuterBackColor = contactFill
+            };
+            rowPhone.Click += delegate { OpenUrl(supportUrl); };
+            tips.SetToolTip(rowPhone, "Abrir atendimento no número " + supportPhone);
+
+            ContactLinkRow rowMail = new ContactLinkRow {
+                Icon = WasIconKind.Mail,
+                Text = supportEmail,
+                OuterBackColor = contactFill
+            };
+            rowMail.Click += delegate { OpenUrl("mailto:" + supportEmail); };
+            tips.SetToolTip(rowMail, "Enviar e-mail para " + supportEmail);
+
+            OlivePillButton btnSupport = new OlivePillButton {
+                Text = "Falar com o suporte",
+                Icon = WasIconKind.Chat,
+                Variant = PillVariant.SoftOlive,
+                CornerRadius = 8,
+                OuterBackColor = contactFill,
+                Height = 34
+            };
+            btnSupport.SetUiFont(8.5f, FontStyle.Bold);
+            btnSupport.Click += delegate { OpenUrl(supportUrl); };
+            tips.SetToolTip(btnSupport, "Abrir conversa com o suporte");
+
+            contactBox.Controls.AddRange(new Control[] { qrBox, rowPhone, rowMail, btnSupport });
+            c2.Controls.AddRange(new Control[] { t2, body2, comLbl, contactBox });
 
             root.Controls.Add(c1);
             root.Controls.Add(c2);
@@ -1256,11 +1326,52 @@ namespace WasVisual {
                 int gap = 16;
                 int cw = Math.Max(320, (root.ClientSize.Width - gap) / 2);
                 int cw2 = Math.Max(300, root.ClientSize.Width - cw - gap);
-                int ch = Math.Max(460, Math.Min(root.ClientSize.Height - 8, 540));
+                int b1w = Math.Max(200, cw - 44);
+                int b2w = Math.Max(200, cw2 - 44);
+                TextFormatFlags tf = TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl | TextFormatFlags.NoPrefix;
+                int b1h = TextRenderer.MeasureText(body1.Text, body1.Font, new Size(b1w, 1200), tf).Height + 8;
+                int b2h = TextRenderer.MeasureText(body2.Text, body2.Font, new Size(b2w, 1200), tf).Height + 8;
+
+                body1.Bounds = new Rectangle(22, 92, b1w, b1h);
+                int btnY1 = body1.Bottom + 14;
+                int btnGap = 10;
+                int maxBtnW = Math.Max(140, (b1w - btnGap) / 2);
+                int bwLeft = Math.Min(180, maxBtnW);
+                int bwRight = Math.Min(180, maxBtnW);
+                int bwAcc = Math.Min(164, maxBtnW);
+                bData.Bounds = new Rectangle(22, btnY1, bwLeft, 36);
+                bAcc.Bounds = new Rectangle(22 + bwLeft + btnGap, btnY1, bwAcc, 36);
+                bCfg.Bounds = new Rectangle(22, btnY1 + 46, bwLeft, 36);
+                bBrw.Bounds = new Rectangle(22 + bwLeft + btnGap, btnY1 + 46, bwRight, 36);
+
+                body2.Bounds = new Rectangle(22, 60, b2w, b2h);
+                int comY = body2.Bottom + 12;
+                comLbl.Location = new Point(22, comY);
+                int boxW = b2w;
+                int qrSize = (boxW >= 400) ? 132 : 108;
+                int qrPad = (boxW >= 400) ? 18 : 14;
+                int boxH = qrSize + qrPad * 2;
+                int boxY = comLbl.Bottom + 10;
+
+                int minCh = Math.Max(bCfg.Bottom + 24, boxY + boxH + 24);
+                int availH = Math.Max(420, root.ClientSize.Height - 8);
+                int ch = Math.Max(minCh, Math.Min(availH, 520));
+
                 c1.Bounds = new Rectangle(0, 0, cw, ch);
                 c2.Bounds = new Rectangle(cw + gap, 0, cw2, ch);
-                body1.Size = new Size(Math.Max(200, cw - 44), 252);
-                body2.Size = new Size(Math.Max(200, cw2 - 44), 240);
+                contactBox.Bounds = new Rectangle(22, boxY, boxW, boxH);
+
+                qrBox.Bounds = new Rectangle(qrPad, (boxH - qrSize) / 2, qrSize, qrSize);
+                int colGap = (boxW >= 400) ? 22 : 14;
+                int rx = qrBox.Right + colGap;
+                int rw = Math.Max(120, boxW - rx - qrPad);
+                int stackH = 24 + 8 + 24 + 14 + 34;
+                int sy = (boxH - stackH) / 2;
+                rowPhone.Bounds = new Rectangle(rx, sy, rw, 24);
+                rowMail.Bounds = new Rectangle(rx, sy + 32, rw, 24);
+                Size sbSz = TextRenderer.MeasureText(btnSupport.Text, btnSupport.Font, new Size(300, 34), TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+                int sbW = Math.Min(rw, Math.Max(156, sbSz.Width + 46));
+                btnSupport.Bounds = new Rectangle(rx, sy + 70, sbW, 34);
             };
             root.Resize += delegate { doLayout(); };
             root.VisibleChanged += delegate { if (root.Visible) doLayout(); };
@@ -1756,7 +1867,7 @@ namespace WasVisual {
             st.SearchEntries.Add(new SearchEntry { Title = "Contas & Proxies", Subtitle = "Config", Keywords = "conta sessao proxy multi conta", Execute = delegate { TriggerClick(Field<Control>(st.Form, "materialButton34")); } });
             st.SearchEntries.Add(new SearchEntry { Title = "Configurações Gerais", Subtitle = "Config", Keywords = "configuracao chrome driver cache bloqueio", Execute = delegate { TriggerClick(Field<Control>(st.Form, "materialButton31")); } });
             st.SearchEntries.Add(new SearchEntry { Title = "Navegador Integrado", Subtitle = "Ação", Keywords = "browser webview whatsapp qr code", Execute = delegate { TriggerClick(Field<Control>(st.Form, "materialButton35")); } });
-            st.SearchEntries.Add(new SearchEntry { Title = "Suporte & .wasmsg", Subtitle = "Ajuda", Keywords = "suporte licenca salvar abrir modelo wasmsg", Execute = delegate { SwitchView(st, 3); } });
+            st.SearchEntries.Add(new SearchEntry { Title = "Suporte & .wasmsg", Subtitle = "Ajuda", Keywords = "suporte licenca salvar abrir modelo wasmsg contato qr email telefone", Execute = delegate { SwitchView(st, 3); } });
 
             AddToolEntry(st, "Extrair Membros de Grupos", "Extrator", "GrabGroupMembers", "membros comunidade participantes");
             AddToolEntry(st, "Extrair Lista de Contatos", "Extrator", "ContactListGrabber", "contatos salvos grupos");

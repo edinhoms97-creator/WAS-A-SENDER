@@ -7,28 +7,32 @@ using System.Windows.Forms;
 
 namespace WasVisual {
     internal static class WasPalette {
-        // Fundos preto / grafite escuro
+        // Fundos preto / grafite escuro (neutros)
         public static readonly Color BgCanvas = ColorTranslator.FromHtml("#050505");
-        public static readonly Color BgSidebar = ColorTranslator.FromHtml("#090a09");
-        public static readonly Color BgCard = ColorTranslator.FromHtml("#0e100f");
-        public static readonly Color BgElevated = ColorTranslator.FromHtml("#141715");
-        public static readonly Color BgInput = ColorTranslator.FromHtml("#090a09");
+        public static readonly Color BgSidebar = ColorTranslator.FromHtml("#090909");
+        public static readonly Color BgCard = ColorTranslator.FromHtml("#0f0f10");
+        public static readonly Color BgElevated = ColorTranslator.FromHtml("#161717");
+        public static readonly Color BgInput = ColorTranslator.FromHtml("#0a0a0a");
 
         // Cinzas (elementos secundários, bordas e textos)
-        public static readonly Color GrayDark = ColorTranslator.FromHtml("#2a2d2b");
-        public static readonly Color GrayMid = ColorTranslator.FromHtml("#3a3e3b");
-        public static readonly Color TextMuted = ColorTranslator.FromHtml("#8e948f");
-        public static readonly Color TextSecondary = ColorTranslator.FromHtml("#b5bab6");
-        public static readonly Color TextPrimary = ColorTranslator.FromHtml("#f2f4f2");
+        public static readonly Color GrayDark = ColorTranslator.FromHtml("#2a2b2b");
+        public static readonly Color GrayMid = ColorTranslator.FromHtml("#3c3e3e");
+        public static readonly Color TextMuted = ColorTranslator.FromHtml("#909292");
+        public static readonly Color TextSecondary = ColorTranslator.FromHtml("#b6b8b8");
+        public static readonly Color TextPrimary = ColorTranslator.FromHtml("#f3f4f4");
 
-        // Verde oliva (acentos principais)
-        public static readonly Color Olive = ColorTranslator.FromHtml("#556b2f");
-        public static readonly Color OliveMid = ColorTranslator.FromHtml("#3f5220");
-        public static readonly Color OliveDeep = ColorTranslator.FromHtml("#283614");
-        public static readonly Color OliveHover = ColorTranslator.FromHtml("#647d38");
-        public static readonly Color OliveText = ColorTranslator.FromHtml("#c2d999");
-        public static readonly Color OliveBorderSoft = Color.FromArgb(128, 85, 107, 47);
-        public static readonly Color OliveGlowSoft = Color.FromArgb(46, 85, 107, 47);
+        // Cinza claro (acentos principais — substitui o verde em todo o app)
+        public static readonly Color Olive = ColorTranslator.FromHtml("#c8caca");
+        public static readonly Color OliveMid = ColorTranslator.FromHtml("#aeb0b0");
+        public static readonly Color OliveDeep = ColorTranslator.FromHtml("#242626");
+        public static readonly Color OliveHover = ColorTranslator.FromHtml("#dcdddd");
+        public static readonly Color OliveText = ColorTranslator.FromHtml("#e6e8e8");
+        public static readonly Color OnAccent = ColorTranslator.FromHtml("#0d0d0d");
+        public static readonly Color AccentBorder = ColorTranslator.FromHtml("#d8dada");
+        public static readonly Color AccentBorderHover = ColorTranslator.FromHtml("#eceeee");
+        public static readonly Color SoftAccentHover = ColorTranslator.FromHtml("#303232");
+        public static readonly Color OliveBorderSoft = Color.FromArgb(140, 200, 202, 202);
+        public static readonly Color OliveGlowSoft = Color.FromArgb(40, 200, 202, 202);
 
         // Sutil vermelho escuro apenas para hover do botão fechar
         public static readonly Color CloseHover = ColorTranslator.FromHtml("#7a2828");
@@ -80,7 +84,7 @@ namespace WasVisual {
 
         public static void LockFontTree(Control root) {
             if (root == null || root.IsDisposed) return;
-            if (root is Label || root is OlivePillButton || root is SidebarNavButton) {
+            if (root is Label || root is OlivePillButton || root is SidebarNavButton || root is ContactLinkRow) {
                 Font f = root.Font;
                 if (f != null && f.Unit == GraphicsUnit.Point && string.Equals(f.FontFamily.Name, "Segoe UI", StringComparison.OrdinalIgnoreCase)) {
                     LockFont(root, f);
@@ -173,7 +177,10 @@ namespace WasVisual {
         Close,
         ChevronDown,
         Check,
-        External
+        External,
+        Phone,
+        Mail,
+        Chat
     }
 
     internal static class WasIcons {
@@ -397,6 +404,52 @@ namespace WasVisual {
                         });
                         break;
                     }
+                    case WasIconKind.Phone: {
+                        PointF[] pts = new PointF[] {
+                            new PointF(x + w * 0.88f, y + h * 0.69f),
+                            new PointF(x + w * 0.88f, y + h * 0.81f),
+                            new PointF(x + w * 0.80f, y + h * 0.89f),
+                            new PointF(x + w * 0.62f, y + h * 0.85f),
+                            new PointF(x + w * 0.42f, y + h * 0.72f),
+                            new PointF(x + w * 0.28f, y + h * 0.58f),
+                            new PointF(x + w * 0.15f, y + h * 0.38f),
+                            new PointF(x + w * 0.11f, y + h * 0.20f),
+                            new PointF(x + w * 0.19f, y + h * 0.12f),
+                            new PointF(x + w * 0.31f, y + h * 0.12f),
+                            new PointF(x + w * 0.39f, y + h * 0.29f),
+                            new PointF(x + w * 0.33f, y + h * 0.37f),
+                            new PointF(x + w * 0.46f, y + h * 0.54f),
+                            new PointF(x + w * 0.63f, y + h * 0.67f),
+                            new PointF(x + w * 0.71f, y + h * 0.61f)
+                        };
+                        g.DrawPolygon(p, pts);
+                        break;
+                    }
+                    case WasIconKind.Mail: {
+                        DrawRoundRect(g, p, new RectangleF(x + w * 0.10f, y + h * 0.20f, w * 0.80f, h * 0.60f), 2.2f);
+                        g.DrawLines(p, new PointF[] {
+                            new PointF(x + w * 0.13f, y + h * 0.25f),
+                            new PointF(x + w * 0.50f, y + h * 0.54f),
+                            new PointF(x + w * 0.87f, y + h * 0.25f)
+                        });
+                        break;
+                    }
+                    case WasIconKind.Chat: {
+                        PointF[] pts = new PointF[] {
+                            new PointF(x + w * 0.14f, y + h * 0.24f),
+                            new PointF(x + w * 0.22f, y + h * 0.16f),
+                            new PointF(x + w * 0.78f, y + h * 0.16f),
+                            new PointF(x + w * 0.86f, y + h * 0.24f),
+                            new PointF(x + w * 0.86f, y + h * 0.64f),
+                            new PointF(x + w * 0.78f, y + h * 0.72f),
+                            new PointF(x + w * 0.38f, y + h * 0.72f),
+                            new PointF(x + w * 0.16f, y + h * 0.86f),
+                            new PointF(x + w * 0.20f, y + h * 0.68f),
+                            new PointF(x + w * 0.14f, y + h * 0.62f)
+                        };
+                        g.DrawPolygon(p, pts);
+                        break;
+                    }
                 }
             }
             g.SmoothingMode = prev;
@@ -450,7 +503,7 @@ namespace WasVisual {
                     Rectangle glow = new Rectangle(0, Height - 32, Width, 32);
                     using (LinearGradientBrush lg = new LinearGradientBrush(
                         glow, Color.FromArgb(0, BottomAccentColor),
-                        Color.FromArgb(40, BottomAccentColor), LinearGradientMode.Vertical)) {
+                        Color.FromArgb(24, BottomAccentColor), LinearGradientMode.Vertical)) {
                         g.FillRectangle(lg, glow);
                     }
                     g.Restore(st);
@@ -524,11 +577,11 @@ namespace WasVisual {
             switch (Variant) {
                 case PillVariant.PrimaryOlive:
                     fill = _pressed ? WasPalette.OliveMid : (_hover ? WasPalette.OliveHover : WasPalette.Olive);
-                    border = _hover ? ColorTranslator.FromHtml("#739041") : ColorTranslator.FromHtml("#627b37");
-                    fg = WasPalette.TextPrimary;
+                    border = _hover ? WasPalette.AccentBorderHover : WasPalette.AccentBorder;
+                    fg = WasPalette.OnAccent;
                     break;
                 case PillVariant.SoftOlive:
-                    fill = _pressed ? WasPalette.OliveMid : (_hover ? ColorTranslator.FromHtml("#334419") : WasPalette.OliveDeep);
+                    fill = _pressed ? WasPalette.GrayMid : (_hover ? WasPalette.SoftAccentHover : WasPalette.OliveDeep);
                     border = WasPalette.Olive;
                     fg = _hover ? WasPalette.TextPrimary : WasPalette.OliveText;
                     break;
@@ -538,7 +591,7 @@ namespace WasVisual {
                         border = WasPalette.Olive;
                         fg = WasPalette.TextPrimary;
                     } else {
-                        fill = _pressed ? WasPalette.GrayDark : (_hover ? ColorTranslator.FromHtml("#1c201d") : WasPalette.BgElevated);
+                        fill = _pressed ? WasPalette.GrayDark : (_hover ? ColorTranslator.FromHtml("#1d1e1e") : WasPalette.BgElevated);
                         border = _hover ? WasPalette.GrayMid : WasPalette.GrayDark;
                         fg = _hover ? WasPalette.TextPrimary : WasPalette.TextSecondary;
                     }
@@ -549,7 +602,7 @@ namespace WasVisual {
                     fg = WasPalette.OliveText;
                     break;
                 default: // GhostGray
-                    fill = _pressed ? WasPalette.GrayMid : (_hover ? ColorTranslator.FromHtml("#222623") : WasPalette.BgElevated);
+                    fill = _pressed ? WasPalette.GrayMid : (_hover ? ColorTranslator.FromHtml("#232525") : WasPalette.BgElevated);
                     border = _hover ? WasPalette.GrayMid : WasPalette.GrayDark;
                     fg = _hover ? WasPalette.TextPrimary : WasPalette.TextSecondary;
                     break;
@@ -631,7 +684,7 @@ namespace WasVisual {
                 using (GraphicsPath path = WasPalette.RoundedRect(rect, 11)) {
                     if (_active) {
                         using (LinearGradientBrush lg = new LinearGradientBrush(
-                            rect, Color.FromArgb(255, 40, 54, 20), Color.FromArgb(255, 22, 29, 14),
+                            rect, Color.FromArgb(255, 42, 44, 44), Color.FromArgb(255, 22, 23, 23),
                             LinearGradientMode.Horizontal)) {
                             g.FillPath(lg, path);
                         }
@@ -790,6 +843,113 @@ namespace WasVisual {
             }
             WasIcons.Draw(g, WasIconKind.Search, new RectangleF(13, (Height - 13) / 2f, 13, 13),
                 _focused ? WasPalette.OliveText : WasPalette.TextMuted, 1.5f);
+        }
+    }
+
+    internal sealed class QrCodePanel : Control {
+        public string[] Modules { get; set; }
+        public int CornerRadius { get; set; }
+        public Color OuterBackColor { get; set; }
+
+        public QrCodePanel() {
+            CornerRadius = 8;
+            OuterBackColor = WasPalette.BgCard;
+            BackColor = Color.White;
+            Cursor = Cursors.Hand;
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
+                     ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+        }
+
+        protected override void OnPaintBackground(PaintEventArgs e) {
+            Color outer = OuterBackColor.IsEmpty ? (Parent != null ? Parent.BackColor : WasPalette.BgCard) : OuterBackColor;
+            using (SolidBrush bg = new SolidBrush(outer)) {
+                e.Graphics.FillRectangle(bg, ClientRectangle);
+            }
+        }
+
+        protected override void OnPaint(PaintEventArgs e) {
+            Graphics g = e.Graphics;
+            int side = Math.Min(Width, Height);
+            int bx = (Width - side) / 2;
+            int by = (Height - side) / 2;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (GraphicsPath path = WasPalette.RoundedRect(new Rectangle(bx, by, side - 1, side - 1), CornerRadius)) {
+                g.FillPath(Brushes.White, path);
+            }
+            if (Modules == null || Modules.Length == 0) return;
+            int n = Modules.Length;
+            int cell = Math.Max(1, side / (n + 8));
+            int qrSide = n * cell;
+            int ox = bx + (side - qrSide) / 2;
+            int oy = by + (side - qrSide) / 2;
+            g.SmoothingMode = SmoothingMode.None;
+            g.PixelOffsetMode = PixelOffsetMode.Default;
+            using (SolidBrush ink = new SolidBrush(Color.Black)) {
+                for (int r = 0; r < n; r++) {
+                    string row = Modules[r];
+                    if (row == null) continue;
+                    int cols = Math.Min(n, row.Length);
+                    for (int c = 0; c < cols; c++) {
+                        if (row[c] == '#') {
+                            g.FillRectangle(ink, ox + c * cell, oy + r * cell, cell, cell);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    internal sealed class ContactLinkRow : Control {
+        private bool _hover;
+        public WasIconKind Icon { get; set; }
+        public Color IconColor { get; set; }
+        public Color OuterBackColor { get; set; }
+
+        public ContactLinkRow() {
+            Icon = WasIconKind.None;
+            IconColor = WasPalette.Olive;
+            OuterBackColor = WasPalette.BgCard;
+            ForeColor = WasPalette.TextPrimary;
+            Cursor = Cursors.Hand;
+            WasPalette.LockFont(this, WasPalette.FontUI(9.0f, FontStyle.Regular));
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
+                     ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { _hover = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnTextChanged(EventArgs e) { Invalidate(); base.OnTextChanged(e); }
+
+        protected override void OnPaintBackground(PaintEventArgs e) {
+            Color outer = OuterBackColor.IsEmpty ? (Parent != null ? Parent.BackColor : WasPalette.BgCard) : OuterBackColor;
+            using (SolidBrush bg = new SolidBrush(outer)) {
+                e.Graphics.FillRectangle(bg, ClientRectangle);
+            }
+        }
+
+        protected override void OnPaint(PaintEventArgs e) {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+            Color ic = _hover ? WasPalette.OliveText : IconColor;
+            Color fg = _hover ? WasPalette.OliveText : ForeColor;
+            float iconSize = 14f;
+            float iy = (Height - iconSize) / 2f;
+            int tx = 0;
+            if (Icon != WasIconKind.None) {
+                WasIcons.Draw(g, Icon, new RectangleF(0f, iy, iconSize, iconSize), ic, 1.55f);
+                tx = (int)iconSize + 8;
+            }
+            string txt = Text ?? "";
+            Rectangle tr = new Rectangle(tx, 0, Math.Max(0, Width - tx), Height);
+            TextFormatFlags flags = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis;
+            if (_hover) {
+                using (Font uf = new Font(Font, Font.Style | FontStyle.Underline)) {
+                    TextRenderer.DrawText(g, txt, uf, tr, fg, flags);
+                }
+            } else {
+                TextRenderer.DrawText(g, txt, Font, tr, fg, flags);
+            }
         }
     }
 

@@ -42,8 +42,8 @@ for ($i = 1; $i -le 20; $i++) {
 
 $style = [IO.File]::ReadAllText((Join-Path $env:GITHUB_WORKSPACE 'windows/tools-dashboard.css'), [System.Text.Encoding]::UTF8)
 $script = [IO.File]::ReadAllText((Join-Path $env:GITHUB_WORKSPACE 'windows/tools-dashboard.js'), [System.Text.Encoding]::UTF8)
-$styleBlock = "`r`n<style id=`"was-olive-dashboard`">`r`n" + $style + "`r`n</style>`r`n"
-$scriptBlock = "`r`n<script id=`"was-olive-dashboard-js`">`r`n" + $script + "`r`n</script>`r`n"
+$styleBlock = "`r`n<style id=`"was-theme-dashboard`">`r`n" + $style + "`r`n</style>`r`n"
+$scriptBlock = "`r`n<script id=`"was-theme-dashboard-js`">`r`n" + $script + "`r`n</script>`r`n"
 
 # Normaliza doctype/viewport/lang/título e injeta CSS/JS sem interpretação de '$'
 $headIdx = $dashboardText.IndexOf('</head>', [System.StringComparison]::OrdinalIgnoreCase)
@@ -58,14 +58,33 @@ if ($dashboardUpdated -notmatch '(?i)^\s*<!doctype\s+html>') {
 }
 [IO.File]::WriteAllText($dashboard, $dashboardUpdated, (New-Object System.Text.UTF8Encoding($false)))
 
-# 3. Guarda hashes dos binários protegidos
+# 3. Guarda hashes dos binários protegidos (licenciamento intocado)
 $before = @{}
-foreach ($item in @($keygen, $gate, $messages)) {
+foreach ($item in @($keygen, $gate)) {
   $before[$item] = (Get-FileHash -LiteralPath $item -Algorithm SHA256).Hash
 }
 
-# 4. Compila WasVisual.dll (C# 5 / .NET Framework 4)
+# 3b. Recompila WasSavedMessages.dll (suporte a salvar/abrir todas as mensagens preenchidas .wasmsg)
 $csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+$msgSrc = Join-Path $env:GITHUB_WORKSPACE 'windows/SavedMessages.cs'
+$msgRefs = @(
+  '/reference:System.Core.dll',
+  '/reference:System.Windows.Forms.dll',
+  '/reference:System.Drawing.dll',
+  '/reference:System.IO.Compression.dll',
+  '/reference:System.IO.Compression.FileSystem.dll',
+  ('/reference:' + (Join-Path $app 'Models.dll')),
+  ('/reference:' + (Join-Path $app 'Newtonsoft.Json.dll')),
+  ('/reference:' + (Join-Path $app 'MaterialSkin.dll'))
+)
+$msgOut = & $csc /nologo /target:library /utf8output /codepage:65001 /optimize+ /out:$messages $msgRefs $msgSrc 2>&1
+if ($LASTEXITCODE -ne 0) {
+  $msgOut | ForEach-Object { Write-Host ("::error title=Compilação WasSavedMessages::$_") }
+  throw 'Compilação do WasSavedMessages.dll falhou.'
+}
+Write-Host ('::notice title=WasSavedMessages::WasSavedMessages.dll compilado com sucesso (SHA256=' + (Get-FileHash -LiteralPath $messages -Algorithm SHA256).Hash + ').')
+
+# 4. Compila WasVisual.dll (C# 5 / .NET Framework 4)
 $dll = Join-Path $app 'WasVisual.dll'
 $sources = @(
   (Join-Path $env:GITHUB_WORKSPACE 'windows/WasPalette.cs'),
@@ -168,7 +187,7 @@ try {
         )
       }
 
-      # 5c. Utils.SetColorScheme -> paleta Preto/Cinza/Verde Oliva + Theme.DARK + DarkGreenTheme.Apply(form)
+      # 5c. Utils.SetColorScheme -> paleta Preto/Cinza Escuro/Cinza Claro + Theme.DARK + DarkGreenTheme.Apply(form)
       $utils = $module.Types | Where-Object { $_.FullName -eq 'WASender.Utils' }
       $scheme = $utils.Methods | Where-Object { $_.Name -eq 'SetColorScheme' }
       if (!$scheme) { throw "SetColorScheme não encontrado em $name." }
@@ -177,8 +196,8 @@ try {
       for ($i = 5; $i -lt $instructions.Count; $i++) {
         $item = $instructions[$i]
         if ($item.OpCode.Code -eq [Mono.Cecil.Cil.Code]::Newobj -and $item.Operand.DeclaringType.FullName -eq 'MaterialSkin.ColorScheme') {
-          # Primary #141715, DarkPrimary #090a09, LightPrimary #2a2d2b, Accent #556b2f (oliva), TextShade WHITE
-          $colors = @(0x141715, 0x090a09, 0x2a2d2b, 0x556b2f, 0xffffff)
+          # Primary #161717, DarkPrimary #090909, LightPrimary #2a2b2b, Accent #c8caca (cinza claro), TextShade WHITE
+          $colors = @(0x161717, 0x090909, 0x2a2b2b, 0xc8caca, 0xffffff)
           for ($j = 0; $j -lt 5; $j++) {
             $previous = $instructions[$i - 5 + $j]
             if ($previous.OpCode.Code -ne [Mono.Cecil.Cil.Code]::Ldc_I4) { throw 'Esquema de cor em formato inesperado.' }
@@ -273,10 +292,10 @@ foreach ($name in @('WAS A SENDER.exe', 'DiasSender.exe')) {
   if ($LASTEXITCODE -ne 0) { throw "Falha ao preservar ícone em $name." }
 }
 
-# 7. Confirma integridade SHA-256 de Keygen, WasLicensing e WasSavedMessages
+# 7. Confirma integridade SHA-256 de Keygen e WasLicensing
 foreach ($item in $before.Keys) {
   if ((Get-FileHash -LiteralPath $item -Algorithm SHA256).Hash -ne $before[$item]) {
     throw "Binário protegido foi alterado: $item"
   }
 }
-Write-Host ('::notice title=Compatibilidade::Keygen SHA256=' + $before[$keygen] + ' | WasLicensing e WasSavedMessages preservados bit a bit.')
+Write-Host ('::notice title=Compatibilidade::Keygen SHA256=' + $before[$keygen] + ' | WasLicensing preservado bit a bit.')

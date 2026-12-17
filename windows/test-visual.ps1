@@ -43,7 +43,8 @@ public static class WasVisualTest {
       if (browser.BackColor != Color.Magenta || browserChild.ForeColor != Color.Blue || webview.BackColor != Color.Magenta) return 3;
       if (btnSave.Text != "SALVAR" || btnOpen.Text != "ABRIR") return 7;
       if (btnClose.Text != "Fechar") return 8;
-      if (btnSave.BackColor.ToArgb() != ColorTranslator.FromHtml("#556b2f").ToArgb()) return 9;
+      if (btnSave.BackColor.ToArgb() != ColorTranslator.FromHtml("#c8caca").ToArgb()) return 9;
+      if (btnSave.ForeColor.ToArgb() != ColorTranslator.FromHtml("#0d0d0d").ToArgb()) return 10;
       using (var browserWindow = new Custom.BrowserSubclass { BackColor = Color.Magenta }) {
         var child = new Label { ForeColor = Color.Blue }; browserWindow.Controls.Add(child);
         DarkGreenTheme.Apply(browserWindow);
@@ -52,7 +53,7 @@ public static class WasVisualTest {
       form.Show(); Application.DoEvents();
       button.PerformClick(); if (!clicked) return 4;
       var newLabel = new Label(); form.Controls.Add(newLabel);
-      if (newLabel.ForeColor.ToArgb() != ColorTranslator.FromHtml("#f2f4f2").ToArgb()) return 5;
+      if (newLabel.ForeColor.ToArgb() != ColorTranslator.FromHtml("#f3f4f4").ToArgb()) return 5;
       return 0;
     }
   }
@@ -66,4 +67,4 @@ try {
   $out | ForEach-Object { Write-Host ("::notice title=WasVisualTest::$_") }
   if ($code -ne 0) { throw "Teste visual falhou com código $code." }
 } finally { Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue }
-Write-Host '::notice title=Tema::Paleta preto/cinza/verde oliva, dados, SALVAR/ABRIR, tradução PT-BR e exclusão do navegador verificados.'
+Write-Host '::notice title=Tema::Paleta preto/cinza escuro/cinza claro, contraste, dados, SALVAR/ABRIR, tradução PT-BR e exclusão do navegador verificados.'
