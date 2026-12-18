@@ -73,6 +73,7 @@ namespace WasVisual {
             using (LinearGradientBrush lg = new LinearGradientBrush(
                 new Rectangle(rect.X, rect.Y, Math.Max(1, rect.Width), Math.Max(1, rect.Height + 1)),
                 top, bot, LinearGradientMode.Vertical)) {
+                lg.WrapMode = WrapMode.TileFlipXY;
                 g.FillPath(lg, path);
             }
             if (!pressed && rect.Height >= 10) {
@@ -92,30 +93,40 @@ namespace WasVisual {
             using (LinearGradientBrush lg = new LinearGradientBrush(
                 new Rectangle(rect.X, rect.Y, Math.Max(1, rect.Width), Math.Max(1, rect.Height + 1)),
                 top, bot, LinearGradientMode.Vertical)) {
+                lg.WrapMode = WrapMode.TileFlipXY;
                 g.FillPath(lg, path);
             }
         }
 
         public static void FillTopbarBackground(Graphics g, Rectangle bounds) {
             if (bounds.Width <= 0 || bounds.Height <= 0) return;
+            SmoothingMode prev = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.None;
             using (LinearGradientBrush lg = new LinearGradientBrush(
                 new Rectangle(bounds.X, bounds.Y, Math.Max(1, bounds.Width), Math.Max(1, bounds.Height)),
                 BgTopbarTop, BgTopbarBot, LinearGradientMode.Vertical)) {
+                lg.WrapMode = WrapMode.TileFlipXY;
                 g.FillRectangle(lg, bounds);
             }
+            g.SmoothingMode = prev;
         }
 
         public static void FillTopbarSlice(Graphics g, Control c, Rectangle client) {
             if (client.Width <= 0 || client.Height <= 0) return;
+            SmoothingMode prev = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.None;
             if (c != null && c.Parent != null && c.Parent.Height > 0 &&
                 string.Equals(c.Parent.Tag as string, "was-topbar", StringComparison.Ordinal)) {
                 Rectangle full = new Rectangle(0, -c.Top, Math.Max(1, client.Width), Math.Max(1, c.Parent.Height));
                 using (LinearGradientBrush lg = new LinearGradientBrush(full, BgTopbarTop, BgTopbarBot, LinearGradientMode.Vertical)) {
+                    lg.WrapMode = WrapMode.TileFlipXY;
                     g.FillRectangle(lg, client);
                 }
+                g.SmoothingMode = prev;
                 return;
             }
             using (SolidBrush sb = new SolidBrush(BgTopbar)) g.FillRectangle(sb, client);
+            g.SmoothingMode = prev;
         }
 
         public static Font FontUI(float size, FontStyle style) {
@@ -578,10 +589,13 @@ namespace WasVisual {
         }
 
         protected override void OnPaintBackground(PaintEventArgs e) {
-            Color outer = Parent != null ? Parent.BackColor : ParentCanvasColor;
-            if (outer == Color.Transparent) outer = ParentCanvasColor;
+            Color outer = (!ParentCanvasColor.IsEmpty && ParentCanvasColor != Color.Transparent)
+                ? ParentCanvasColor
+                : (Parent != null && Parent.BackColor != Color.Transparent ? Parent.BackColor : WasPalette.BgCanvas);
+            e.Graphics.SmoothingMode = SmoothingMode.None;
+            e.Graphics.PixelOffsetMode = PixelOffsetMode.Default;
             using (SolidBrush bg = new SolidBrush(outer)) {
-                e.Graphics.FillRectangle(bg, ClientRectangle);
+                e.Graphics.FillRectangle(bg, -1, -1, Width + 2, Height + 2);
             }
         }
 
@@ -608,7 +622,10 @@ namespace WasVisual {
                     using (LinearGradientBrush lg = new LinearGradientBrush(
                         glow, Color.FromArgb(0, BottomAccentColor),
                         Color.FromArgb(18, BottomAccentColor), LinearGradientMode.Vertical)) {
+                        lg.WrapMode = WrapMode.TileFlipXY;
+                        g.SmoothingMode = SmoothingMode.None;
                         g.FillRectangle(lg, glow);
+                        g.SmoothingMode = SmoothingMode.AntiAlias;
                     }
                     g.Restore(st);
                 }
@@ -677,13 +694,15 @@ namespace WasVisual {
         protected override void OnTextChanged(EventArgs e) { Invalidate(); base.OnTextChanged(e); }
 
         protected override void OnPaintBackground(PaintEventArgs e) {
+            e.Graphics.SmoothingMode = SmoothingMode.None;
+            e.Graphics.PixelOffsetMode = PixelOffsetMode.Default;
             if (Parent != null && string.Equals(Parent.Tag as string, "was-topbar", StringComparison.Ordinal)) {
                 WasPalette.FillTopbarSlice(e.Graphics, this, ClientRectangle);
                 return;
             }
             Color outer = OuterBackColor.IsEmpty ? (Parent != null ? Parent.BackColor : WasPalette.BgCanvas) : OuterBackColor;
             if (outer == Color.Transparent) outer = WasPalette.BgCanvas;
-            using (SolidBrush b = new SolidBrush(outer)) e.Graphics.FillRectangle(b, ClientRectangle);
+            using (SolidBrush b = new SolidBrush(outer)) e.Graphics.FillRectangle(b, -1, -1, Width + 2, Height + 2);
         }
 
         protected override void OnPaint(PaintEventArgs e) {
@@ -711,9 +730,11 @@ namespace WasVisual {
                     }
                 }
                 if (_active) {
+                    g.SmoothingMode = SmoothingMode.None;
                     using (SolidBrush lb = new SolidBrush(WasPalette.OliveText)) {
                         g.FillRectangle(lb, 2, Height - 2, Math.Max(4, Width - 4), 2);
                     }
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
                 }
                 return;
             }
@@ -844,12 +865,14 @@ namespace WasVisual {
 
         protected override void OnPaint(PaintEventArgs e) {
             Graphics g = e.Graphics;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.SmoothingMode = SmoothingMode.None;
+            g.PixelOffsetMode = PixelOffsetMode.Default;
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
 
             using (SolidBrush bg = new SolidBrush(WasPalette.BgSidebar)) {
-                g.FillRectangle(bg, ClientRectangle);
+                g.FillRectangle(bg, -1, -1, Width + 2, Height + 2);
             }
+            g.SmoothingMode = SmoothingMode.AntiAlias;
 
             Rectangle rect = new Rectangle(0, 1, Width - 1, Height - 3);
             if (_active || _hover) {
@@ -858,6 +881,7 @@ namespace WasVisual {
                         using (LinearGradientBrush lg = new LinearGradientBrush(
                             rect, WasPalette.BgSidebarActiveTop, WasPalette.BgSidebarActiveBot,
                             LinearGradientMode.Horizontal)) {
+                            lg.WrapMode = WrapMode.TileFlipXY;
                             g.FillPath(lg, path);
                         }
                         GraphicsState st = g.Save();
@@ -923,12 +947,14 @@ namespace WasVisual {
 
         protected override void OnPaint(PaintEventArgs e) {
             Graphics g = e.Graphics;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.SmoothingMode = SmoothingMode.None;
+            g.PixelOffsetMode = PixelOffsetMode.Default;
             if (Parent != null && string.Equals(Parent.Tag as string, "was-topbar", StringComparison.Ordinal)) {
                 WasPalette.FillTopbarSlice(g, this, ClientRectangle);
             } else {
-                using (SolidBrush bg = new SolidBrush(OuterColor)) g.FillRectangle(bg, ClientRectangle);
+                using (SolidBrush bg = new SolidBrush(OuterColor)) g.FillRectangle(bg, -1, -1, Width + 2, Height + 2);
             }
+            g.SmoothingMode = SmoothingMode.AntiAlias;
 
             Rectangle rect = new Rectangle(1, 1, Width - 3, Height - 3);
             Color fill = DrawBorder ? WasPalette.BgElevated : Color.Transparent;
@@ -1027,9 +1053,11 @@ namespace WasVisual {
 
         protected override void OnPaint(PaintEventArgs e) {
             Graphics g = e.Graphics;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.SmoothingMode = SmoothingMode.None;
+            g.PixelOffsetMode = PixelOffsetMode.Default;
             Color outer = Parent != null ? Parent.BackColor : WasPalette.BgCanvas;
-            using (SolidBrush bg = new SolidBrush(outer)) g.FillRectangle(bg, ClientRectangle);
+            using (SolidBrush bg = new SolidBrush(outer)) g.FillRectangle(bg, -1, -1, Width + 2, Height + 2);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
 
             Rectangle rect = new Rectangle(0, 0, Width - 1, Height - 1);
             using (GraphicsPath path = WasPalette.RoundedRect(rect, Height / 2)) {
@@ -1057,8 +1085,10 @@ namespace WasVisual {
 
         protected override void OnPaintBackground(PaintEventArgs e) {
             Color outer = OuterBackColor.IsEmpty ? (Parent != null ? Parent.BackColor : WasPalette.BgCard) : OuterBackColor;
+            e.Graphics.SmoothingMode = SmoothingMode.None;
+            e.Graphics.PixelOffsetMode = PixelOffsetMode.Default;
             using (SolidBrush bg = new SolidBrush(outer)) {
-                e.Graphics.FillRectangle(bg, ClientRectangle);
+                e.Graphics.FillRectangle(bg, -1, -1, Width + 2, Height + 2);
             }
         }
 
@@ -1117,8 +1147,10 @@ namespace WasVisual {
 
         protected override void OnPaintBackground(PaintEventArgs e) {
             Color outer = OuterBackColor.IsEmpty ? (Parent != null ? Parent.BackColor : WasPalette.BgCard) : OuterBackColor;
+            e.Graphics.SmoothingMode = SmoothingMode.None;
+            e.Graphics.PixelOffsetMode = PixelOffsetMode.Default;
             using (SolidBrush bg = new SolidBrush(outer)) {
-                e.Graphics.FillRectangle(bg, ClientRectangle);
+                e.Graphics.FillRectangle(bg, -1, -1, Width + 2, Height + 2);
             }
         }
 

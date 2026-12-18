@@ -450,9 +450,10 @@ namespace WasVisual {
             st.BrandPanel.MouseDown += drag;
             st.BrandPanel.Paint += delegate(object s, PaintEventArgs e) {
                 Graphics g = e.Graphics;
-                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.SmoothingMode = SmoothingMode.None;
                 g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
                 WasPalette.FillTopbarSlice(g, st.BrandPanel, st.BrandPanel.ClientRectangle);
+                g.SmoothingMode = SmoothingMode.AntiAlias;
                 WasIcons.Draw(g, WasIconKind.Send, new RectangleF(4, 11, 18, 18), WasPalette.OliveText, 1.75f);
                 using (Font tf = WasPalette.FontUI(10.4f, FontStyle.Bold)) {
                     TextRenderer.DrawText(g, "WAS A SENDER", tf, new Rectangle(30, 0, 162, 40),
@@ -887,6 +888,7 @@ namespace WasVisual {
             ts.MsgCard = new RoundedCardPanel { CornerRadius = 12, FillColor = WasPalette.BgCard, BorderColor = WasPalette.BorderCard, ParentCanvasColor = WasPalette.BgCanvas };
             ts.MsgCard.Paint += delegate(object s, PaintEventArgs e) {
                 if (ts.MsgTabLineY > 0) {
+                    e.Graphics.SmoothingMode = SmoothingMode.None;
                     using (Pen p = new Pen(WasPalette.GrayDark, 1f)) {
                         e.Graphics.DrawLine(p, 15, ts.MsgTabLineY, ts.MsgCard.Width - 16, ts.MsgTabLineY);
                     }
@@ -913,6 +915,7 @@ namespace WasVisual {
             ts.FormatBar.Paint += delegate(object s, PaintEventArgs e) {
                 if (ts.FormatBtns.Count >= 4) {
                     int dx = ts.FormatBtns[3].Right + 6;
+                    e.Graphics.SmoothingMode = SmoothingMode.None;
                     using (Pen dp = new Pen(WasPalette.GrayDark, 1f)) {
                         e.Graphics.DrawLine(dp, dx, 8, dx, ts.FormatBar.Height - 9);
                     }
@@ -1791,10 +1794,11 @@ namespace WasVisual {
                 Rectangle outerCard = new Rectangle(12, 12, dlg.ClientSize.Width - 24, dlg.ClientSize.Height - 24);
                 dlg.Paint += delegate(object s, PaintEventArgs e) {
                     Graphics g = e.Graphics;
-                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    g.Clear(WasPalette.BgCanvas);
+                    g.SmoothingMode = SmoothingMode.None;
                     g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
-                    using (SolidBrush bg = new SolidBrush(WasPalette.BgCanvas)) g.FillRectangle(bg, dlg.ClientRectangle);
                     using (Pen fp = new Pen(WasPalette.BorderStrong, 1f)) g.DrawRectangle(fp, 0, 0, dlg.Width - 1, dlg.Height - 1);
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
                     using (GraphicsPath cp = WasPalette.RoundedRect(outerCard, 12)) {
                         using (SolidBrush cb = new SolidBrush(WasPalette.BgCard)) g.FillPath(cb, cp);
                         using (Pen bp = new Pen(WasPalette.BorderCard, 1f)) g.DrawPath(bp, cp);
@@ -1836,6 +1840,7 @@ namespace WasVisual {
                 RoundedCardPanel licCard = new RoundedCardPanel {
                     CornerRadius = 10,
                     FillColor = WasPalette.BgCardInner,
+                    BackColor = WasPalette.BgCardInner,
                     BorderColor = WasPalette.GrayDark,
                     ParentCanvasColor = WasPalette.BgCard,
                     Bounds = new Rectangle(30, 90, dlg.ClientSize.Width - 60, 146)
@@ -1896,6 +1901,7 @@ namespace WasVisual {
                 RoundedCardPanel dateCard = new RoundedCardPanel {
                     CornerRadius = 10,
                     FillColor = WasPalette.BgCardInner,
+                    BackColor = WasPalette.BgCardInner,
                     BorderColor = WasPalette.GrayDark,
                     ParentCanvasColor = WasPalette.BgCard,
                     Bounds = new Rectangle(30, 248, dlg.ClientSize.Width - 60, 122)

@@ -1,4 +1,4 @@
-name: WAS A SENDER - visual grafite
+name: WAS A SENDER - visual grafite e cinza
 on:
   push:
     branches: [arena/f7f0ef3b-was-a-sender]
@@ -8,6 +8,7 @@ on:
       - windows/DarkGreenTheme.cs
       - windows/WasShellLayout.cs
       - windows/SavedMessages.cs
+      - windows/cinza-v3-fix.patch
       - windows/tools-dashboard.css
       - windows/tools-dashboard.js
       - windows/tools-icons/**
@@ -16,21 +17,27 @@ on:
       - windows/test-visual.ps1
       - windows/test-tools-dashboard.ps1
       - windows/test-saved-messages.ps1
+      - windows/test-stability.ps1
   workflow_dispatch:
     inputs:
       publish_release:
-        description: 'Publicar Release pública (somente cliente, sem Keygen)'
+        description: 'Publicar Releases públicas (somente cliente, sem Keygen)'
         type: boolean
         default: false
-      release_tag:
-        description: 'Tag da nova Release'
+      release_tag_grafite:
+        description: 'Tag da Release Grafite'
         type: string
-        default: 'visual-grafite-v1'
+        default: 'visual-grafite-v2'
+      release_tag_cinza:
+        description: 'Tag da Release Cinza'
+        type: string
+        default: 'visual-cinza-v3'
 permissions:
   contents: write
   actions: read
 jobs:
   visual:
+    name: Grafite (visual-grafite-v2)
     runs-on: windows-2022
     timeout-minutes: 15
     steps:
@@ -61,6 +68,23 @@ jobs:
       - name: Inspecionar botões SALVAR/ABRIR na aplicação
         shell: pwsh
         run: ./windows/test-saved-ui.ps1
+      - name: Testar estabilidade de tamanho (Adicionar/ferramentas) e bordas/pintura
+        shell: powershell
+        timeout-minutes: 4
+        run: |
+          $shots = ''
+          if ($env:CAPTURE_SHOTS -eq 'true') { $shots = Join-Path $env:RUNNER_TEMP 'shots-grafite' }
+          & ./windows/test-stability.ps1 -ShotsDir $shots
+        env:
+          CAPTURE_SHOTS: ${{ contains(github.event.head_commit.message, '[capture-shots]') }}
+      - name: Enviar screenshots de verificação (grafite)
+        if: always() && contains(github.event.head_commit.message, '[capture-shots]')
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-grafite
+          path: ${{ runner.temp }}/shots-grafite
+          if-no-files-found: ignore
+          retention-days: 3
       - name: Empacotar ZIP somente cliente (sem Keygen.exe)
         shell: pwsh
         run: |
@@ -72,7 +96,7 @@ jobs:
           Copy-Item -LiteralPath (Join-Path $root 'WAS A SENDER') -Destination (Join-Path $stage 'WAS A SENDER') -Recurse
           Remove-Item -LiteralPath (Join-Path $stage 'WAS A SENDER/license.dat') -Force -ErrorAction SilentlyContinue
           @'
-          WAS A SENDER — VISUAL GRAFITE (ZINC / GRAFITE / PRATA ESCOVADO)
+          WAS A SENDER — VISUAL GRAFITE v2 (ZINC / GRAFITE / PRATA ESCOVADO)
 
           COMO USAR:
           1. Extraia toda a pasta "WAS A SENDER" para um diretório de sua preferência (ex.: C:\WAS A SENDER).
@@ -93,14 +117,14 @@ jobs:
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $za = [System.IO.Compression.ZipFile]::OpenRead($outZip)
           try {
-            $bad = @($za.Entries | Where-Object { $_.FullName -match '(?i)keygen|gerador|license\.dat|captureuishots|captureqrshots|captureskinshots|wasvisualtest' })
+            $bad = @($za.Entries | Where-Object { $_.FullName -match '(?i)keygen|gerador|license\.dat|captureuishots|captureqrshots|captureskinshots|wasvisualtest|wasstabilitytest' })
             if ($bad.Count -gt 0) { throw "ERRO DE SEGURANÇA: arquivo indevido encontrado no ZIP cliente: $($bad[0].FullName)" }
             $count = $za.Entries.Count
           } finally { $za.Dispose() }
           $sha = (Get-FileHash -LiteralPath $outZip -Algorithm SHA256).Hash
           $size = (Get-Item -LiteralPath $outZip).Length
           "$sha  WAS-A-SENDER-GRAFITE-CLIENTE.zip" | Set-Content -LiteralPath "$outZip.sha256" -Encoding ascii
-          Write-Host "::notice title=PacoteCliente::WAS-A-SENDER-GRAFITE-CLIENTE.zip size=$size entries=$count sha256=$sha"
+          Write-Host "::notice title=PacoteGrafite::WAS-A-SENDER-GRAFITE-CLIENTE.zip size=$size entries=$count sha256=$sha"
       - uses: actions/upload-artifact@v4
         with:
           name: WAS-A-SENDER-GRAFITE-CLIENTE
@@ -109,36 +133,31 @@ jobs:
             ${{ runner.temp }}/WAS-A-SENDER-GRAFITE-CLIENTE.zip.sha256
           if-no-files-found: error
           retention-days: 30
-      - name: Publicar Release no GitHub (somente cliente)
+      - name: Publicar Release Grafite no GitHub (somente cliente)
         if: inputs.publish_release == true || contains(github.event.head_commit.message, '[publish-release]')
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = '${{ inputs.release_tag }}'
-          if ([string]::IsNullOrWhiteSpace($tag)) { $tag = 'visual-grafite-v1' }
-          if ($tag -in @('interface-ui', 'visual-oliva-v1', 'visual-cinza-v1', 'visual-cinza-v1-prints', 'visual-cinza-v2', 'keygen-android-v1')) { throw "Tag de release protegida: $tag" }
+          $tag = '${{ inputs.release_tag_grafite }}'
+          if ([string]::IsNullOrWhiteSpace($tag)) { $tag = 'visual-grafite-v2' }
+          if ($tag -in @('interface-ui', 'visual-oliva-v1', 'visual-cinza-v1', 'visual-cinza-v1-prints', 'visual-cinza-v2', 'keygen-android-v1', 'visual-grafite-v1')) { throw "Tag de release protegida: $tag" }
           $outZip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-GRAFITE-CLIENTE.zip'
           $shaFile = "$outZip.sha256"
           $sha = (Get-Content -LiteralPath $shaFile -Raw).Trim()
           $assets = @($outZip, $shaFile)
           $notesTemplate = @'
-          Nova edição visual desktop do **WAS A SENDER** com a skin escura **Zinc / Grafite / Prata Escovado**, baseada na versão `visual-cinza-v2` e mantendo **100% das funções reais**:
+          Atualização de correções da edição **Visual Grafite (Zinc / Grafite / Prata Escovado)** do **WAS A SENDER** (mantendo 100% da aparência, layout `1360x820`, **Licença & Data / 30 dias ativado**, grade 4×5 em 95%, QR `https://wa.link/kaaa1v`, `.wasmsg` v1+v2 e `WasLicensing.dll` intactos):
 
-          - **Nova skin e shell desktop (`1360x820`)**:
-            - Janela inicial exata de `1360x820` (mínimo `1024x680`, ajustada automaticamente em monitores menores).
-            - Barra superior de largura total (`52px`), barra lateral (`208px`) com indicador de tela ativa e painel em **3 colunas** (**Contatos/Grupos** | **Mensagem** | **Anexos**) com rodapé de **Configurações de atraso**.
-          - **Indicador de licença "30 dias ativado" e controle de data (`Licença & Data`)**:
-            - A barra superior exibe **"30 dias ativado"** quando a licença real (`WasLicensing.dll`) está válida (e **"30 dias ativado • Local"** em **Suporte & .wasmsg**).
-            - Clicar em **"30 dias ativado"** (ou na data no rodapé da barra lateral) abre o modal **Licença & Data** com a data real de ativação, validade de 30 dias, cálculo dos dias restantes, botão para atualizar/renovar por chave (`EnsureActivated`) e controle para **atualizar a data exibida/de referência** (digitando `dd/MM/aaaa` ou pelo calendário), salva localmente em `%LOCALAPPDATA%\WAS A SENDER\ui-prefs.json` sem modificar o relógio do Windows nem `license.dat`.
-          - **Aba Ferramentas**: grade **4×5** idêntica à versão anterior, atualizando **apenas os 20 ícones**, com **escala padrão em 95%** e controle discreto (`−` / `95%` / `+`, de 70% a 140%).
-          - **Contatos — botão Adicionar preservado**: continua abrindo o importador/colagem de vários números de uma vez (`importNumbersToolStripMenuItem`).
-          - **Suporte & .wasmsg preservado**: mantém exatamente o layout atual, o QR Code oficial clicável e escaneável (`https://wa.link/kaaa1v`), WhatsApp (`5511977888609`) e e-mail (`smartmacro77@gmail.com`).
-          - **Tela de ativação (`Ativar WAS A SENDER`)**: mantém o mesmo QR Code oficial (`https://wa.link/kaaa1v`) estilizado na nova skin.
-          - **Salvar / Abrir múltiplas mensagens (`.wasmsg`)**: clicar em `SALVAR` grava todas as mensagens preenchidas (1 a 5) e seus anexos em um único arquivo `.wasmsg`; `ABRIR` restaura todas de uma vez (compatível com arquivos v1 e v2).
-          - **Preservado**: `WasLicensing.dll`, `Keygen.exe` (SHA-256 bit a bit), WebView2/Chromium/Selenium, `DiasSender.exe`, `ScheduleChecker.exe` e as 20 ferramentas originais.
-          - **Segurança**: pacote **somente cliente** — **não inclui** `GERADOR PRIVADO/Keygen.exe`, `license.dat`, chaves ou executáveis de teste. As releases anteriores (`visual-cinza-v2`, `visual-cinza-v1`, `visual-cinza-v1-prints`, `visual-oliva-v1`, `interface-ui` e `keygen-android-v1`) permanecem intactas.
+          ### Correções incluídas
+          - **Janelas não esticam mais para os lados (nem para baixo)**: corrigido o loop de `EnsureInternalFormFits` + `OnApplicationIdle` (que reexecutava a cada 2,5s e expandia `ClientSize` sempre que um controle acoplado ou ancorado à direita/base estava próximo da borda) ao abrir **Adicionar** (`PasteNumber`) ou qualquer ferramenta interna. O ajuste agora ignora controles acoplados/ancorados à direita/base e `MaterialDrawer`, só atua se houver recorte real e executa no máximo uma vez por janela.
+          - **Fim do risco branco de 1px nos cantos de `Enquetes` e demais `GroupBox`**: `StyleGroupBox` agora força `FlatStyle.Flat`, preenche o fundo com `SmoothingMode.None` (com margem de segurança `-1..+2`) antes de ativar `AntiAlias` e invalida corretamente ao redimensionar.
+          - **Fim do fio preto de 1px nos botões (`+ ENQUETE`, `SALVAR`, `ATIVAR` e ferramentas)**: `PrimaryMaterialButtonWindow` agora limpa o bitmap (`bg.Clear(outer)`) antes de ativar `AntiAlias`, eliminando a linha escura de 1px em `x=0`/`y=0`.
+          - **Outros ajustes de pintura e nitidez**: `SmoothingMode.None` antes de preenchimentos de fundo e bordas/linhas retas em `OnMaterialButtonPaint`, `StyleMaterialCard`, `StyleActivationDialog`, `HookActivationButtonPaint`, `DarkBorderWindow`, `RoundedCardPanel`, `OlivePillButton`, `SidebarNavButton`, `CircleIconButton`, `SearchPillBox`, `QrCodePanel`, `IconLinkLabel`, `BrandPanel`, `MsgCard`, `FormatBar` e modal `Licença & Data`; `WrapMode.TileFlipXY` nos gradientes; e respeito a `ParentCanvasColor` em `RoundedCardPanel` (sem pontos escuros nos cantos de `licCard`/`dateCard`).
+          - **Sem piscada a cada 2,5s**: `StyleMaterialButton` só invalida o botão na primeira estilização ou quando o estado realmente muda.
+
+          - **Segurança**: pacote **somente cliente** — **não inclui** `GERADOR PRIVADO/Keygen.exe`, `license.dat`, chaves ou executáveis de teste. Todas as releases anteriores permanecem intactas.
 
           SHA-256:
           ```
@@ -146,12 +165,190 @@ jobs:
           ```
           '@
           $notes = $notesTemplate.Replace('__SHA__', $sha)
-          $notesFile = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          $notesFile = Join-Path $env:RUNNER_TEMP 'release-notes-grafite.md'
           $notes | Set-Content -LiteralPath $notesFile -Encoding utf8
-          $title = 'WAS A SENDER — Visual Grafite (Zinc / Prata Escovado)'
+          $title = 'WAS A SENDER — Visual Grafite v2 (Correções de Layout e Janelas)'
           if (gh release view $tag 2>$null) {
             gh release upload $tag @assets --clobber
             gh release edit $tag --title $title --notes-file $notesFile --latest
           } else {
             gh release create $tag @assets --title $title --notes-file $notesFile --target $env:GITHUB_SHA --latest
           }
+
+  visual-cinza:
+    name: Cinza (visual-cinza-v3)
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Preparar base visual-cinza-v2 (d501e57) e aplicar patch de correções
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $patchTmp = Join-Path $env:RUNNER_TEMP 'cinza-v3-fix.patch'
+          $stabTmp = Join-Path $env:RUNNER_TEMP 'test-stability.ps1'
+          Copy-Item -LiteralPath 'windows/cinza-v3-fix.patch' -Destination $patchTmp -Force
+          Copy-Item -LiteralPath 'windows/test-stability.ps1' -Destination $stabTmp -Force
+          git checkout --detach d501e57
+          git apply --ignore-whitespace --whitespace=nowarn $patchTmp
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao aplicar cinza-v3-fix.patch' }
+          git status --short
+      - uses: actions/download-artifact@v4
+        with:
+          name: WAS-A-SENDER-MENSAGENS
+          path: ${{ runner.temp }}/download
+          github-token: ${{ github.token }}
+          run-id: 49673743809
+      - name: Aplicar novo layout, paleta cinza claro, PT-BR e .wasmsg múltiplo
+        shell: pwsh
+        run: ./windows/build-visual.ps1
+      - name: Testar tema, controles e preservação do navegador
+        shell: pwsh
+        run: ./windows/test-visual.ps1
+      - name: Validar a grade real do dashboard de ferramentas
+        shell: pwsh
+        run: ./windows/test-tools-dashboard.ps1
+      - name: Testar modelos e anexos (.wasmsg)
+        shell: pwsh
+        run: ./windows/test-saved-messages.ps1
+      - name: Testar licença e inicialização
+        shell: pwsh
+        run: ./windows/test-release.ps1
+      - name: Inspecionar botões SALVAR/ABRIR na aplicação
+        shell: pwsh
+        run: ./windows/test-saved-ui.ps1
+      - name: Testar estabilidade de tamanho (Adicionar/ferramentas) e bordas/pintura
+        shell: powershell
+        timeout-minutes: 4
+        run: |
+          $shots = ''
+          if ($env:CAPTURE_SHOTS -eq 'true') { $shots = Join-Path $env:RUNNER_TEMP 'shots-cinza' }
+          $stabTmp = Join-Path $env:RUNNER_TEMP 'test-stability.ps1'
+          & $stabTmp -ShotsDir $shots
+        env:
+          CAPTURE_SHOTS: ${{ contains(github.event.head_commit.message, '[capture-shots]') }}
+      - name: Enviar screenshots de verificação (cinza)
+        if: always() && contains(github.event.head_commit.message, '[capture-shots]')
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-cinza
+          path: ${{ runner.temp }}/shots-cinza
+          if-no-files-found: ignore
+          retention-days: 3
+      - name: Empacotar ZIP somente cliente (sem Keygen.exe)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'was-release'
+          $stage = Join-Path $env:RUNNER_TEMP 'was-client-stage'
+          if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
+          New-Item -ItemType Directory -Path $stage | Out-Null
+          Copy-Item -LiteralPath (Join-Path $root 'WAS A SENDER') -Destination (Join-Path $stage 'WAS A SENDER') -Recurse
+          Remove-Item -LiteralPath (Join-Path $stage 'WAS A SENDER/license.dat') -Force -ErrorAction SilentlyContinue
+          @'
+          WAS A SENDER — NOVO LAYOUT v3 (PRETO, CINZA ESCURO E CINZA CLARO)
+
+          COMO USAR:
+          1. Extraia toda a pasta "WAS A SENDER" para um diretório de sua preferência (ex.: C:\WAS A SENDER).
+          2. Execute "WAS A SENDER.exe".
+          3. Na primeira execução, informe sua chave de ativação (gerada pelo seu Keygen privado original da pasta "GERADOR PRIVADO" do pacote WAS-A-SENDER-MENSAGENS.zip ou pelo app Android WAS Keygen — compatibilidade 100% preservada).
+          4. Para salvar ou restaurar modelos de mensagem com anexos (.wasmsg), use os botões SALVAR e ABRIR (nas abas ou no topo). Ao salvar, todas as mensagens preenchidas (1 a 5) e seus anexos da seção atual são gravados de uma só vez; ao abrir, todas são restauradas automaticamente (modelos antigos de 1 mensagem continuam compatíveis).
+          5. Não remova "DiasSender.exe" nem "ScheduleChecker.exe": eles garantem a execução dos envios agendados.
+
+          NOTA DE SEGURANÇA:
+          Este pacote contém apenas o aplicativo cliente. O gerador de chaves privado (Keygen.exe) NÃO está incluído neste ZIP por segurança; continue utilizando o seu Keygen original.
+          '@ | Set-Content -LiteralPath (Join-Path $stage 'LEIA-ME.txt') -Encoding utf8
+          $outZip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-CINZA-CLIENTE.zip'
+          if (Test-Path -LiteralPath $outZip) { Remove-Item -LiteralPath $outZip -Force }
+          Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $outZip -CompressionLevel Optimal
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $za = [System.IO.Compression.ZipFile]::OpenRead($outZip)
+          try {
+            $bad = @($za.Entries | Where-Object { $_.FullName -match '(?i)keygen|gerador|license\.dat|captureuishots|captureqrshots|captureskinshots|wasvisualtest|wasstabilitytest' })
+            if ($bad.Count -gt 0) { throw "ERRO DE SEGURANÇA: arquivo indevido encontrado no ZIP cliente: $($bad[0].FullName)" }
+            $count = $za.Entries.Count
+          } finally { $za.Dispose() }
+          $sha = (Get-FileHash -LiteralPath $outZip -Algorithm SHA256).Hash
+          $size = (Get-Item -LiteralPath $outZip).Length
+          "$sha  WAS-A-SENDER-CINZA-CLIENTE.zip" | Set-Content -LiteralPath "$outZip.sha256" -Encoding ascii
+          Write-Host "::notice title=PacoteCinza::WAS-A-SENDER-CINZA-CLIENTE.zip size=$size entries=$count sha256=$sha"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WAS-A-SENDER-CINZA-CLIENTE
+          path: |
+            ${{ runner.temp }}/WAS-A-SENDER-CINZA-CLIENTE.zip
+            ${{ runner.temp }}/WAS-A-SENDER-CINZA-CLIENTE.zip.sha256
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publicar Release Cinza no GitHub (somente cliente)
+        if: inputs.publish_release == true || contains(github.event.head_commit.message, '[publish-release]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = '${{ inputs.release_tag_cinza }}'
+          if ([string]::IsNullOrWhiteSpace($tag)) { $tag = 'visual-cinza-v3' }
+          if ($tag -in @('interface-ui', 'visual-oliva-v1', 'visual-cinza-v1', 'visual-cinza-v1-prints', 'visual-cinza-v2', 'keygen-android-v1', 'visual-grafite-v1')) { throw "Tag de release protegida: $tag" }
+          $outZip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-CINZA-CLIENTE.zip'
+          $shaFile = "$outZip.sha256"
+          $sha = (Get-Content -LiteralPath $shaFile -Raw).Trim()
+          $assets = @($outZip, $shaFile)
+          $notesTemplate = @'
+          Atualização de correções da edição **Visual Cinza Claro** do **WAS A SENDER** (baseada exatamente em `visual-cinza-v2`, preservando 100% da aparência cinza, QR `https://wa.link/kaaa1v` na ativação e no suporte, `.wasmsg` v1+v2 e `WasLicensing.dll` intactos):
+
+          ### Correções incluídas
+          - **Janelas não esticam mais para os lados (nem para baixo)**: corrigido o loop de `EnsureInternalFormFits` + `OnApplicationIdle` (que reexecutava a cada 2,5s e expandia `ClientSize` sempre que um controle acoplado ou ancorado à direita/base estava próximo da borda) ao abrir **Adicionar** (`PasteNumber`) ou qualquer ferramenta interna. O ajuste agora ignora controles acoplados/ancorados à direita/base e `MaterialDrawer`, só atua se houver recorte real e executa no máximo uma vez por janela.
+          - **Fim do risco branco de 1px nos cantos de `Enquetes`, `Anexos` e demais `GroupBox`**: `StyleGroupBox` agora força `FlatStyle.Flat`, preenche o fundo com `SmoothingMode.None` (com margem de segurança `-1..+2`) antes de ativar `AntiAlias` e invalida corretamente ao redimensionar.
+          - **Fundo de `Enquetes` unificado com o card (`#161717`)**: `DarkPollHtmlPrefix` e `InjectDarkCssIntoBrowser` agora usam `#161717` / `#0f0f10` / `#2a2b2b` (removendo o retângulo preto `#090909` e os tons esverdeados `#090a09`/`#0e100f`/`#2a2d2b` dentro de `Enquetes`).
+          - **Fim do fio preto de 1px e canto branco nos botões (`SALVAR`, `INICIAR`, `ATIVAR` e ferramentas)**: `PrimaryMaterialButtonWindow` agora limpa o bitmap (`bg.Clear(outer)`) antes de ativar `AntiAlias`, e o botão `ATIVAR` usa a mesma pintura limpa sem contorno padrão do WinForms.
+          - **Outros ajustes de pintura**: `SmoothingMode.None` antes de preenchimentos de fundo e bordas retas em `OnMaterialButtonPaint`, `StyleMaterialCard`, `StyleActivationDialog`, `HookActivationButtonPaint`, `DarkBorderWindow`, `RoundedCardPanel`, `OlivePillButton`, `SidebarNavButton`, `CircleIconButton`, `SearchPillBox`, `QrCodePanel`, `IconLinkLabel` e `CountBadge`; `WrapMode.TileFlipXY` nos gradientes; fundo interno de `SearchPillBox` preservado em `BgCard`; e `StyleMaterialButton` só invalida quando o estado muda.
+
+          - **Segurança**: pacote **somente cliente** — **não inclui** `GERADOR PRIVADO/Keygen.exe`, `license.dat`, chaves ou executáveis de teste. Todas as releases anteriores permanecem intactas.
+
+          SHA-256:
+          ```
+          __SHA__
+          ```
+          '@
+          $notes = $notesTemplate.Replace('__SHA__', $sha)
+          $notesFile = Join-Path $env:RUNNER_TEMP 'release-notes-cinza.md'
+          $notes | Set-Content -LiteralPath $notesFile -Encoding utf8
+          $title = 'WAS A SENDER — Visual Cinza Claro v3 (Correções de Layout e Janelas)'
+          if (gh release view $tag 2>$null) {
+            gh release upload $tag @assets --clobber
+            gh release edit $tag --title $title --notes-file $notesFile --latest=false
+          } else {
+            gh release create $tag @assets --title $title --notes-file $notesFile --target $env:GITHUB_SHA --latest=false
+          }
+
+  commit-shots:
+    name: Salvar screenshots temporários
+    needs: [visual, visual-cinza]
+    if: always() && contains(github.event.head_commit.message, '[capture-shots]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/f7f0ef3b-was-a-sender
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: shots-grafite
+          path: windows/_shots/grafite
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: shots-cinza
+          path: windows/_shots/cinza
+      - run: |
+          if [ -d windows/_shots ] && [ -n "$(find windows/_shots -type f)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add -f windows/_shots
+            git commit -m "chore: attach verification screenshots [skip ci]"
+            git push origin arena/f7f0ef3b-was-a-sender
+          fi

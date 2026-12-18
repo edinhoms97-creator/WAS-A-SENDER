@@ -1,0 +1,425 @@
+--- a/windows/DarkGreenTheme.cs
++++ b/windows/DarkGreenTheme.cs
+@@ -23,6 +23,7 @@
+         private sealed class FormTrack {
+             public bool Attached;
+             public bool ActivationStyled;
++            public bool FittedOnce;
+             public DateTime LastStyleUtc;
+         }
+ 
+@@ -154,8 +155,8 @@
+ 
+         public const string DarkPollHtmlPrefix =
+             "<!DOCTYPE html><html><head><meta charset='utf-8'><meta http-equiv='x-ua-compatible' content='ie=edge'>" +
+-            "<style>html,body{margin:0;padding:4px 6px;background:#090909;color:#f3f4f4;font-family:'Segoe UI',Arial,sans-serif;font-size:11px;overflow:auto;" +
+-            "scrollbar-base-color:#090909;scrollbar-face-color:#2a2b2b;scrollbar-track-color:#090909;scrollbar-arrow-color:#909292;}" +
++            "<style>html,body{margin:0;padding:4px 6px;background:#161717;color:#f3f4f4;font-family:'Segoe UI',Arial,sans-serif;font-size:11px;overflow:auto;" +
++            "scrollbar-base-color:#161717;scrollbar-face-color:#2a2b2b;scrollbar-track-color:#161717;scrollbar-arrow-color:#909292;}" +
+             "button{background:#161717;color:#f3f4f4;border:1px solid #3c3e3e;border-radius:999px;padding:4px 10px;margin:2px 4px;font-size:11px;cursor:pointer;}" +
+             "button:hover{background:#242626;border-color:#c8caca;color:#f3f4f4;}</style></head><body>";
+ 
+@@ -492,32 +493,41 @@
+         }
+ 
+         private static void EnsureInternalFormFits(Form form) {
+-            if (form == null || form.IsDisposed || form.WindowState == FormWindowState.Maximized) return;
++            if (form == null || form.IsDisposed || form.WindowState != FormWindowState.Normal) return;
++            if (!form.Visible || !form.IsHandleCreated) return;
++            FormTrack track = TrackedForms.GetOrCreateValue(form);
++            if (track.FittedOnce) return;
++            track.FittedOnce = true;
+             try {
+                 int maxR = 0;
+                 int maxB = 0;
+                 foreach (Control c in form.Controls) {
+                     if (!c.Visible || c.Name == "wasHeaderAccent") continue;
+-                    if (c.Dock == DockStyle.Fill) continue;
+-                    if (c.Right > maxR) maxR = c.Right;
+-                    if (c.Bottom > maxB) maxB = c.Bottom;
++                    if (c.Dock != DockStyle.None) continue;
++                    string tn = c.GetType().Name;
++                    if (tn.IndexOf("Drawer", StringComparison.OrdinalIgnoreCase) >= 0) continue;
++                    // Controles ancorados à direita/base acompanham o redimensionamento; não expandem o formulário
++                    if ((c.Anchor & AnchorStyles.Right) == 0 && c.Right > maxR) maxR = c.Right;
++                    if ((c.Anchor & AnchorStyles.Bottom) == 0 && c.Bottom > maxB) maxB = c.Bottom;
+                 }
+-                if (maxR <= 0 || maxB <= 0) return;
+-                Rectangle wa = Screen.FromControl(form).WorkingArea;
+-                int needW = maxR + 14;
+-                int needH = maxB + 14;
+                 int curW = form.ClientSize.Width;
+                 int curH = form.ClientSize.Height;
+-                int maxW = Math.Max(curW, wa.Width - 20);
+-                int maxH = Math.Max(curH, wa.Height - 20);
+-                int targetW = Math.Min(Math.Max(curW, needW), maxW);
+-                int targetH = Math.Min(Math.Max(curH, needH), maxH);
+-                if (targetW > curW + 4 || targetH > curH + 4) {
+-                    if (form.MaximumSize.Width > 0 && form.MaximumSize.Width < targetW) {
+-                        form.MaximumSize = new Size(0, form.MaximumSize.Height);
++                if (curW <= 0 || curH <= 0) return;
++                Rectangle wa = Screen.FromControl(form).WorkingArea;
++                int needW = maxR > curW + 2 ? maxR + 12 : curW;
++                int needH = maxB > curH + 2 ? maxB + 12 : curH;
++                int maxW = Math.Max(curW, Math.Min(curW + 180, wa.Width - 24));
++                int maxH = Math.Max(curH, Math.Min(curH + 180, wa.Height - 24));
++                int targetW = Math.Min(needW, maxW);
++                int targetH = Math.Min(needH, maxH);
++                if (targetW > curW || targetH > curH) {
++                    int chromeW = Math.Max(0, form.Width - curW);
++                    int chromeH = Math.Max(0, form.Height - curH);
++                    if (form.MaximumSize.Width > 0 && form.MaximumSize.Width < targetW + chromeW) {
++                        form.MaximumSize = new Size(targetW + chromeW, form.MaximumSize.Height);
+                     }
+-                    if (form.MaximumSize.Height > 0 && form.MaximumSize.Height < targetH) {
+-                        form.MaximumSize = new Size(form.MaximumSize.Width, 0);
++                    if (form.MaximumSize.Height > 0 && form.MaximumSize.Height < targetH + chromeH) {
++                        form.MaximumSize = new Size(form.MaximumSize.Width, targetH + chromeH);
+                     }
+                     form.ClientSize = new Size(targetW, targetH);
+                     if (form.Left + form.Width > wa.Right) {
+@@ -762,6 +772,10 @@
+ 
+             TextBoxBase tb = c as TextBoxBase;
+             if (tb != null) {
++                if (tb.Parent is SearchPillBox) {
++                    tb.BackColor = WasPalette.BgCard;
++                    return;
++                }
+                 bool insideMat = tb.Parent != null && (tb.Parent.GetType().FullName ?? "").StartsWith("MaterialSkin.", StringComparison.Ordinal);
+                 tb.BackColor = WasPalette.BgInput;
+                 tb.ForeColor = WasPalette.TextPrimary;
+@@ -960,7 +974,8 @@
+             } catch { }
+ 
+             BtnState state;
+-            if (!HookedButtons.TryGetValue(btn, out state)) {
++            bool isNew = !HookedButtons.TryGetValue(btn, out state);
++            if (isNew) {
+                 state = new BtnState();
+                 HookedButtons.Add(btn, state);
+                 btn.Cursor = Cursors.Hand;
+@@ -970,10 +985,13 @@
+                 btn.MouseUp += delegate { state.Pressed = false; btn.Invalidate(); };
+                 btn.Paint += OnMaterialButtonPaint;
+             }
+-            state.IsPrimary = LooksPrimary(btn);
+-            state.IsSoftOlive = LooksSoftOlive(btn);
++            bool newPrimary = LooksPrimary(btn);
++            bool newSoft = LooksSoftOlive(btn);
++            bool changed = isNew || state.IsPrimary != newPrimary || state.IsSoftOlive != newSoft;
++            state.IsPrimary = newPrimary;
++            state.IsSoftOlive = newSoft;
+             HookPrimaryMaterialButton(btn, state);
+-            btn.Invalidate();
++            if (changed) btn.Invalidate();
+         }
+ 
+         private static void OnMaterialButtonPaint(object sender, PaintEventArgs e) {
+@@ -983,7 +1001,8 @@
+             if (!HookedButtons.TryGetValue(btn, out st)) return;
+ 
+             Graphics g = e.Graphics;
+-            g.SmoothingMode = SmoothingMode.AntiAlias;
++            g.SmoothingMode = SmoothingMode.None;
++            g.PixelOffsetMode = PixelOffsetMode.Default;
+             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+ 
+             Color outer = btn.Parent != null ? btn.Parent.BackColor : WasPalette.BgCard;
+@@ -991,8 +1010,9 @@
+                 outer = (btn.Parent is GroupBox) ? WasPalette.BgElevated : WasPalette.BgCard;
+             }
+             using (SolidBrush bg = new SolidBrush(outer)) {
+-                g.FillRectangle(bg, btn.ClientRectangle);
++                g.FillRectangle(bg, -1, -1, btn.Width + 2, btn.Height + 2);
+             }
++            g.SmoothingMode = SmoothingMode.AntiAlias;
+ 
+             Color fill, border, fg;
+             if (!btn.Enabled) {
+@@ -1054,7 +1074,8 @@
+             card.Paint += delegate(object s, PaintEventArgs e) {
+                 Control c = s as Control;
+                 if (c == null || c.IsDisposed) return;
+-                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
++                e.Graphics.SmoothingMode = SmoothingMode.None;
++                e.Graphics.PixelOffsetMode = PixelOffsetMode.Default;
+                 Rectangle r = new Rectangle(0, 0, c.Width - 1, c.Height - 1);
+                 using (Pen p = new Pen(WasPalette.GrayDark, 1f)) {
+                     e.Graphics.DrawRectangle(p, r);
+@@ -1096,19 +1117,23 @@
+             if (isPt) TranslateControlText(gb);
+             gb.BackColor = WasPalette.BgElevated;
+             gb.ForeColor = WasPalette.TextSecondary;
++            if (gb.FlatStyle != FlatStyle.Flat) gb.FlatStyle = FlatStyle.Flat;
+             object dummy;
+             if (HookedControls.TryGetValue(gb, out dummy)) return;
+             HookedControls.Add(gb, new object());
+             WasPalette.EnableDoubleBuffer(gb);
++            gb.Resize += delegate { if (!gb.IsDisposed) gb.Invalidate(); };
+             gb.Paint += delegate(object s, PaintEventArgs e) {
+                 GroupBox box = s as GroupBox;
+                 if (box == null || box.IsDisposed) return;
+                 Graphics g = e.Graphics;
+-                g.SmoothingMode = SmoothingMode.AntiAlias;
++                g.SmoothingMode = SmoothingMode.None;
++                g.PixelOffsetMode = PixelOffsetMode.Default;
+                 g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+                 Color outer = box.Parent != null ? box.Parent.BackColor : WasPalette.BgCard;
+                 if (outer == Color.Transparent) outer = WasPalette.BgCard;
+-                using (SolidBrush ob = new SolidBrush(outer)) g.FillRectangle(ob, box.ClientRectangle);
++                using (SolidBrush ob = new SolidBrush(outer)) g.FillRectangle(ob, -1, -1, box.Width + 2, box.Height + 2);
++                g.SmoothingMode = SmoothingMode.AntiAlias;
+ 
+                 Rectangle rect = new Rectangle(0, 0, box.Width - 1, box.Height - 1);
+                 using (GraphicsPath path = WasPalette.RoundedRect(rect, 12)) {
+@@ -1239,7 +1264,7 @@
+         private static void InjectDarkCssIntoBrowser(WebBrowser wb) {
+             try {
+                 if (wb == null || wb.IsDisposed || wb.Document == null || wb.Document.Body == null) return;
+-                wb.Document.Body.Style = "margin:0;padding:4px 6px;background-color:#090a09;color:#f2f4f2;font-family:Segoe UI,Arial,sans-serif;";
++                wb.Document.Body.Style = "margin:0;padding:4px 6px;background-color:#161717;color:#f3f4f4;font-family:Segoe UI,Arial,sans-serif;";
+                 HtmlElement head = wb.Document.GetElementsByTagName("head").Count > 0
+                     ? wb.Document.GetElementsByTagName("head")[0]
+                     : null;
+@@ -1247,9 +1272,9 @@
+                     HtmlElement st = wb.Document.CreateElement("style");
+                     st.Id = "wasDarkPollCss";
+                     st.SetAttribute("type", "text/css");
+-                    string css = "html,body{background:#090a09!important;color:#f2f4f2!important;margin:0;padding:4px 6px;}" +
++                    string css = "html,body{background:#161717!important;color:#f3f4f4!important;margin:0;padding:4px 6px;}" +
+                         "button{background:#161717!important;color:#f3f4f4!important;border:1px solid #3c3e3e!important;border-radius:999px!important;padding:4px 10px!important;font-size:11px!important;}" +
+-                        "table,tr,td,th{background:#0e100f!important;color:#f2f4f2!important;border-color:#2a2d2b!important;}";
++                        "table,tr,td,th{background:#0f0f10!important;color:#f3f4f4!important;border-color:#2a2b2b!important;}";
+                     try {
+                         object dom = st.DomElement;
+                         object sheet = dom.GetType().InvokeMember("styleSheet", BindingFlags.GetProperty, null, dom, null);
+@@ -1528,9 +1553,9 @@
+ 
+                 form.Paint += delegate(object s, PaintEventArgs e) {
+                     Graphics g = e.Graphics;
++                    g.Clear(WasPalette.BgCanvas);
+                     g.SmoothingMode = SmoothingMode.AntiAlias;
+                     g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+-                    g.Clear(WasPalette.BgCanvas);
+ 
+                     Rectangle cardRect = new Rectangle(18, 18, cw - 36, ch - 36);
+                     using (GraphicsPath cp = WasPalette.RoundedRect(cardRect, 16)) {
+@@ -1604,13 +1629,17 @@
+             st.IsPrimary = isPrimary;
+             btn.FlatStyle = FlatStyle.Flat;
+             btn.FlatAppearance.BorderSize = 0;
++            btn.FlatAppearance.BorderColor = WasPalette.BgCard;
+             btn.FlatAppearance.MouseOverBackColor = WasPalette.BgCard;
+             btn.FlatAppearance.MouseDownBackColor = WasPalette.BgCard;
+-            btn.BackColor = isPrimary ? WasPalette.Olive : WasPalette.BgElevated;
++            btn.BackColor = WasPalette.BgCard;
+             btn.ForeColor = isPrimary ? WasPalette.OnAccent : WasPalette.OliveText;
+             btn.Cursor = Cursors.Hand;
+             btn.UseVisualStyleBackColor = false;
++            btn.Tag = "was-act-btn";
++            try { btn.NotifyDefault(false); } catch { }
+             WasPalette.EnableDoubleBuffer(btn);
++            if (isPrimary) HookPrimaryMaterialButton(btn, st);
+ 
+             btn.MouseEnter += delegate { st.Hover = true; btn.Invalidate(); };
+             btn.MouseLeave += delegate { st.Hover = false; st.Pressed = false; btn.Invalidate(); };
+@@ -1620,11 +1649,13 @@
+             btn.LostFocus += delegate { btn.Invalidate(); };
+             btn.Paint += delegate(object s, PaintEventArgs e) {
+                 Graphics g = e.Graphics;
+-                g.SmoothingMode = SmoothingMode.AntiAlias;
++                g.SmoothingMode = SmoothingMode.None;
++                g.PixelOffsetMode = PixelOffsetMode.Default;
+                 g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+                 using (SolidBrush bg = new SolidBrush(WasPalette.BgCard)) {
+-                    g.FillRectangle(bg, btn.ClientRectangle);
++                    g.FillRectangle(bg, -1, -1, btn.Width + 2, btn.Height + 2);
+                 }
++                g.SmoothingMode = SmoothingMode.AntiAlias;
+                 Rectangle rc = new Rectangle(0, 0, btn.Width - 1, btn.Height - 1);
+                 Color fill;
+                 Color border;
+@@ -1806,13 +1837,14 @@
+                 if (w <= 0 || h <= 0) return;
+                 using (Bitmap bmp = new Bitmap(w, h, PixelFormat.Format24bppRgb))
+                 using (Graphics bg = Graphics.FromImage(bmp)) {
+-                    bg.SmoothingMode = SmoothingMode.AntiAlias;
+-                    bg.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+-                    Color outer = _btn.Parent != null ? _btn.Parent.BackColor : WasPalette.BgCard;
++                    bool isActBtn = string.Equals(_btn.Tag as string, "was-act-btn", StringComparison.Ordinal);
++                    Color outer = isActBtn ? WasPalette.BgCard : (_btn.Parent != null ? _btn.Parent.BackColor : WasPalette.BgCard);
+                     if (outer == Color.Transparent) {
+                         outer = (_btn.Parent is GroupBox) ? WasPalette.BgElevated : WasPalette.BgCard;
+                     }
+-                    using (SolidBrush ob = new SolidBrush(outer)) bg.FillRectangle(ob, 0, 0, w, h);
++                    bg.Clear(outer);
++                    bg.SmoothingMode = SmoothingMode.AntiAlias;
++                    bg.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+ 
+                     Color fill, border, fg;
+                     if (!_btn.Enabled) {
+@@ -1834,7 +1866,7 @@
+                     }
+ 
+                     Rectangle rect = new Rectangle(0, 0, w - 1, h - 1);
+-                    using (GraphicsPath path = WasPalette.RoundedRect(rect, 4)) {
++                    using (GraphicsPath path = WasPalette.RoundedRect(rect, isActBtn ? 8 : 4)) {
+                         using (SolidBrush fb = new SolidBrush(fill)) bg.FillPath(fb, path);
+                         using (Pen bp = new Pen(border, 1f)) bg.DrawPath(bp, path);
+                     }
+@@ -2038,6 +2070,8 @@
+                 if (hdc == IntPtr.Zero || _tb == null || _tb.IsDisposed) return;
+                 try {
+                     using (Graphics g = Graphics.FromHdc(hdc)) {
++                        g.SmoothingMode = SmoothingMode.None;
++                        g.PixelOffsetMode = PixelOffsetMode.Default;
+                         Color col = _tb.Focused ? WasPalette.Olive : WasPalette.GrayMid;
+                         using (Pen p = new Pen(col, 1f)) {
+                             g.DrawRectangle(p, 0, 0, _tb.Width - 1, _tb.Height - 1);
+--- a/windows/WasPalette.cs
++++ b/windows/WasPalette.cs
+@@ -482,10 +482,13 @@
+         }
+ 
+         protected override void OnPaintBackground(PaintEventArgs e) {
+-            Color outer = Parent != null ? Parent.BackColor : ParentCanvasColor;
+-            if (outer == Color.Transparent) outer = ParentCanvasColor;
++            Color outer = (!ParentCanvasColor.IsEmpty && ParentCanvasColor != Color.Transparent)
++                ? ParentCanvasColor
++                : (Parent != null && Parent.BackColor != Color.Transparent ? Parent.BackColor : WasPalette.BgCanvas);
++            e.Graphics.SmoothingMode = SmoothingMode.None;
++            e.Graphics.PixelOffsetMode = PixelOffsetMode.Default;
+             using (SolidBrush bg = new SolidBrush(outer)) {
+-                e.Graphics.FillRectangle(bg, ClientRectangle);
++                e.Graphics.FillRectangle(bg, -1, -1, Width + 2, Height + 2);
+             }
+         }
+ 
+@@ -504,7 +507,10 @@
+                     using (LinearGradientBrush lg = new LinearGradientBrush(
+                         glow, Color.FromArgb(0, BottomAccentColor),
+                         Color.FromArgb(24, BottomAccentColor), LinearGradientMode.Vertical)) {
++                        lg.WrapMode = WrapMode.TileFlipXY;
++                        g.SmoothingMode = SmoothingMode.None;
+                         g.FillRectangle(lg, glow);
++                        g.SmoothingMode = SmoothingMode.AntiAlias;
+                     }
+                     g.Restore(st);
+                 }
+@@ -565,7 +571,9 @@
+         protected override void OnPaintBackground(PaintEventArgs e) {
+             Color outer = OuterBackColor.IsEmpty ? (Parent != null ? Parent.BackColor : WasPalette.BgCanvas) : OuterBackColor;
+             if (outer == Color.Transparent) outer = WasPalette.BgCanvas;
+-            using (SolidBrush b = new SolidBrush(outer)) e.Graphics.FillRectangle(b, ClientRectangle);
++            e.Graphics.SmoothingMode = SmoothingMode.None;
++            e.Graphics.PixelOffsetMode = PixelOffsetMode.Default;
++            using (SolidBrush b = new SolidBrush(outer)) e.Graphics.FillRectangle(b, -1, -1, Width + 2, Height + 2);
+         }
+ 
+         protected override void OnPaint(PaintEventArgs e) {
+@@ -672,12 +680,14 @@
+ 
+         protected override void OnPaint(PaintEventArgs e) {
+             Graphics g = e.Graphics;
+-            g.SmoothingMode = SmoothingMode.AntiAlias;
++            g.SmoothingMode = SmoothingMode.None;
++            g.PixelOffsetMode = PixelOffsetMode.Default;
+             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+ 
+             using (SolidBrush bg = new SolidBrush(WasPalette.BgSidebar)) {
+-                g.FillRectangle(bg, ClientRectangle);
++                g.FillRectangle(bg, -1, -1, Width + 2, Height + 2);
+             }
++            g.SmoothingMode = SmoothingMode.AntiAlias;
+ 
+             Rectangle rect = new Rectangle(0, 1, Width - 1, Height - 3);
+             if (_active || _hover) {
+@@ -686,6 +696,7 @@
+                         using (LinearGradientBrush lg = new LinearGradientBrush(
+                             rect, Color.FromArgb(255, 42, 44, 44), Color.FromArgb(255, 22, 23, 23),
+                             LinearGradientMode.Horizontal)) {
++                            lg.WrapMode = WrapMode.TileFlipXY;
+                             g.FillPath(lg, path);
+                         }
+                         using (Pen p = new Pen(WasPalette.OliveBorderSoft, 1f)) {
+@@ -737,8 +748,10 @@
+ 
+         protected override void OnPaint(PaintEventArgs e) {
+             Graphics g = e.Graphics;
++            g.SmoothingMode = SmoothingMode.None;
++            g.PixelOffsetMode = PixelOffsetMode.Default;
++            using (SolidBrush bg = new SolidBrush(OuterColor)) g.FillRectangle(bg, -1, -1, Width + 2, Height + 2);
+             g.SmoothingMode = SmoothingMode.AntiAlias;
+-            using (SolidBrush bg = new SolidBrush(OuterColor)) g.FillRectangle(bg, ClientRectangle);
+ 
+             Rectangle rect = new Rectangle(1, 1, Width - 3, Height - 3);
+             Color fill = DrawBorder ? WasPalette.BgElevated : OuterColor;
+@@ -832,9 +845,11 @@
+ 
+         protected override void OnPaint(PaintEventArgs e) {
+             Graphics g = e.Graphics;
+-            g.SmoothingMode = SmoothingMode.AntiAlias;
++            g.SmoothingMode = SmoothingMode.None;
++            g.PixelOffsetMode = PixelOffsetMode.Default;
+             Color outer = Parent != null ? Parent.BackColor : WasPalette.BgCanvas;
+-            using (SolidBrush bg = new SolidBrush(outer)) g.FillRectangle(bg, ClientRectangle);
++            using (SolidBrush bg = new SolidBrush(outer)) g.FillRectangle(bg, -1, -1, Width + 2, Height + 2);
++            g.SmoothingMode = SmoothingMode.AntiAlias;
+ 
+             Rectangle rect = new Rectangle(0, 0, Width - 1, Height - 1);
+             using (GraphicsPath path = WasPalette.RoundedRect(rect, Height / 2)) {
+@@ -862,8 +877,10 @@
+ 
+         protected override void OnPaintBackground(PaintEventArgs e) {
+             Color outer = OuterBackColor.IsEmpty ? (Parent != null ? Parent.BackColor : WasPalette.BgCard) : OuterBackColor;
++            e.Graphics.SmoothingMode = SmoothingMode.None;
++            e.Graphics.PixelOffsetMode = PixelOffsetMode.Default;
+             using (SolidBrush bg = new SolidBrush(outer)) {
+-                e.Graphics.FillRectangle(bg, ClientRectangle);
++                e.Graphics.FillRectangle(bg, -1, -1, Width + 2, Height + 2);
+             }
+         }
+ 
+@@ -922,8 +939,10 @@
+ 
+         protected override void OnPaintBackground(PaintEventArgs e) {
+             Color outer = OuterBackColor.IsEmpty ? (Parent != null ? Parent.BackColor : WasPalette.BgCard) : OuterBackColor;
++            e.Graphics.SmoothingMode = SmoothingMode.None;
++            e.Graphics.PixelOffsetMode = PixelOffsetMode.Default;
+             using (SolidBrush bg = new SolidBrush(outer)) {
+-                e.Graphics.FillRectangle(bg, ClientRectangle);
++                e.Graphics.FillRectangle(bg, -1, -1, Width + 2, Height + 2);
+             }
+         }
+ 
+--- a/windows/WasShellLayout.cs
++++ b/windows/WasShellLayout.cs
+@@ -327,6 +327,7 @@
+                 using (GraphicsPath gp = WasPalette.RoundedRect(logo, 11)) {
+                     using (LinearGradientBrush lg = new LinearGradientBrush(
+                         logo, WasPalette.OliveHover, WasPalette.OliveMid, LinearGradientMode.ForwardDiagonal)) {
++                        lg.WrapMode = WrapMode.TileFlipXY;
+                         g.FillPath(lg, gp);
+                     }
+                     using (Pen bp = new Pen(WasPalette.AccentBorder, 1f)) g.DrawPath(bp, gp);
+@@ -467,6 +468,7 @@
+                 }
+                 Rectangle av = new Rectangle(5, 5, 28, 28);
+                 using (LinearGradientBrush lg = new LinearGradientBrush(av, WasPalette.OliveHover, WasPalette.OliveMid, LinearGradientMode.ForwardDiagonal)) {
++                    lg.WrapMode = WrapMode.TileFlipXY;
+                     g.FillEllipse(lg, av);
+                 }
+                 using (Font af = WasPalette.FontUI(8.2f, FontStyle.Bold)) {
+@@ -674,8 +676,10 @@
+             };
+             WasPalette.LockFont(ts.CountBadge, WasPalette.FontUI(7.9f, FontStyle.Bold));
+             ts.CountBadge.Paint += delegate(object s, PaintEventArgs e) {
++                e.Graphics.SmoothingMode = SmoothingMode.None;
++                e.Graphics.PixelOffsetMode = PixelOffsetMode.Default;
++                using (SolidBrush ob = new SolidBrush(WasPalette.BgCard)) e.Graphics.FillRectangle(ob, -1, -1, ts.CountBadge.Width + 2, ts.CountBadge.Height + 2);
+                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+-                using (SolidBrush ob = new SolidBrush(WasPalette.BgCard)) e.Graphics.FillRectangle(ob, ts.CountBadge.ClientRectangle);
+                 using (GraphicsPath gp = WasPalette.RoundedRect(new Rectangle(0, 0, ts.CountBadge.Width - 1, ts.CountBadge.Height - 1), 11)) {
+                     using (SolidBrush fb = new SolidBrush(WasPalette.OliveDeep)) e.Graphics.FillPath(fb, gp);
+                     using (Pen bp = new Pen(WasPalette.OliveBorderSoft, 1f)) e.Graphics.DrawPath(bp, gp);

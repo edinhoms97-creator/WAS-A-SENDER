@@ -23,6 +23,7 @@ namespace WasVisual {
         private sealed class FormTrack {
             public bool Attached;
             public bool ActivationStyled;
+            public bool FittedOnce;
             public DateTime LastStyleUtc;
         }
 
@@ -493,32 +494,41 @@ namespace WasVisual {
         }
 
         private static void EnsureInternalFormFits(Form form) {
-            if (form == null || form.IsDisposed || form.WindowState == FormWindowState.Maximized) return;
+            if (form == null || form.IsDisposed || form.WindowState != FormWindowState.Normal) return;
+            if (!form.Visible || !form.IsHandleCreated) return;
+            FormTrack track = TrackedForms.GetOrCreateValue(form);
+            if (track.FittedOnce) return;
+            track.FittedOnce = true;
             try {
                 int maxR = 0;
                 int maxB = 0;
                 foreach (Control c in form.Controls) {
                     if (!c.Visible || c.Name == "wasHeaderAccent") continue;
-                    if (c.Dock == DockStyle.Fill) continue;
-                    if (c.Right > maxR) maxR = c.Right;
-                    if (c.Bottom > maxB) maxB = c.Bottom;
+                    if (c.Dock != DockStyle.None) continue;
+                    string tn = c.GetType().Name;
+                    if (tn.IndexOf("Drawer", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    // Controles ancorados à direita/base acompanham o redimensionamento; não expandem o formulário
+                    if ((c.Anchor & AnchorStyles.Right) == 0 && c.Right > maxR) maxR = c.Right;
+                    if ((c.Anchor & AnchorStyles.Bottom) == 0 && c.Bottom > maxB) maxB = c.Bottom;
                 }
-                if (maxR <= 0 || maxB <= 0) return;
-                Rectangle wa = Screen.FromControl(form).WorkingArea;
-                int needW = maxR + 14;
-                int needH = maxB + 14;
                 int curW = form.ClientSize.Width;
                 int curH = form.ClientSize.Height;
-                int maxW = Math.Max(curW, wa.Width - 20);
-                int maxH = Math.Max(curH, wa.Height - 20);
-                int targetW = Math.Min(Math.Max(curW, needW), maxW);
-                int targetH = Math.Min(Math.Max(curH, needH), maxH);
-                if (targetW > curW + 4 || targetH > curH + 4) {
-                    if (form.MaximumSize.Width > 0 && form.MaximumSize.Width < targetW) {
-                        form.MaximumSize = new Size(0, form.MaximumSize.Height);
+                if (curW <= 0 || curH <= 0) return;
+                Rectangle wa = Screen.FromControl(form).WorkingArea;
+                int needW = maxR > curW + 2 ? maxR + 12 : curW;
+                int needH = maxB > curH + 2 ? maxB + 12 : curH;
+                int maxW = Math.Max(curW, Math.Min(curW + 180, wa.Width - 24));
+                int maxH = Math.Max(curH, Math.Min(curH + 180, wa.Height - 24));
+                int targetW = Math.Min(needW, maxW);
+                int targetH = Math.Min(needH, maxH);
+                if (targetW > curW || targetH > curH) {
+                    int chromeW = Math.Max(0, form.Width - curW);
+                    int chromeH = Math.Max(0, form.Height - curH);
+                    if (form.MaximumSize.Width > 0 && form.MaximumSize.Width < targetW + chromeW) {
+                        form.MaximumSize = new Size(targetW + chromeW, form.MaximumSize.Height);
                     }
-                    if (form.MaximumSize.Height > 0 && form.MaximumSize.Height < targetH) {
-                        form.MaximumSize = new Size(form.MaximumSize.Width, 0);
+                    if (form.MaximumSize.Height > 0 && form.MaximumSize.Height < targetH + chromeH) {
+                        form.MaximumSize = new Size(form.MaximumSize.Width, targetH + chromeH);
                     }
                     form.ClientSize = new Size(targetW, targetH);
                     if (form.Left + form.Width > wa.Right) {
@@ -966,7 +976,8 @@ namespace WasVisual {
             } catch { }
 
             BtnState state;
-            if (!HookedButtons.TryGetValue(btn, out state)) {
+            bool isNew = !HookedButtons.TryGetValue(btn, out state);
+            if (isNew) {
                 state = new BtnState();
                 HookedButtons.Add(btn, state);
                 btn.Cursor = Cursors.Hand;
@@ -976,10 +987,13 @@ namespace WasVisual {
                 btn.MouseUp += delegate { state.Pressed = false; btn.Invalidate(); };
                 btn.Paint += OnMaterialButtonPaint;
             }
-            state.IsPrimary = LooksPrimary(btn);
-            state.IsSoftOlive = LooksSoftOlive(btn);
+            bool newPrimary = LooksPrimary(btn);
+            bool newSoft = LooksSoftOlive(btn);
+            bool changed = isNew || state.IsPrimary != newPrimary || state.IsSoftOlive != newSoft;
+            state.IsPrimary = newPrimary;
+            state.IsSoftOlive = newSoft;
             HookPrimaryMaterialButton(btn, state);
-            btn.Invalidate();
+            if (changed) btn.Invalidate();
         }
 
         private static void OnMaterialButtonPaint(object sender, PaintEventArgs e) {
@@ -989,7 +1003,8 @@ namespace WasVisual {
             if (!HookedButtons.TryGetValue(btn, out st)) return;
 
             Graphics g = e.Graphics;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.SmoothingMode = SmoothingMode.None;
+            g.PixelOffsetMode = PixelOffsetMode.Default;
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
 
             Color outer = btn.Parent != null ? btn.Parent.BackColor : WasPalette.BgCard;
@@ -997,8 +1012,9 @@ namespace WasVisual {
                 outer = (btn.Parent is GroupBox) ? WasPalette.BgCardInner : WasPalette.BgCard;
             }
             using (SolidBrush bg = new SolidBrush(outer)) {
-                g.FillRectangle(bg, btn.ClientRectangle);
+                g.FillRectangle(bg, -1, -1, btn.Width + 2, btn.Height + 2);
             }
+            g.SmoothingMode = SmoothingMode.AntiAlias;
 
             Rectangle rect = new Rectangle(0, 0, btn.Width - 1, btn.Height - 1);
             int radius = Math.Min(8, Math.Max(4, btn.Height / 2));
@@ -1057,7 +1073,8 @@ namespace WasVisual {
             card.Paint += delegate(object s, PaintEventArgs e) {
                 Control c = s as Control;
                 if (c == null || c.IsDisposed) return;
-                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                e.Graphics.SmoothingMode = SmoothingMode.None;
+                e.Graphics.PixelOffsetMode = PixelOffsetMode.Default;
                 Rectangle r = new Rectangle(0, 0, c.Width - 1, c.Height - 1);
                 using (Pen p = new Pen(WasPalette.GrayDark, 1f)) {
                     e.Graphics.DrawRectangle(p, r);
@@ -1100,19 +1117,21 @@ namespace WasVisual {
             bool isAttachHost = string.Equals(gb.Tag as string, "was-attach-host", StringComparison.Ordinal);
             gb.BackColor = isAttachHost ? WasPalette.BgCard : WasPalette.BgCardInner;
             gb.ForeColor = WasPalette.TextSecondary;
+            if (gb.FlatStyle != FlatStyle.Flat) gb.FlatStyle = FlatStyle.Flat;
             object dummy;
             if (HookedControls.TryGetValue(gb, out dummy)) return;
             HookedControls.Add(gb, new object());
             WasPalette.EnableDoubleBuffer(gb);
+            gb.Resize += delegate { if (!gb.IsDisposed) gb.Invalidate(); };
             gb.Paint += delegate(object s, PaintEventArgs e) {
                 GroupBox box = s as GroupBox;
                 if (box == null || box.IsDisposed) return;
                 Graphics g = e.Graphics;
-                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.SmoothingMode = SmoothingMode.None;
+                g.PixelOffsetMode = PixelOffsetMode.Default;
                 g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
                 if (string.Equals(box.Tag as string, "was-attach-host", StringComparison.Ordinal)) {
-                    g.SmoothingMode = SmoothingMode.None;
-                    using (SolidBrush cb = new SolidBrush(WasPalette.BgCard)) g.FillRectangle(cb, 0, 0, box.Width, box.Height);
+                    using (SolidBrush cb = new SolidBrush(WasPalette.BgCard)) g.FillRectangle(cb, -1, -1, box.Width + 2, box.Height + 2);
                     for (int i = 0; i < box.Controls.Count; i++) {
                         DataGridView dgvChild = box.Controls[i] as DataGridView;
                         if (dgvChild != null && dgvChild.Visible) {
@@ -1124,7 +1143,8 @@ namespace WasVisual {
                 }
                 Color outer = box.Parent != null ? box.Parent.BackColor : WasPalette.BgCard;
                 if (outer == Color.Transparent) outer = WasPalette.BgCard;
-                using (SolidBrush ob = new SolidBrush(outer)) g.FillRectangle(ob, box.ClientRectangle);
+                using (SolidBrush ob = new SolidBrush(outer)) g.FillRectangle(ob, -1, -1, box.Width + 2, box.Height + 2);
+                g.SmoothingMode = SmoothingMode.AntiAlias;
 
                 Rectangle rect = new Rectangle(0, 0, box.Width - 1, box.Height - 1);
                 using (GraphicsPath path = WasPalette.RoundedRect(rect, 9)) {
@@ -1544,9 +1564,9 @@ namespace WasVisual {
 
                 form.Paint += delegate(object s, PaintEventArgs e) {
                     Graphics g = e.Graphics;
+                    g.Clear(WasPalette.BgCanvas);
                     g.SmoothingMode = SmoothingMode.AntiAlias;
                     g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
-                    g.Clear(WasPalette.BgCanvas);
 
                     Rectangle cardRect = new Rectangle(18, 18, cw - 36, ch - 36);
                     using (GraphicsPath cp = WasPalette.RoundedRect(cardRect, 12)) {
@@ -1644,11 +1664,13 @@ namespace WasVisual {
             btn.LostFocus += delegate { btn.Invalidate(); };
             btn.Paint += delegate(object s, PaintEventArgs e) {
                 Graphics g = e.Graphics;
-                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.SmoothingMode = SmoothingMode.None;
+                g.PixelOffsetMode = PixelOffsetMode.Default;
                 g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
                 using (SolidBrush bg = new SolidBrush(WasPalette.BgCard)) {
-                    g.FillRectangle(bg, btn.ClientRectangle);
+                    g.FillRectangle(bg, -1, -1, btn.Width + 2, btn.Height + 2);
                 }
+                g.SmoothingMode = SmoothingMode.AntiAlias;
                 Rectangle rc = new Rectangle(0, 0, btn.Width - 1, btn.Height - 1);
                 Color fg;
                 using (GraphicsPath path = WasPalette.RoundedRect(rc, 8)) {
@@ -1834,14 +1856,15 @@ namespace WasVisual {
                 if (w <= 0 || h <= 0) return;
                 using (Bitmap bmp = new Bitmap(w, h, PixelFormat.Format24bppRgb))
                 using (Graphics bg = Graphics.FromImage(bmp)) {
-                    bg.SmoothingMode = SmoothingMode.AntiAlias;
-                    bg.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
                     bool isActBtn = string.Equals(_btn.Tag as string, "was-act-btn", StringComparison.Ordinal);
                     Color outer = isActBtn ? WasPalette.BgCard : (_btn.Parent != null ? _btn.Parent.BackColor : WasPalette.BgCard);
                     if (outer == Color.Transparent) {
                         outer = (_btn.Parent is GroupBox) ? WasPalette.BgCardInner : WasPalette.BgCard;
                     }
-                    using (SolidBrush ob = new SolidBrush(outer)) bg.FillRectangle(ob, 0, 0, w, h);
+                    // Limpa todo o bitmap antes do AntiAlias (evita fio preto de 1px em x=0/y=0)
+                    bg.Clear(outer);
+                    bg.SmoothingMode = SmoothingMode.AntiAlias;
+                    bg.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
 
                     bool drawPrimary = _state.IsPrimary && !_state.IsSoftOlive;
                     Color fg;
@@ -2072,6 +2095,8 @@ namespace WasVisual {
                 if (hdc == IntPtr.Zero || _tb == null || _tb.IsDisposed) return;
                 try {
                     using (Graphics g = Graphics.FromHdc(hdc)) {
+                        g.SmoothingMode = SmoothingMode.None;
+                        g.PixelOffsetMode = PixelOffsetMode.Default;
                         Color col = _tb.Focused ? WasPalette.Olive : WasPalette.GrayMid;
                         using (Pen p = new Pen(col, 1f)) {
                             g.DrawRectangle(p, 0, 0, _tb.Width - 1, _tb.Height - 1);
