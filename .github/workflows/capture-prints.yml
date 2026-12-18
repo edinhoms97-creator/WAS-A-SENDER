@@ -1,0 +1,130 @@
+name: Capturar 5 prints (visual-grafite-v2)
+on:
+  push:
+    branches: [arena/f7f0ef3b-was-a-sender]
+    paths:
+      - .github/workflows/capture-prints.yml
+      - windows/capture-grafite-prints.ps1
+permissions:
+  contents: write
+  actions: read
+jobs:
+  prints:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/f7f0ef3b-was-a-sender
+      - uses: actions/download-artifact@v4
+        with:
+          name: WAS-A-SENDER-GRAFITE-CLIENTE
+          path: ${{ runner.temp }}/grafite-pkg
+          github-token: ${{ github.token }}
+          run-id: 50204872269
+      - uses: actions/download-artifact@v4
+        with:
+          name: WAS-A-SENDER-MENSAGENS
+          path: ${{ runner.temp }}/base-pkg
+          github-token: ${{ github.token }}
+          run-id: 49673743809
+      - name: Extrair pacote oficial visual-grafite-v2 e Keygen temporário
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $gZip = Join-Path $env:RUNNER_TEMP 'grafite-pkg/WAS-A-SENDER-GRAFITE-CLIENTE.zip'
+          $sha = (Get-FileHash -LiteralPath $gZip -Algorithm SHA256).Hash
+          if ($sha -ne '86E7B6231078068B7A94C450F37FED53DC45040238663CD4151A42A82376B568') {
+            throw "SHA-256 inesperado do pacote grafite: $sha"
+          }
+          $appRoot = Join-Path $env:RUNNER_TEMP 'app-grafite'
+          Expand-Archive -LiteralPath $gZip -DestinationPath $appRoot -Force
+          $bZip = Join-Path $env:RUNNER_TEMP 'base-pkg/WAS-A-SENDER-MENSAGENS.zip'
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $kgDir = Join-Path $env:RUNNER_TEMP 'kg'
+          New-Item -ItemType Directory -Path $kgDir -Force | Out-Null
+          $za = [System.IO.Compression.ZipFile]::OpenRead($bZip)
+          try {
+            $entry = $za.Entries | Where-Object { $_.FullName -like '*Keygen.exe' } | Select-Object -First 1
+            if ($null -eq $entry) { throw 'Keygen.exe não encontrado no pacote base' }
+            [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $kgDir 'Keygen.exe'), $true)
+          } finally { $za.Dispose() }
+      - name: Capturar exatamente os 5 prints solicitados
+        shell: powershell
+        timeout-minutes: 4
+        run: |
+          $appDir = Join-Path $env:RUNNER_TEMP 'app-grafite/WAS A SENDER'
+          $kg = Join-Path $env:RUNNER_TEMP 'kg/Keygen.exe'
+          $out = Join-Path $env:RUNNER_TEMP 'prints-out'
+          & ./windows/capture-grafite-prints.ps1 -AppDir $appDir -KeygenPath $kg -OutDir $out
+      - name: Empacotar, criar rascunho de release e anexar prints para revisão
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = Join-Path $env:RUNNER_TEMP 'prints-out'
+          $expected = @(
+            '01-tela-ativacao.png',
+            '02-envio-mensagem.png',
+            '03-envio-grupos.png',
+            '04-ferramentas.png',
+            '05-suporte.png'
+          )
+          $files = @()
+          foreach ($name in $expected) {
+            $p = Join-Path $out $name
+            if (!(Test-Path -LiteralPath $p)) { throw "Faltando print: $name" }
+            $files += $p
+          }
+          $zip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-GRAFITE-V2-PRINTS.zip'
+          if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
+          Compress-Archive -Path $files -DestinationPath $zip -CompressionLevel Optimal
+          $sha = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
+          $zipSize = (Get-Item -LiteralPath $zip).Length
+          "$sha  WAS-A-SENDER-GRAFITE-V2-PRINTS.zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii
+          Write-Host "::notice title=PrintsZip::WAS-A-SENDER-GRAFITE-V2-PRINTS.zip size=$zipSize sha256=$sha"
+          foreach ($f in $files) {
+            $fi = Get-Item -LiteralPath $f
+            Write-Host "::notice title=PrintFile::$($fi.Name) size=$($fi.Length)"
+          }
+          $tag = 'visual-grafite-v2-prints'
+          $notesTemplate = @'
+          Pacote com as **5 capturas de tela oficiais** da edição **WAS A SENDER — Visual Grafite v2** (`visual-grafite-v2`, janela `1360x820`):
+
+          1. `01-tela-ativacao.png` — Tela de ativação (`Ativar WAS A SENDER`, campo de chave vazio e QR Code `https://wa.link/kaaa1v`)
+          2. `02-envio-mensagem.png` — Envio de mensagem (`Envio Chat`)
+          3. `03-envio-grupos.png` — Envio para grupos (`Envio Grupos`)
+          4. `04-ferramentas.png` — Aba Ferramentas (grade 4×5, 20 ícones atualizados, escala 95%)
+          5. `05-suporte.png` — Suporte & `.wasmsg`
+
+          Você pode baixar cada imagem individualmente abaixo ou todas juntas em `WAS-A-SENDER-GRAFITE-V2-PRINTS.zip`. Nenhuma chave ou arquivo executável está incluído.
+
+          SHA-256 do ZIP:
+          ```
+          __SHA__
+          ```
+          '@
+          $notesFile = Join-Path $env:RUNNER_TEMP 'notes.md'
+          $notesTemplate.Replace('__SHA__', "$sha  WAS-A-SENDER-GRAFITE-V2-PRINTS.zip") | Set-Content -LiteralPath $notesFile -Encoding utf8
+          $assets = @($files) + @($zip, "$zip.sha256")
+          $title = 'WAS A SENDER — Visual Grafite v2 (5 Prints)'
+          if (gh release view $tag 2>$null) {
+            gh release upload $tag @assets --clobber
+            gh release edit $tag --title $title --notes-file $notesFile --draft --latest=false
+          } else {
+            gh release create $tag @assets --title $title --notes-file $notesFile --target 7d0b1bb616fc63da444c41f792731dd487aebe51 --draft --latest=false
+          }
+          $dest = 'windows/_shots'
+          if (Test-Path -LiteralPath $dest) { Remove-Item -LiteralPath $dest -Recurse -Force }
+          New-Item -ItemType Directory -Path $dest -Force | Out-Null
+          Copy-Item -LiteralPath $files -Destination $dest -Force
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add -f windows/_shots
+          git commit -m 'chore: attach 5 grafite-v2 screenshots for visual review [skip ci]'
+          git push origin arena/f7f0ef3b-was-a-sender
+      - name: Limpar Keygen temporário
+        if: always()
+        shell: pwsh
+        run: Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'kg'), (Join-Path $env:RUNNER_TEMP 'base-pkg') -Recurse -Force -ErrorAction SilentlyContinue
