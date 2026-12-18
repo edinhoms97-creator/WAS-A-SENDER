@@ -4,10 +4,13 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
 namespace WasVisual {
@@ -111,6 +114,13 @@ namespace WasVisual {
             public int ActiveView; // 0=individual, 1=grupos, 2=ferramentas, 3=suporte
             public ToolTip Tips = new ToolTip();
             public ComboBox RealLangCombo;
+            public bool UseCustomRefDate;
+            public DateTime CustomRefDate = DateTime.Now.Date;
+            public DateTime LastLicCheckUtc = DateTime.MinValue;
+            public bool CachedLicActive;
+            public bool CachedHasStart;
+            public DateTime CachedStartUtc;
+            public string FallbackVersion = "";
             public bool Built;
         }
 
@@ -125,6 +135,7 @@ namespace WasVisual {
             }
             st.Built = true;
             st.Form = form;
+            LoadUiPrefs(st);
             form.SuspendLayout();
             try {
                 form.MinimumSize = new Size(1024, 680);
@@ -382,12 +393,15 @@ namespace WasVisual {
             st.VersionLabel.ForeColor = WasPalette.TextMuted;
             st.VersionLabel.BackColor = WasPalette.BgSidebar;
             Label origVer = Field<Label>(st.Form, "label1");
-            string verTxt = (origVer != null && !string.IsNullOrWhiteSpace(origVer.Text) && origVer.Text != "label1")
+            st.FallbackVersion = (origVer != null && !string.IsNullOrWhiteSpace(origVer.Text) && origVer.Text != "label1")
                 ? origVer.Text.Trim()
                 : "";
-            st.VersionLabel.Text = verTxt.Length > 0 ? ("Edição Desktop • " + verTxt) : "Edição Desktop";
+            st.VersionLabel.Text = "Edição Desktop • " + GetDisplayDate(st).ToString("dd/MM/yyyy");
             st.VersionLabel.AutoSize = false;
             st.VersionLabel.Size = new Size(180, 16);
+            st.VersionLabel.Cursor = Cursors.Hand;
+            st.VersionLabel.Click += delegate { ShowLicenseModal(st); };
+            st.Tips.SetToolTip(st.VersionLabel, "Data de referência — clique para abrir Licença & Data");
             st.Sidebar.Controls.Add(st.VersionLabel);
         }
 
@@ -491,14 +505,15 @@ namespace WasVisual {
             st.Tips.SetToolTip(st.BtnLang, "Alterar idioma do aplicativo");
 
             st.BtnLicenseTag = new OlivePillButton {
+                Name = "wasLicenseTagBtn",
                 Variant = PillVariant.TopAction,
                 CornerRadius = 6,
-                Text = "Licença ativa",
-                Size = new Size(92, 28)
+                Text = "30 dias ativado",
+                Size = new Size(118, 28)
             };
-            st.BtnLicenseTag.SetUiFont(8.1f, FontStyle.Regular);
-            st.BtnLicenseTag.Click += delegate { SwitchView(st, 3); };
-            st.Tips.SetToolTip(st.BtnLicenseTag, "Ver status da licença e suporte");
+            st.BtnLicenseTag.SetUiFont(8.1f, FontStyle.Bold);
+            st.BtnLicenseTag.Click += delegate { ShowLicenseModal(st); };
+            st.Tips.SetToolTip(st.BtnLicenseTag, "Ver status da licença e ajustar data de referência");
 
             st.BtnMin = new CircleIconButton { Icon = WasIconKind.Minimize, DrawBorder = false, UseRoundedRect = true, CornerRadius = 6, Size = new Size(30, 28) };
             st.BtnMin.Click += delegate { st.Form.WindowState = FormWindowState.Minimized; };
@@ -1305,12 +1320,13 @@ namespace WasVisual {
                 Variant = PillVariant.BadgeOlive,
                 CornerRadius = 999,
                 OuterBackColor = WasPalette.BgCard,
-                Text = "Licença ativa",
-                Size = new Size(140, 26),
+                Text = "30 dias ativado",
+                Size = new Size(164, 26),
                 Location = new Point(22, 52),
-                Cursor = Cursors.Default
+                Cursor = Cursors.Hand
             };
             st.SupportLicenseBadge.SetUiFont(8.0f, FontStyle.Bold);
+            st.SupportLicenseBadge.Click += delegate { ShowLicenseModal(st); };
             Label body1 = new Label {
                 Text =
                     "Como funciona o recurso SALVAR / ABRIR (.wasmsg):\r\n\r\n" +
@@ -1592,48 +1608,499 @@ namespace WasVisual {
             } catch { }
         }
 
-        private static void UpdateLicenseChip(ShellState st) {
-            string status = "Sessão ativa";
-            string shortTag = "Licença ativa";
+        private static string GetUiPrefsPath() {
+            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WAS A SENDER");
+            return Path.Combine(dir, "ui-prefs.json");
+        }
+
+        private static void LoadUiPrefs(ShellState st) {
+            if (st == null) return;
+            st.UseCustomRefDate = false;
+            st.CustomRefDate = DateTime.Now.Date;
             try {
-                Assembly[] asms = AppDomain.CurrentDomain.GetAssemblies();
-                Type gate = null;
-                for (int i = 0; i < asms.Length; i++) {
-                    gate = asms[i].GetType("WasLicensing.LicenseGate", false);
-                    if (gate != null) break;
-                }
-                if (gate == null) {
-                    string dll = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "WasLicensing.dll");
-                    if (File.Exists(dll)) {
-                        gate = Assembly.LoadFrom(dll).GetType("WasLicensing.LicenseGate", false);
-                    }
-                }
-                if (gate != null) {
-                    MethodInfo m = gate.GetMethod("IsActive", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
-                    if (m != null) {
-                        bool active = (bool)m.Invoke(null, null);
-                        status = active ? "Licença ativa • 30d" : "Licença pendente";
-                        shortTag = active ? "Licença ativa" : "Pendente";
+                string path = GetUiPrefsPath();
+                if (!File.Exists(path)) return;
+                string raw = File.ReadAllText(path, Encoding.UTF8);
+                Match mUse = Regex.Match(raw, "\"useCustomDate\"\\s*:\\s*(true|false)", RegexOptions.IgnoreCase);
+                Match mDate = Regex.Match(raw, "\"referenceDate\"\\s*:\\s*\"(\\d{4}-\\d{2}-\\d{2})\"");
+                if (mUse.Success && string.Equals(mUse.Groups[1].Value, "true", StringComparison.OrdinalIgnoreCase) && mDate.Success) {
+                    DateTime parsed;
+                    if (DateTime.TryParseExact(mDate.Groups[1].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out parsed)) {
+                        st.UseCustomRefDate = true;
+                        st.CustomRefDate = parsed.Date;
                     }
                 }
             } catch { }
+        }
+
+        private static void SaveUiPrefs(bool useCustom, DateTime refDate) {
+            try {
+                string path = GetUiPrefsPath();
+                string dir = Path.GetDirectoryName(path);
+                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
+                string json = "{\n  \"useCustomDate\": " + (useCustom ? "true" : "false") +
+                    ",\n  \"referenceDate\": \"" + refDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "\"\n}\n";
+                File.WriteAllText(path, json, new UTF8Encoding(false));
+            } catch { }
+        }
+
+        private static DateTime GetDisplayDate(ShellState st) {
+            if (st != null && st.UseCustomRefDate) return st.CustomRefDate.Date;
+            return DateTime.Now.Date;
+        }
+
+        private static Type FindLicenseGateType() {
+            try {
+                Assembly[] asms = AppDomain.CurrentDomain.GetAssemblies();
+                for (int i = 0; i < asms.Length; i++) {
+                    Type g = asms[i].GetType("WasLicensing.LicenseGate", false);
+                    if (g != null) return g;
+                }
+                string dll = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "WasLicensing.dll");
+                if (File.Exists(dll)) {
+                    return Assembly.LoadFrom(dll).GetType("WasLicensing.LicenseGate", false);
+                }
+            } catch { }
+            return null;
+        }
+
+        private static void RefreshLicenseCache(ShellState st, bool force) {
+            if (st == null) return;
+            DateTime nowUtc = DateTime.UtcNow;
+            if (!force && st.LastLicCheckUtc != DateTime.MinValue && (nowUtc - st.LastLicCheckUtc).TotalSeconds < 10.0) {
+                return;
+            }
+            st.LastLicCheckUtc = nowUtc;
+            try {
+                Type gate = FindLicenseGateType();
+                if (gate == null) return;
+                // Leitura apenas via Load() (não altera license.dat)
+                MethodInfo mLoad = gate.GetMethod("Load", BindingFlags.Static | BindingFlags.NonPublic);
+                if (mLoad != null) {
+                    object stateObj = mLoad.Invoke(null, null);
+                    if (stateObj != null) {
+                        FieldInfo fStart = stateObj.GetType().GetField("StartUtc", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                        FieldInfo fHash = stateObj.GetType().GetField("Hash", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                        string hash = fHash != null ? (fHash.GetValue(stateObj) as string) : null;
+                        if (!string.IsNullOrEmpty(hash) && fStart != null) {
+                            DateTime su = (DateTime)fStart.GetValue(stateObj);
+                            if (su.Year >= 2020) {
+                                st.CachedHasStart = true;
+                                st.CachedStartUtc = DateTime.SpecifyKind(su, DateTimeKind.Utc);
+                            }
+                        }
+                    }
+                }
+                MethodInfo mAct = gate.GetMethod("IsActive", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+                if (mAct != null) {
+                    st.CachedLicActive = (bool)mAct.Invoke(null, null);
+                }
+            } catch { }
+        }
+
+        private static string FormatRemainingDays(DateTime expiresLocal, DateTime refDate) {
+            int diff = (int)Math.Floor((expiresLocal.Date - refDate.Date).TotalDays);
+            if (diff > 1) return diff + " dias restantes";
+            if (diff == 1) return "1 dia restante";
+            if (diff == 0) return "Vence hoje (último dia)";
+            int past = -diff;
+            return past == 1 ? "Vencida há 1 dia (na ref.)" : ("Vencida há " + past + " dias (na ref.)");
+        }
+
+        private static void UpdateLicenseChip(ShellState st) {
+            UpdateLicenseChip(st, false);
+        }
+
+        private static void UpdateLicenseChip(ShellState st, bool force) {
+            if (st == null) return;
+            RefreshLicenseCache(st, force);
+            bool active = st.CachedLicActive;
+            DateTime dispDate = GetDisplayDate(st);
+            string dispStr = dispDate.ToString("dd/MM/yyyy");
+            string shortTag = active ? "30 dias ativado" : "Licença pendente";
+            string statusLine = active ? "30 dias ativado • Local" : "Licença pendente";
+
+            StringBuilder tip = new StringBuilder();
+            tip.Append(active ? "Status: 30 dias ativado" : "Status: Licença pendente");
+            if (st.CachedHasStart) {
+                DateTime startLoc = st.CachedStartUtc.ToLocalTime();
+                DateTime expLoc = st.CachedStartUtc.AddDays(30).ToLocalTime();
+                tip.Append("\nAtivação: ").Append(startLoc.ToString("dd/MM/yyyy"));
+                tip.Append(" • Validade: ").Append(expLoc.ToString("dd/MM/yyyy"));
+                tip.Append("\n").Append(FormatRemainingDays(expLoc, dispDate));
+            }
+            tip.Append("\nData exibida: ").Append(dispStr).Append(st.UseCustomRefDate ? " (manual)" : " (atual)");
+            tip.Append("\nClique para abrir Licença & Data");
+            string tipText = tip.ToString();
+
             if (st.BtnLicenseTag != null) {
-                if (st.BtnLicenseTag.Text != shortTag) {
+                Size lsz = TextRenderer.MeasureText(shortTag, st.BtnLicenseTag.Font, new Size(220, 28), TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
+                int wantW = Math.Max(108, lsz.Width + 20);
+                if (st.BtnLicenseTag.Text != shortTag || st.BtnLicenseTag.Width != wantW) {
                     st.BtnLicenseTag.Text = shortTag;
-                    Size lsz = TextRenderer.MeasureText(shortTag, st.BtnLicenseTag.Font, new Size(180, 28), TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
-                    st.BtnLicenseTag.Width = Math.Max(74, lsz.Width + 18);
+                    st.BtnLicenseTag.Width = wantW;
                     LayoutAll(st);
                 }
-                st.Tips.SetToolTip(st.BtnLicenseTag, status + " — clique para suporte e licença");
+                st.Tips.SetToolTip(st.BtnLicenseTag, tipText);
             }
             if (st.SupportLicenseBadge != null) {
-                string btxt = status.StartsWith("Licença ativa") ? "Licença ativa • Local" : status;
-                if (st.SupportLicenseBadge.Text != btxt) {
-                    st.SupportLicenseBadge.Text = btxt;
-                    Size sz = TextRenderer.MeasureText(btxt, st.SupportLicenseBadge.Font, new Size(220, 26), TextFormatFlags.NoPadding);
-                    st.SupportLicenseBadge.Width = Math.Max(120, sz.Width + 24);
+                if (st.SupportLicenseBadge.Text != statusLine) {
+                    st.SupportLicenseBadge.Text = statusLine;
+                    Size sz = TextRenderer.MeasureText(statusLine, st.SupportLicenseBadge.Font, new Size(240, 26), TextFormatFlags.NoPadding);
+                    st.SupportLicenseBadge.Width = Math.Max(136, sz.Width + 26);
                     st.SupportLicenseBadge.Invalidate();
                 }
+                st.Tips.SetToolTip(st.SupportLicenseBadge, tipText);
+            }
+            if (st.VersionLabel != null) {
+                string vtxt = "Edição Desktop • " + dispStr;
+                if (st.VersionLabel.Text != vtxt) st.VersionLabel.Text = vtxt;
+            }
+        }
+
+        private static bool TryParseUserDate(string text, out DateTime result) {
+            result = DateTime.Now.Date;
+            string s = (text ?? "").Trim();
+            string[] fmts = new string[] { "dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd", "dd-MM-yyyy" };
+            for (int i = 0; i < fmts.Length; i++) {
+                if (DateTime.TryParseExact(s, fmts[i], CultureInfo.InvariantCulture, DateTimeStyles.None, out result)) {
+                    if (result.Year >= 2000 && result.Year <= 2099) {
+                        result = result.Date;
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static void ShowLicenseModal(ShellState st) {
+            if (st == null || st.Form == null || st.Form.IsDisposed) return;
+            UpdateLicenseChip(st, true);
+
+            using (Form dlg = new Form()) {
+                dlg.Tag = "was-custom-dialog";
+                dlg.Text = "Licença & Data — WAS A SENDER";
+                dlg.FormBorderStyle = FormBorderStyle.None;
+                dlg.StartPosition = FormStartPosition.CenterParent;
+                dlg.ClientSize = new Size(512, 434);
+                dlg.BackColor = WasPalette.BgCanvas;
+                dlg.ShowInTaskbar = false;
+                dlg.KeyPreview = true;
+                WasPalette.EnableDoubleBuffer(dlg);
+
+                Rectangle outerCard = new Rectangle(12, 12, dlg.ClientSize.Width - 24, dlg.ClientSize.Height - 24);
+                dlg.Paint += delegate(object s, PaintEventArgs e) {
+                    Graphics g = e.Graphics;
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+                    using (SolidBrush bg = new SolidBrush(WasPalette.BgCanvas)) g.FillRectangle(bg, dlg.ClientRectangle);
+                    using (Pen fp = new Pen(WasPalette.BorderStrong, 1f)) g.DrawRectangle(fp, 0, 0, dlg.Width - 1, dlg.Height - 1);
+                    using (GraphicsPath cp = WasPalette.RoundedRect(outerCard, 12)) {
+                        using (SolidBrush cb = new SolidBrush(WasPalette.BgCard)) g.FillPath(cb, cp);
+                        using (Pen bp = new Pen(WasPalette.BorderCard, 1f)) g.DrawPath(bp, cp);
+                    }
+                    // Badge de avião de papel (mesma identidade da tela de ativação)
+                    Rectangle badge = new Rectangle(30, 28, 36, 36);
+                    using (GraphicsPath bp2 = WasPalette.RoundedRect(badge, 9)) {
+                        WasPalette.FillPrimaryGradient(g, bp2, badge, false, false);
+                        using (Pen bpen = new Pen(WasPalette.AccentBorder, 1f)) g.DrawPath(bpen, bp2);
+                    }
+                    WasIcons.Draw(g, WasIconKind.Send, new RectangleF(39, 37, 18, 18), WasPalette.OnAccent, 1.8f);
+                    using (Font ft = WasPalette.FontUI(11.5f, FontStyle.Bold))
+                    using (Font fs = WasPalette.FontUI(8.0f, FontStyle.Regular)) {
+                        TextRenderer.DrawText(g, "Licença & Data", ft, new Rectangle(76, 28, 320, 20), WasPalette.TextPrimary,
+                            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+                        TextRenderer.DrawText(g, "WAS A SENDER • Status da sessão e data de referência", fs, new Rectangle(76, 48, 340, 16), WasPalette.TextMuted,
+                            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+                    }
+                    using (Pen sep = new Pen(WasPalette.GrayDark, 1f)) g.DrawLine(sep, 30, 76, dlg.ClientSize.Width - 30, 76);
+                };
+                dlg.MouseDown += delegate(object s, MouseEventArgs e) {
+                    if (e.Button == MouseButtons.Left && e.Y <= 76) StartDrag(dlg);
+                };
+
+                CircleIconButton btnX = new CircleIconButton {
+                    Icon = WasIconKind.Close,
+                    IsCloseButton = true,
+                    DrawBorder = false,
+                    UseRoundedRect = true,
+                    CornerRadius = 6,
+                    OuterColor = WasPalette.BgCard,
+                    Size = new Size(30, 28),
+                    Location = new Point(dlg.ClientSize.Width - 54, 30)
+                };
+                btnX.Click += delegate { dlg.Close(); };
+                dlg.Controls.Add(btnX);
+
+                // === CARD 1: STATUS REAL DA LICENÇA ===
+                RoundedCardPanel licCard = new RoundedCardPanel {
+                    CornerRadius = 10,
+                    FillColor = WasPalette.BgCardInner,
+                    BorderColor = WasPalette.GrayDark,
+                    ParentCanvasColor = WasPalette.BgCard,
+                    Bounds = new Rectangle(30, 90, dlg.ClientSize.Width - 60, 146)
+                };
+                Label lHead = new Label {
+                    Text = "Status da licença (30 dias)",
+                    ForeColor = WasPalette.TextPrimary,
+                    BackColor = WasPalette.BgCardInner,
+                    AutoSize = true,
+                    UseMnemonic = false,
+                    Location = new Point(14, 13)
+                };
+                WasPalette.LockFont(lHead, WasPalette.FontUI(9.2f, FontStyle.Bold));
+
+                OlivePillButton lPill = new OlivePillButton {
+                    Variant = PillVariant.BadgeOlive,
+                    CornerRadius = 999,
+                    OuterBackColor = WasPalette.BgCardInner,
+                    Text = "30 dias ativado",
+                    Size = new Size(124, 24),
+                    Location = new Point(licCard.Width - 138, 10),
+                    Cursor = Cursors.Default
+                };
+                lPill.SetUiFont(7.8f, FontStyle.Bold);
+
+                Label lInfo = new Label {
+                    ForeColor = WasPalette.TextSoft,
+                    BackColor = WasPalette.BgCardInner,
+                    UseMnemonic = false,
+                    AutoSize = false,
+                    Bounds = new Rectangle(14, 42, licCard.Width - 28, 56)
+                };
+                WasPalette.LockFont(lInfo, WasPalette.FontUI(8.4f, FontStyle.Regular));
+
+                OlivePillButton btnActivate = new OlivePillButton {
+                    Variant = PillVariant.SoftOlive,
+                    CornerRadius = 7,
+                    OuterBackColor = WasPalette.BgCardInner,
+                    Icon = WasIconKind.Key,
+                    Text = "Ativar / Renovar chave",
+                    Bounds = new Rectangle(14, 104, 184, 30)
+                };
+                btnActivate.SetUiFont(8.1f, FontStyle.Bold);
+
+                OlivePillButton btnRefresh = new OlivePillButton {
+                    Variant = PillVariant.GhostGray,
+                    CornerRadius = 7,
+                    OuterBackColor = WasPalette.BgCardInner,
+                    Text = "Atualizar status",
+                    Bounds = new Rectangle(206, 104, 120, 30)
+                };
+                btnRefresh.SetUiFont(8.1f, FontStyle.Bold);
+
+                licCard.Controls.AddRange(new Control[] { lHead, lPill, lInfo, btnActivate, btnRefresh });
+                dlg.Controls.Add(licCard);
+
+                // === CARD 2: CONTROLE DE DATA DE REFERÊNCIA ===
+                RoundedCardPanel dateCard = new RoundedCardPanel {
+                    CornerRadius = 10,
+                    FillColor = WasPalette.BgCardInner,
+                    BorderColor = WasPalette.GrayDark,
+                    ParentCanvasColor = WasPalette.BgCard,
+                    Bounds = new Rectangle(30, 248, dlg.ClientSize.Width - 60, 122)
+                };
+                Label dHead = new Label {
+                    Text = "Atualizar data exibida",
+                    ForeColor = WasPalette.TextPrimary,
+                    BackColor = WasPalette.BgCardInner,
+                    AutoSize = true,
+                    UseMnemonic = false,
+                    Location = new Point(14, 12)
+                };
+                WasPalette.LockFont(dHead, WasPalette.FontUI(9.2f, FontStyle.Bold));
+
+                Label dMode = new Label {
+                    ForeColor = WasPalette.TextMuted,
+                    BackColor = WasPalette.BgCardInner,
+                    AutoSize = false,
+                    TextAlign = ContentAlignment.MiddleRight,
+                    UseMnemonic = false,
+                    Bounds = new Rectangle(dateCard.Width - 170, 12, 156, 18)
+                };
+                WasPalette.LockFont(dMode, WasPalette.FontUI(7.6f, FontStyle.Regular));
+
+                Panel inputWrap = new Panel {
+                    BackColor = WasPalette.BgInput,
+                    Bounds = new Rectangle(14, 39, 130, 32)
+                };
+                inputWrap.Paint += delegate(object s, PaintEventArgs e) {
+                    using (Pen p = new Pen(WasPalette.BorderStrong, 1f)) {
+                        e.Graphics.DrawRectangle(p, 0, 0, inputWrap.Width - 1, inputWrap.Height - 1);
+                    }
+                };
+                TextBox txtDate = new TextBox {
+                    BorderStyle = BorderStyle.None,
+                    BackColor = WasPalette.BgInput,
+                    ForeColor = WasPalette.TextPrimary,
+                    TextAlign = HorizontalAlignment.Center,
+                    MaxLength = 10,
+                    Text = GetDisplayDate(st).ToString("dd/MM/yyyy"),
+                    Bounds = new Rectangle(6, 7, 118, 18)
+                };
+                try { txtDate.Font = new Font("Consolas", 9.6f, FontStyle.Regular); }
+                catch { txtDate.Font = WasPalette.FontUI(9.2f, FontStyle.Regular); }
+                inputWrap.Controls.Add(txtDate);
+
+                CircleIconButton btnCal = new CircleIconButton {
+                    Icon = WasIconKind.Calendar,
+                    DrawBorder = true,
+                    UseRoundedRect = true,
+                    CornerRadius = 7,
+                    OuterColor = WasPalette.BgCardInner,
+                    Bounds = new Rectangle(150, 39, 32, 32)
+                };
+                st.Tips.SetToolTip(btnCal, "Escolher data no calendário");
+
+                OlivePillButton btnApplyDate = new OlivePillButton {
+                    Variant = PillVariant.PrimaryOlive,
+                    CornerRadius = 7,
+                    OuterBackColor = WasPalette.BgCardInner,
+                    Text = "Aplicar data",
+                    Bounds = new Rectangle(190, 39, 118, 32)
+                };
+                btnApplyDate.SetUiFont(8.1f, FontStyle.Bold);
+
+                OlivePillButton btnToday = new OlivePillButton {
+                    Variant = PillVariant.GhostGray,
+                    CornerRadius = 7,
+                    OuterBackColor = WasPalette.BgCardInner,
+                    Text = "Usar data atual",
+                    Bounds = new Rectangle(316, 39, 122, 32)
+                };
+                btnToday.SetUiFont(8.0f, FontStyle.Bold);
+
+                Label dFeedback = new Label {
+                    Text = "Salva localmente em ui-prefs.json. Altera apenas a exibição/referência visual (não modifica o relógio do Windows nem a proteção WasLicensing.dll).",
+                    ForeColor = WasPalette.TextMuted,
+                    BackColor = WasPalette.BgCardInner,
+                    UseMnemonic = false,
+                    AutoSize = false,
+                    Bounds = new Rectangle(14, 79, dateCard.Width - 28, 34)
+                };
+                WasPalette.LockFont(dFeedback, WasPalette.FontUI(7.5f, FontStyle.Regular));
+
+                dateCard.Controls.AddRange(new Control[] { dHead, dMode, inputWrap, btnCal, btnApplyDate, btnToday, dFeedback });
+                dlg.Controls.Add(dateCard);
+
+                // === RODAPÉ DO MODAL ===
+                OlivePillButton btnGoSupport = new OlivePillButton {
+                    Variant = PillVariant.GhostGray,
+                    CornerRadius = 7,
+                    OuterBackColor = WasPalette.BgCard,
+                    Icon = WasIconKind.Chat,
+                    Text = "Ir para Suporte",
+                    Bounds = new Rectangle(30, 380, 138, 32)
+                };
+                btnGoSupport.SetUiFont(8.1f, FontStyle.Bold);
+                btnGoSupport.Click += delegate {
+                    dlg.Close();
+                    SwitchView(st, 3);
+                };
+
+                OlivePillButton btnClose = new OlivePillButton {
+                    Variant = PillVariant.SoftOlive,
+                    CornerRadius = 7,
+                    OuterBackColor = WasPalette.BgCard,
+                    Text = "Fechar",
+                    Bounds = new Rectangle(dlg.ClientSize.Width - 126, 380, 96, 32)
+                };
+                btnClose.SetUiFont(8.2f, FontStyle.Bold);
+                btnClose.Click += delegate { dlg.Close(); };
+                dlg.Controls.AddRange(new Control[] { btnGoSupport, btnClose });
+
+                MethodInvoker syncModal = delegate {
+                    bool act = st.CachedLicActive;
+                    DateTime refD = GetDisplayDate(st);
+                    lPill.Text = act ? "30 dias ativado" : "Licença pendente";
+                    Size psz = TextRenderer.MeasureText(lPill.Text, lPill.Font, new Size(200, 24), TextFormatFlags.NoPadding);
+                    lPill.Width = Math.Max(110, psz.Width + 24);
+                    lPill.Left = licCard.Width - lPill.Width - 14;
+                    lPill.Invalidate();
+
+                    string line1 = "Ativação: " + (st.CachedHasStart ? st.CachedStartUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "Não registrada");
+                    string line2 = "Validade (30 dias): " + (st.CachedHasStart ? st.CachedStartUtc.AddDays(30).ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "—");
+                    string line3 = "Cálculo (ref. " + refD.ToString("dd/MM/yyyy") + "): " +
+                        (st.CachedHasStart ? FormatRemainingDays(st.CachedStartUtc.AddDays(30).ToLocalTime(), refD) : "Aguardando ativação por chave");
+                    lInfo.Text = line1 + "\r\n" + line2 + "\r\n" + line3;
+                    dMode.Text = st.UseCustomRefDate ? "Modo: data manual" : "Modo: data atual";
+                    if (!st.UseCustomRefDate && !txtDate.Focused) txtDate.Text = refD.ToString("dd/MM/yyyy");
+                };
+
+                btnRefresh.Click += delegate {
+                    UpdateLicenseChip(st, true);
+                    syncModal();
+                    dFeedback.ForeColor = WasPalette.TextSoft;
+                    dFeedback.Text = "Status da licença atualizado agora.";
+                };
+                btnActivate.Click += delegate {
+                    UpdateLicenseChip(st, true);
+                    if (st.CachedLicActive && st.CachedHasStart) {
+                        string exp = st.CachedStartUtc.AddDays(30).ToLocalTime().ToString("dd/MM/yyyy HH:mm");
+                        MessageBox.Show(dlg,
+                            "Sua licença de 30 dias já está ativa (válida até " + exp + ").\r\nQuando vencer, a janela de ativação solicitará automaticamente uma nova chave do Keygen.",
+                            "WAS A SENDER — Licença", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        return;
+                    }
+                    try {
+                        Type gate = FindLicenseGateType();
+                        if (gate != null) {
+                            MethodInfo mEns = gate.GetMethod("EnsureActivated", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+                            if (mEns != null) mEns.Invoke(null, null);
+                        }
+                    } catch { }
+                    UpdateLicenseChip(st, true);
+                    syncModal();
+                };
+                btnCal.Click += delegate {
+                    MonthCalendar mc = new MonthCalendar();
+                    mc.MaxSelectionCount = 1;
+                    DateTime cur;
+                    mc.SetDate(TryParseUserDate(txtDate.Text, out cur) ? cur : GetDisplayDate(st));
+                    ToolStripControlHost host = new ToolStripControlHost(mc);
+                    host.Margin = Padding.Empty;
+                    host.Padding = Padding.Empty;
+                    ToolStripDropDown dd = new ToolStripDropDown();
+                    dd.Padding = Padding.Empty;
+                    dd.Items.Add(host);
+                    mc.DateSelected += delegate(object ms, DateRangeEventArgs me) {
+                        txtDate.Text = me.Start.ToString("dd/MM/yyyy");
+                        dd.Close();
+                    };
+                    dd.Show(btnCal, new Point(0, btnCal.Height + 2));
+                };
+                btnApplyDate.Click += delegate {
+                    DateTime parsed;
+                    if (!TryParseUserDate(txtDate.Text, out parsed)) {
+                        dFeedback.ForeColor = WasPalette.CloseHoverIcon;
+                        dFeedback.Text = "Data inválida. Use o formato dd/MM/aaaa (ex.: 17/12/2026) ou clique no calendário.";
+                        return;
+                    }
+                    st.UseCustomRefDate = true;
+                    st.CustomRefDate = parsed;
+                    SaveUiPrefs(true, parsed);
+                    txtDate.Text = parsed.ToString("dd/MM/yyyy");
+                    UpdateLicenseChip(st, false);
+                    syncModal();
+                    dFeedback.ForeColor = WasPalette.TextSoft;
+                    dFeedback.Text = "Data atualizada para " + parsed.ToString("dd/MM/yyyy") + " e salva localmente (sem alterar license.dat).";
+                };
+                btnToday.Click += delegate {
+                    st.UseCustomRefDate = false;
+                    st.CustomRefDate = DateTime.Now.Date;
+                    SaveUiPrefs(false, DateTime.Now.Date);
+                    txtDate.Text = DateTime.Now.Date.ToString("dd/MM/yyyy");
+                    UpdateLicenseChip(st, false);
+                    syncModal();
+                    dFeedback.ForeColor = WasPalette.TextSoft;
+                    dFeedback.Text = "Data restaurada para a data atual (" + DateTime.Now.Date.ToString("dd/MM/yyyy") + ").";
+                };
+                dlg.KeyDown += delegate(object s, KeyEventArgs e) {
+                    if (e.KeyCode == Keys.Escape) dlg.Close();
+                };
+
+                syncModal();
+                dlg.ShowDialog(st.Form);
             }
         }
 
@@ -2089,6 +2556,7 @@ namespace WasVisual {
             st.SearchEntries.Add(new SearchEntry { Title = "Envio Chat", Subtitle = "Seção", Keywords = "contato numero disparo individual chat mensagem", Execute = delegate { SwitchView(st, 0); } });
             st.SearchEntries.Add(new SearchEntry { Title = "Envio Grupos", Subtitle = "Seção", Keywords = "grupo disparo mensagem massa", Execute = delegate { SwitchView(st, 1); } });
             st.SearchEntries.Add(new SearchEntry { Title = "Ferramentas", Subtitle = "Seção", Keywords = "catalogo ferramentas uteis extrator utilidades", Execute = delegate { SwitchView(st, 2); } });
+            st.SearchEntries.Add(new SearchEntry { Title = "Licença & Data", Subtitle = "Sistema", Keywords = "licenca 30 dias ativado data validade chave renovar referencia", Execute = delegate { ShowLicenseModal(st); } });
             st.SearchEntries.Add(new SearchEntry { Title = "Agendamentos de Envio", Subtitle = "Ferramenta", Keywords = "agendar agenda horario schedule", Execute = delegate { OpenSchedules(st.Form); } });
             st.SearchEntries.Add(new SearchEntry { Title = "Contas & Proxies", Subtitle = "Config", Keywords = "conta sessao proxy multi conta", Execute = delegate { TriggerClick(Field<Control>(st.Form, "materialButton34")); } });
             st.SearchEntries.Add(new SearchEntry { Title = "Configurações Gerais", Subtitle = "Config", Keywords = "configuracao chrome driver cache bloqueio", Execute = delegate { TriggerClick(Field<Control>(st.Form, "materialButton31")); } });

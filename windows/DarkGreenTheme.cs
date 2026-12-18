@@ -435,6 +435,7 @@ namespace WasVisual {
 
         private static void ApplyInternal(Form form) {
             if (form == null || form.IsDisposed || IsBrowserWindow(form)) return;
+            if (string.Equals(form.Tag as string, "was-custom-dialog", StringComparison.Ordinal)) return;
             if (IsActivationDialog(form)) {
                 FormTrack actTr = TrackedForms.GetOrCreateValue(form);
                 if (!actTr.ActivationStyled) {

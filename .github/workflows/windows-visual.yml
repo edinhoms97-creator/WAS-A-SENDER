@@ -99,7 +99,8 @@ jobs:
           4. Para salvar ou restaurar modelos de mensagem com anexos (.wasmsg), use os botões SALVAR e ABRIR no card de Anexos (ou na aba Suporte & .wasmsg). Ao salvar, todas as mensagens preenchidas (1 a 5) e seus anexos da seção atual são gravados de uma só vez; ao abrir, todas são restauradas automaticamente (modelos antigos de 1 mensagem continuam compatíveis).
           5. Na aba Contatos, o botão "Adicionar" continua permitindo colar vários números de uma vez.
           6. Na aba Ferramentas, a grade 4x5 original foi mantida com os 20 ícones atualizados, escala padrão em 95% e controle rápido (- / 95% / +).
-          7. Não remova "DiasSender.exe" nem "ScheduleChecker.exe": eles garantem a execução dos envios agendados.
+          7. Na barra superior, o indicador "30 dias ativado" (e o selo em Suporte & .wasmsg / rodapé da barra lateral) abre o painel "Licença & Data", mostrando a data real de ativação, validade de 30 dias e controle para atualizar/salvar localmente a data de referência exibida (sem alterar o relógio do Windows nem a proteção WasLicensing.dll).
+          8. Não remova "DiasSender.exe" nem "ScheduleChecker.exe": eles garantem a execução dos envios agendados.
 
           NOTA DE SEGURANÇA:
           Este pacote contém apenas o aplicativo cliente. O gerador de chaves privado (Keygen.exe) NÃO está incluído neste ZIP por segurança; continue utilizando o seu Keygen original.
@@ -146,6 +147,9 @@ jobs:
           - **Nova skin e shell desktop (`1360x820`)**:
             - Janela inicial exata de `1360x820` (mínimo `1024x680`, ajustada automaticamente em monitores menores).
             - Barra superior de largura total (`52px`), barra lateral (`208px`) com indicador de tela ativa e painel em **3 colunas** (**Contatos/Grupos** | **Mensagem** | **Anexos**) com rodapé de **Configurações de atraso**.
+          - **Indicador de licença "30 dias ativado" e controle de data (`Licença & Data`)**:
+            - A barra superior exibe **"30 dias ativado"** quando a licença real (`WasLicensing.dll`) está válida (e **"30 dias ativado • Local"** em **Suporte & .wasmsg**).
+            - Clicar em **"30 dias ativado"** (ou na data no rodapé da barra lateral) abre o modal **Licença & Data** com a data real de ativação, validade de 30 dias, cálculo dos dias restantes, botão para atualizar/renovar por chave (`EnsureActivated`) e controle para **atualizar a data exibida/de referência** (digitando `dd/MM/aaaa` ou pelo calendário), salva localmente em `%LOCALAPPDATA%\WAS A SENDER\ui-prefs.json` sem modificar o relógio do Windows nem `license.dat`.
           - **Aba Ferramentas**: grade **4×5** idêntica à versão anterior, atualizando **apenas os 20 ícones**, com **escala padrão em 95%** e controle discreto (`−` / `95%` / `+`, de 70% a 140%).
           - **Contatos — botão Adicionar preservado**: continua abrindo o importador/colagem de vários números de uma vez (`importNumbersToolStripMenuItem`).
           - **Suporte & .wasmsg preservado**: mantém exatamente o layout atual, o QR Code oficial clicável e escaneável (`https://wa.link/kaaa1v`), WhatsApp (`5511977888609`) e e-mail (`smartmacro77@gmail.com`).

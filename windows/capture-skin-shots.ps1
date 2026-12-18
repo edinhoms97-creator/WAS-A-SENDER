@@ -169,6 +169,54 @@ public static class CaptureSkinShots {
       Pump(700);
       SaveShot(main, Path.Combine(outDir, "tela-suporte-wasmsg.png"));
 
+      // Abre o modal "Licenca & Data" clicando no indicador "30 dias ativado" da topbar, testa data e captura
+      Control[] licBtns = main.Controls.Find("wasLicenseTagBtn", true);
+      if (licBtns.Length > 0) {
+        bool modalHandled = false;
+        EventHandler onLicIdle = null;
+        onLicIdle = delegate {
+          if (modalHandled) return;
+          foreach (Form of in Application.OpenForms) {
+            if (of != main && of.Visible && of.Text != null && of.Text.IndexOf("WAS A SENDER") >= 0 &&
+                string.Equals(of.Tag as string, "was-custom-dialog", StringComparison.Ordinal)) {
+              modalHandled = true;
+              Application.Idle -= onLicIdle;
+              Pump(450);
+              SaveShot(of, Path.Combine(outDir, "tela-licenca-data.png"));
+              // Testa aplicacao de data manual e persistencia em ui-prefs.json
+              TextBox dtBox = null;
+              Control applyBtn = null;
+              foreach (Control cc in of.Controls) {
+                foreach (Control sc in cc.Controls) {
+                  foreach (Control tc in sc.Controls) {
+                    if (tc is TextBox && ((TextBox)tc).MaxLength == 10) dtBox = (TextBox)tc;
+                  }
+                  if (sc.Text == "Aplicar data") applyBtn = sc;
+                }
+              }
+              if (dtBox != null && applyBtn != null) {
+                dtBox.Text = "25/12/2026";
+                var mc = applyBtn.GetType().GetMethod("OnClick", BindingFlags.Instance | BindingFlags.NonPublic);
+                if (mc != null) mc.Invoke(applyBtn, new object[] { EventArgs.Empty });
+                Pump(250);
+                string prefsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WAS A SENDER", "ui-prefs.json");
+                string prefsTxt = File.Exists(prefsPath) ? File.ReadAllText(prefsPath).Replace("\r", "").Replace("\n", " ") : "MISSING";
+                Log("DATE_PREFS=" + prefsTxt);
+                SaveShot(of, Path.Combine(outDir, "tela-licenca-data-atualizada.png"));
+              }
+              of.Close();
+              break;
+            }
+          }
+        };
+        Application.Idle += onLicIdle;
+        var clickM = licBtns[0].GetType().GetMethod("OnClick", BindingFlags.Instance | BindingFlags.NonPublic);
+        Log("LIC_TAG_TEXT=" + licBtns[0].Text);
+        if (clickM != null) clickM.Invoke(licBtns[0], new object[] { EventArgs.Empty });
+        Pump(400);
+        SaveShot(main, Path.Combine(outDir, "tela-pos-data.png"));
+      }
+
       // Verifica 1024x680 (mínimo)
       main.Size = new Size(1024, 680);
       main.Location = new Point(20, 20);
