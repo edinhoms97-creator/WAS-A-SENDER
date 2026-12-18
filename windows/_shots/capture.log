@@ -1,0 +1,11 @@
+﻿00:55:00.781 RES 1600x900 rc=0
+00:55:00.797 WORK_AREA=1600x860
+00:55:02.096 SHOT tela-ativacao-key.png 646x347
+00:55:02.190 ACTIVATED=True
+00:55:05.305 INITIAL_SIZE=1600x860 STATE=Maximized
+00:55:06.244 SHOT tela-envio-chat.png 1328x768
+00:55:07.480 SHOT tela-envio-grupos.png 1328x768
+00:55:10.517 SHOT tela-ferramentas.png 1328x768
+00:55:11.737 SHOT tela-suporte-wasmsg.png 1328x768
+00:55:12.915 SHOT tela-envio-chat-1024.png 1024x680
+00:55:12.915 ALL_DONE
