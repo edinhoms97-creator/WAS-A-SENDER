@@ -1,0 +1,23 @@
+﻿01:40:14.227 RES 1600x900 rc=0
+01:40:15.212 SHOT tela-ativacao.png 646x347
+01:40:15.212 SHOT crop-ativar.png 606x186
+01:40:15.212 ACT_CORNER at=45,264 px=#0f0f10 card=#0f0f10
+01:40:15.306 ACTIVATED=True
+01:40:16.120 FATAL System.Reflection.TargetInvocationException: Exception has been thrown by the target of an invocation. ---> System.TypeInitializationException: The type initializer for 'WASender.Strings' threw an exception. ---> System.IO.DirectoryNotFoundException: Could not find a part of the path 'D:\a\WAS-A-SENDER\WAS-A-SENDER\languages\Portuguese.json'.
+   at System.IO.__Error.WinIOError(Int32 errorCode, String maybeFullPath)
+   at System.IO.FileStream.Init(String path, FileMode mode, FileAccess access, Int32 rights, Boolean useRights, FileShare share, Int32 bufferSize, FileOptions options, SECURITY_ATTRIBUTES secAttrs, String msgPath, Boolean bFromProxy, Boolean useLongPath, Boolean checkHost)
+   at System.IO.FileStream..ctor(String path, FileMode mode, FileAccess access, FileShare share, Int32 bufferSize, FileOptions options, String msgPath, Boolean bFromProxy, Boolean useLongPath, Boolean checkHost)
+   at System.IO.StreamReader..ctor(String path, Encoding encoding, Boolean detectEncodingFromByteOrderMarks, Int32 bufferSize, Boolean checkHost)
+   at System.IO.StreamReader..ctor(String path)
+   at WASender.Strings.LoadLanguageJson()
+   at WASender.Strings.GetValue(String name)
+   at WASender.Strings..cctor()
+   --- End of inner exception stack trace ---
+   at WASender.WaSenderForm..ctor(String[] args)
+   --- End of inner exception stack trace ---
+   at System.RuntimeMethodHandle.InvokeMethod(Object target, Object[] arguments, Signature sig, Boolean constructor)
+   at System.Reflection.RuntimeConstructorInfo.Invoke(BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+   at System.RuntimeType.CreateInstanceImpl(BindingFlags bindingAttr, Binder binder, Object[] args, CultureInfo culture, Object[] activationAttributes, StackCrawlMark& stackMark)
+   at System.Activator.CreateInstance(Type type, BindingFlags bindingAttr, Binder binder, Object[] args, CultureInfo culture, Object[] activationAttributes)
+   at System.Activator.CreateInstance(Type type, Object[] args)
+   at WasStabilityTest.Main(String[] args)
