@@ -16,15 +16,10 @@ on:
       - windows/test-visual.ps1
       - windows/test-tools-dashboard.ps1
       - windows/test-saved-messages.ps1
-      - windows/capture-skin-shots.ps1
   workflow_dispatch:
     inputs:
       publish_release:
         description: 'Publicar Release pública (somente cliente, sem Keygen)'
-        type: boolean
-        default: false
-      capture_shots:
-        description: 'Capturar screenshots de verificação visual'
         type: boolean
         default: false
       release_tag:
