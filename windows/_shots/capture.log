@@ -1,11 +1,16 @@
-﻿01:03:23.548 RES 1600x900 rc=0
-01:03:23.563 WORK_AREA=1600x860
-01:03:24.930 SHOT tela-ativacao-key.png 646x347
-01:03:25.055 ACTIVATED=True
-01:03:28.501 INITIAL_SIZE=1360x820 LOC=120,20 STATE=Normal
-01:03:28.985 SHOT tela-envio-chat.png 1360x820
-01:03:30.245 SHOT tela-envio-grupos.png 1360x820
-01:03:33.255 SHOT tela-ferramentas.png 1360x820
-01:03:34.474 SHOT tela-suporte-wasmsg.png 1360x820
-01:03:35.657 SHOT tela-envio-chat-1024.png 1024x680
-01:03:35.657 ALL_DONE
+﻿01:08:41.533 RES 1600x900 rc=0
+01:08:41.549 WORK_AREA=1600x860
+01:08:42.893 SHOT tela-ativacao-key.png 646x347
+01:08:42.987 ACTIVATED=True
+01:08:46.412 INITIAL_SIZE=1360x820 LOC=120,20 STATE=Normal
+01:08:46.928 SHOT tela-envio-chat.png 1360x820
+01:08:48.211 SHOT tela-envio-grupos.png 1360x820
+01:08:51.255 SHOT tela-ferramentas.png 1360x820
+01:08:52.443 SHOT tela-suporte-wasmsg.png 1360x820
+01:08:52.443 LIC_TAG_TEXT=30 dias ativado
+01:08:53.429 SHOT tela-licenca-data.png 512x434
+01:08:53.710 DATE_PREFS={   "useCustomDate": true,   "referenceDate": "2026-12-25" } 
+01:08:54.132 SHOT tela-licenca-data-atualizada.png 512x434
+01:08:55.008 SHOT tela-pos-data.png 1360x820
+01:08:56.207 SHOT tela-envio-chat-1024.png 1024x680
+01:08:56.207 ALL_DONE
