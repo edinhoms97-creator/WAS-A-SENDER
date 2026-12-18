@@ -136,11 +136,19 @@ namespace WasVisual {
             } finally {
                 form.ResumeLayout(true);
             }
-            // Refina layout após Shown (quando DPI / WindowState / handles estão prontos)
+            // Refina tamanho exato (1360x820) e layout após Shown (evita Maximized herdado do WaSenderForm)
             form.Shown += delegate {
                 try {
+                    AdjustInitialWindowBounds(form);
                     LayoutAll(st);
                     RefreshDynamic(form);
+                    form.BeginInvoke((MethodInvoker)delegate {
+                        try {
+                            AdjustInitialWindowBounds(form);
+                            LayoutAll(st);
+                            RefreshDynamic(form);
+                        } catch { }
+                    });
                 } catch { }
             };
         }
@@ -210,13 +218,18 @@ namespace WasVisual {
             try {
                 form.MinimumSize = new Size(1024, 680);
                 Rectangle wa = Screen.FromControl(form).WorkingArea;
+                if (wa.Width < 300 || wa.Height < 300) wa = Screen.PrimaryScreen.WorkingArea;
                 int w = (wa.Width >= 1360) ? 1360 : Math.Max(1024, wa.Width);
                 int h = (wa.Height >= 820) ? 820 : Math.Max(680, wa.Height);
-                if (form.WindowState == FormWindowState.Normal) {
-                    form.Size = new Size(w, h);
-                    form.Location = new Point(
-                        wa.X + Math.Max(0, (wa.Width - w) / 2),
-                        wa.Y + Math.Max(0, (wa.Height - h) / 2));
+                if (form.WindowState != FormWindowState.Normal) {
+                    form.WindowState = FormWindowState.Normal;
+                }
+                Rectangle target = new Rectangle(
+                    wa.X + Math.Max(0, (wa.Width - w) / 2),
+                    wa.Y + Math.Max(0, (wa.Height - h) / 2),
+                    w, h);
+                if (form.Bounds != target) {
+                    form.Bounds = target;
                 }
             } catch { }
         }
@@ -445,9 +458,9 @@ namespace WasVisual {
             st.BtnTopAccounts = new OlivePillButton {
                 Variant = PillVariant.TopAction,
                 Icon = WasIconKind.User,
-                Text = "CONTAS",
+                Text = "Contas",
                 CornerRadius = 7,
-                Size = new Size(88, 30)
+                Size = new Size(82, 30)
             };
             st.BtnTopAccounts.SetUiFont(8.4f, FontStyle.Bold);
             st.BtnTopAccounts.Click += delegate { TriggerClick(Field<Control>(st.Form, "materialButton34")); };
@@ -1006,6 +1019,7 @@ namespace WasVisual {
                 if (ts.AttachGroups[i] != null) {
                     // Preserva dataGridView1..10.Parent == groupBox1..10 e wasSalvarModelo/wasAbrirModelo intactos
                     ts.AttachGroups[i].Tag = "was-attach-host";
+                    ts.AttachGroups[i].FlatStyle = FlatStyle.Flat;
                     ts.AttachGroups[i].Text = "";
                     ts.AttachGroups[i].BackColor = WasPalette.BgCard;
                     ts.AttachGroups[i].Anchor = AnchorStyles.None;
@@ -1021,7 +1035,7 @@ namespace WasVisual {
                     if (ts.AttachAddBtns[i] != null) {
                         ts.AttachAddBtns[i].Anchor = AnchorStyles.None;
                         ts.AttachAddBtns[i].AutoSize = false;
-                        ts.AttachAddBtns[i].Text = "+ ADICIONAR ANEXO";
+                        ts.AttachAddBtns[i].Text = "ADICIONAR ANEXO";
                     }
                 }
 
@@ -1051,7 +1065,7 @@ namespace WasVisual {
                         if (ts.PollAddBtns[i] != null) {
                             ts.PollAddBtns[i].Anchor = AnchorStyles.None;
                             ts.PollAddBtns[i].AutoSize = false;
-                            ts.PollAddBtns[i].Text = "+ ENQUETE";
+                            ts.PollAddBtns[i].Text = "ENQUETE";
                             if (ts.PollAddBtns[i].Parent != ts.PollGroups[i]) ts.PollGroups[i].Controls.Add(ts.PollAddBtns[i]);
                         }
                         if (ts.PollBrowsers[i] != null) {
@@ -1770,9 +1784,9 @@ namespace WasVisual {
                 y += 44;
             }
             int sh = st.Sidebar.Height;
-            st.NavButtons[4].Bounds = new Rectangle(12, Math.Max(y + 18, sh - 110), sw - 25, 38);
-            st.NavButtons[5].Bounds = new Rectangle(12, Math.Max(y + 62, sh - 66), sw - 25, 38);
-            st.VersionLabel.Bounds = new Rectangle(16, Math.Max(y + 104, sh - 22), sw - 28, 16);
+            st.NavButtons[4].Bounds = new Rectangle(12, Math.Max(y + 18, sh - 114), sw - 25, 38);
+            st.NavButtons[5].Bounds = new Rectangle(12, Math.Max(y + 62, sh - 70), sw - 25, 38);
+            st.VersionLabel.Bounds = new Rectangle(16, Math.Max(y + 104, sh - 26), sw - 28, 16);
 
             // Topbar (52px largura total)
             int tw = st.Topbar.ClientSize.Width;
@@ -1780,6 +1794,8 @@ namespace WasVisual {
             int rx = tw - 12;
             rx -= st.BtnClose.Width; st.BtnClose.Location = new Point(rx, 12);
             rx -= st.BtnMax.Width + 2; st.BtnMax.Location = new Point(rx, 12);
+            WasIconKind wantMaxIcon = st.Form.WindowState == FormWindowState.Maximized ? WasIconKind.Restore : WasIconKind.Maximize;
+            if (st.BtnMax.Icon != wantMaxIcon) { st.BtnMax.Icon = wantMaxIcon; st.BtnMax.Invalidate(); }
             rx -= st.BtnMin.Width + 2; st.BtnMin.Location = new Point(rx, 12);
             rx -= 10;
             rx -= st.BtnLicenseTag.Width; st.BtnLicenseTag.Location = new Point(rx, 12);
@@ -1849,9 +1865,17 @@ namespace WasVisual {
             int delayH = stackDelayBtns ? 150 : 112;
             int topH = Math.Max(260, h - delayH - gap);
 
-            int leftW = Math.Max(248, Math.Min(300, (int)(w * 0.265)));
-            int attachW = Math.Max(228, Math.Min(272, (int)(w * 0.235)));
-            int centerW = Math.Max(280, w - leftW - attachW - gap * 2);
+            int leftW = Math.Max(208, Math.Min(300, (int)(w * 0.265)));
+            int attachW = Math.Max(196, Math.Min(272, (int)(w * 0.235)));
+            int centerW = Math.Max(220, w - leftW - attachW - gap * 2);
+            if (leftW + centerW + attachW + gap * 2 > w) {
+                int over = leftW + centerW + attachW + gap * 2 - w;
+                int cutL = Math.Min(over / 2, Math.Max(0, leftW - 190));
+                int cutA = Math.Min(over - cutL, Math.Max(0, attachW - 180));
+                leftW -= cutL;
+                attachW -= cutA;
+                centerW = Math.Max(180, w - leftW - attachW - gap * 2);
+            }
 
             ts.LeftCard.Bounds = new Rectangle(0, 0, leftW, topH);
             ts.MsgCard.Bounds = new Rectangle(leftW + gap, 0, centerW, topH);
@@ -1891,10 +1915,20 @@ namespace WasVisual {
             ts.MsgTitle.Location = new Point(pad, 13);
             ts.FormatBar.Bounds = new Rectangle(pad, 39, ciw, 34);
             int fx = 6;
+            Control moreBtn = ts.FormatBtns.Count > 0 ? ts.FormatBtns[ts.FormatBtns.Count - 1] : null;
+            int moreReserve = (moreBtn != null) ? (moreBtn.Width + 10) : 6;
             for (int i = 0; i < ts.FormatBtns.Count; i++) {
                 Control fb = ts.FormatBtns[i];
+                bool isMore = (fb == moreBtn);
                 if (i == 4) fx += 12; // espaço para divisória vertical
-                if (fx + fb.Width <= ts.FormatBar.Width - 6) {
+                int limit = isMore ? (ts.FormatBar.Width - 6) : (ts.FormatBar.Width - moreReserve);
+                if (isMore && fx + fb.Width <= limit) {
+                    fb.Visible = true;
+                    fb.Location = new Point(fx, 4);
+                } else if (isMore) {
+                    fb.Visible = true;
+                    fb.Location = new Point(Math.Max(6, ts.FormatBar.Width - fb.Width - 6), 4);
+                } else if (fx + fb.Width <= limit) {
                     fb.Visible = true;
                     fb.Location = new Point(fx, 4);
                     fx += fb.Width + (i < 4 ? 2 : 3);
@@ -1903,13 +1937,15 @@ namespace WasVisual {
                 }
             }
 
-            // 5 abas underline (Mensagem 1..5)
+            // 5 abas underline (Mensagem 1..5, ou Msg 1..5 em janelas estreitas)
             int tabY = 81;
             int tabGap = 6;
-            int tabW = Math.Max(56, (ciw - tabGap * 4) / 5);
+            int tabW = Math.Max(42, (ciw - tabGap * 4) / 5);
             for (int i = 0; i < 5; i++) {
                 int tx = pad + i * (tabW + tabGap);
                 int tw2 = (i == 4) ? (pad + ciw - tx) : tabW;
+                string wantLabel = (tw2 < 76) ? ("Msg " + (i + 1)) : ("Mensagem " + (i + 1));
+                if (ts.MsgTabs[i].Text != wantLabel) ts.MsgTabs[i].Text = wantLabel;
                 ts.MsgTabs[i].Bounds = new Rectangle(tx, tabY, tw2, 28);
             }
             ts.MsgTabLineY = tabY + 28;
@@ -1952,6 +1988,13 @@ namespace WasVisual {
                     int gTop = 42;
                     int gH = Math.Max(30, btnTop - gTop - 10);
                     ts.AttachGrids[i].Bounds = new Rectangle(1, gTop, Math.Max(60, aw - 2), gH);
+                }
+                for (int ci = 0; ci < ag.Controls.Count; ci++) {
+                    Control ach = ag.Controls[ci];
+                    if (ach != ts.AttachAddBtns[i] && ach != ts.AttachGrids[i] &&
+                        ach.Name != "wasSalvarModelo" && ach.Name != "wasAbrirModelo") {
+                        ach.Visible = false;
+                    }
                 }
                 ag.Invalidate();
             }
@@ -2007,10 +2050,10 @@ namespace WasVisual {
                     pg.Bounds = new Rectangle(0, txtH + vGap, pw, pollH);
                     int pgw = pg.ClientSize.Width;
                     if (ts.PollAddBtns[i] != null) {
-                        ts.PollAddBtns[i].Bounds = new Rectangle(12, Math.Max(28, (pollH - 12) / 2), 116, 30);
+                        ts.PollAddBtns[i].Bounds = new Rectangle(12, Math.Max(28, (pollH - 12) / 2), 124, 32);
                         ts.PollAddBtns[i].BringToFront();
                     }
-                    int bx = 138;
+                    int bx = 146;
                     int bw = Math.Max(80, pgw - bx - 10);
                     if (ts.PollBrowsers[i] != null) {
                         ts.PollBrowsers[i].Bounds = new Rectangle(bx, 28, bw, Math.Max(32, pollH - 36));

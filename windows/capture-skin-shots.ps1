@@ -153,12 +153,8 @@ public static class CaptureSkinShots {
       var mainType = asm.GetType("WASender.WaSenderForm");
       Form main = (Form)Activator.CreateInstance(mainType, new object[] { new string[0] });
       main.Show();
-      Pump(2000);
-      Log("INITIAL_SIZE=" + main.Size.Width + "x" + main.Size.Height + " STATE=" + main.WindowState);
-      if (main.WindowState != FormWindowState.Normal) {
-        main.WindowState = FormWindowState.Normal;
-        Pump(400);
-      }
+      Pump(2200);
+      Log("INITIAL_SIZE=" + main.Size.Width + "x" + main.Size.Height + " LOC=" + main.Location.X + "," + main.Location.Y + " STATE=" + main.WindowState);
       SaveShot(main, Path.Combine(outDir, "tela-envio-chat.png"));
 
       ClickSidebarRec(main, "Grupos");

@@ -762,6 +762,10 @@ namespace WasVisual {
 
             TextBoxBase tb = c as TextBoxBase;
             if (tb != null) {
+                if (tb.Parent is SearchPillBox) {
+                    tb.BackColor = WasPalette.BgPill;
+                    return;
+                }
                 bool insideMat = tb.Parent != null && (tb.Parent.GetType().FullName ?? "").StartsWith("MaterialSkin.", StringComparison.Ordinal);
                 tb.BackColor = WasPalette.BgInput;
                 tb.ForeColor = WasPalette.TextPrimary;
@@ -782,6 +786,7 @@ namespace WasVisual {
 
             ListBox lb = c as ListBox;
             if (lb != null) {
+                if (lb.DrawMode == DrawMode.OwnerDrawFixed) return;
                 lb.BackColor = WasPalette.BgInput;
                 lb.ForeColor = WasPalette.TextPrimary;
                 lb.BorderStyle = BorderStyle.FixedSingle;
@@ -1105,7 +1110,8 @@ namespace WasVisual {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
                 if (string.Equals(box.Tag as string, "was-attach-host", StringComparison.Ordinal)) {
-                    using (SolidBrush cb = new SolidBrush(WasPalette.BgCard)) g.FillRectangle(cb, box.ClientRectangle);
+                    g.SmoothingMode = SmoothingMode.None;
+                    using (SolidBrush cb = new SolidBrush(WasPalette.BgCard)) g.FillRectangle(cb, 0, 0, box.Width, box.Height);
                     for (int i = 0; i < box.Controls.Count; i++) {
                         DataGridView dgvChild = box.Controls[i] as DataGridView;
                         if (dgvChild != null && dgvChild.Visible) {
@@ -1615,15 +1621,19 @@ namespace WasVisual {
             if (btn == null || btn.IsDisposed) return;
             BtnState st = HookedButtons.GetOrCreateValue(btn);
             st.IsPrimary = isPrimary;
+            btn.Tag = "was-act-btn";
             btn.FlatStyle = FlatStyle.Flat;
             btn.FlatAppearance.BorderSize = 0;
+            btn.FlatAppearance.BorderColor = WasPalette.BgCard;
             btn.FlatAppearance.MouseOverBackColor = WasPalette.BgCard;
             btn.FlatAppearance.MouseDownBackColor = WasPalette.BgCard;
-            btn.BackColor = isPrimary ? WasPalette.Olive : WasPalette.BgElevated;
+            btn.BackColor = WasPalette.BgCard;
             btn.ForeColor = isPrimary ? WasPalette.OnAccent : WasPalette.OliveText;
             btn.Cursor = Cursors.Hand;
             btn.UseVisualStyleBackColor = false;
+            try { btn.NotifyDefault(false); } catch { }
             WasPalette.EnableDoubleBuffer(btn);
+            HookPrimaryMaterialButton(btn, st);
 
             btn.MouseEnter += delegate { st.Hover = true; btn.Invalidate(); };
             btn.MouseLeave += delegate { st.Hover = false; st.Pressed = false; btn.Invalidate(); };
@@ -1825,36 +1835,62 @@ namespace WasVisual {
                 using (Graphics bg = Graphics.FromImage(bmp)) {
                     bg.SmoothingMode = SmoothingMode.AntiAlias;
                     bg.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
-                    Color outer = _btn.Parent != null ? _btn.Parent.BackColor : WasPalette.BgCard;
+                    bool isActBtn = string.Equals(_btn.Tag as string, "was-act-btn", StringComparison.Ordinal);
+                    Color outer = isActBtn ? WasPalette.BgCard : (_btn.Parent != null ? _btn.Parent.BackColor : WasPalette.BgCard);
                     if (outer == Color.Transparent) {
                         outer = (_btn.Parent is GroupBox) ? WasPalette.BgCardInner : WasPalette.BgCard;
                     }
                     using (SolidBrush ob = new SolidBrush(outer)) bg.FillRectangle(ob, 0, 0, w, h);
 
+                    bool drawPrimary = _state.IsPrimary && !_state.IsSoftOlive;
                     Color fg;
+                    int radius = Math.Min(8, Math.Max(4, h / 2));
                     Rectangle rect = new Rectangle(0, 0, w - 1, h - 1);
-                    using (GraphicsPath path = WasPalette.RoundedRect(rect, 8)) {
+                    using (GraphicsPath path = WasPalette.RoundedRect(rect, radius)) {
                         if (!_btn.Enabled) {
-                            using (SolidBrush fb = new SolidBrush(ColorTranslator.FromHtml("#232328"))) bg.FillPath(fb, path);
-                            using (Pen bp = new Pen(ColorTranslator.FromHtml("#343439"), 1f)) bg.DrawPath(bp, path);
-                            fg = ColorTranslator.FromHtml("#71717a");
-                        } else {
+                            using (SolidBrush fb = new SolidBrush(WasPalette.BgPill)) bg.FillPath(fb, path);
+                            using (Pen bp = new Pen(WasPalette.GrayDark, 1f)) bg.DrawPath(bp, path);
+                            fg = WasPalette.TextMuted;
+                        } else if (drawPrimary) {
                             WasPalette.FillPrimaryGradient(bg, path, rect, _state.Hover, _state.Pressed);
-                            Color border = _state.Hover ? WasPalette.AccentBorderHover : WasPalette.AccentBorder;
+                            Color border = (_state.Hover || (isActBtn && _btn.Focused)) ? WasPalette.AccentBorderHover : WasPalette.AccentBorder;
                             using (Pen bp = new Pen(border, 1f)) bg.DrawPath(bp, path);
                             fg = WasPalette.OnAccent;
+                        } else if (_state.IsSoftOlive) {
+                            WasPalette.FillSecondaryGradient(bg, path, rect, _state.Hover, _state.Pressed, true);
+                            Color border = _state.Hover ? WasPalette.BorderFocus : WasPalette.BorderStrong;
+                            using (Pen bp = new Pen(border, 1f)) bg.DrawPath(bp, path);
+                            fg = _state.Hover ? Color.White : WasPalette.TextPrimary;
+                        } else {
+                            WasPalette.FillSecondaryGradient(bg, path, rect, _state.Hover, _state.Pressed, false);
+                            Color border = _state.Hover ? WasPalette.BorderStrong : (isActBtn && _btn.Focused ? WasPalette.BorderFocus : WasPalette.BorderCard);
+                            using (Pen bp = new Pen(border, 1f)) bg.DrawPath(bp, path);
+                            fg = _state.Hover ? Color.White : WasPalette.OliveText;
                         }
                     }
 
+                    string text = (_btn.Text ?? "").Replace("&", "").Trim().ToUpper();
                     Image icon = null;
                     if (_iconProp != null) {
                         try { icon = _iconProp.GetValue(_btn, null) as Image; } catch { }
                     }
-                    int textLeft = 8;
-                    int iconSize = 0;
-                    if (icon != null && h >= 18) {
-                        iconSize = Math.Min(20, Math.Max(14, h - 12));
-                        int ix = 12;
+                    int iconSize = (icon != null && h >= 18) ? Math.Min(16, Math.Max(13, h - 16)) : 0;
+                    int iconGap = (icon != null && text.Length > 0) ? 7 : 0;
+                    float fontSize = h <= 30 ? 8.1f : (w < 96 ? 8.1f : (drawPrimary ? 8.5f : 8.1f));
+                    int textW = 0;
+                    if (text.Length > 0) {
+                        using (Font mfFont = WasPalette.FontUI(fontSize, FontStyle.Bold)) {
+                            Size sz = TextRenderer.MeasureText(bg, text, mfFont, new Size(Math.Max(w, 400), h),
+                                TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+                            textW = sz.Width;
+                        }
+                    }
+                    int padX = 10;
+                    int contentW = iconSize + iconGap + textW;
+                    int startX = Math.Max(padX, (w - contentW) / 2);
+
+                    if (icon != null && iconSize > 0) {
+                        int ix = (text.Length == 0) ? (w - iconSize) / 2 : startX;
                         int iy = (h - iconSize) / 2;
                         float r = fg.R / 255f;
                         float gr = fg.G / 255f;
@@ -1871,35 +1907,25 @@ namespace WasVisual {
                             bg.InterpolationMode = InterpolationMode.HighQualityBicubic;
                             bg.DrawImage(icon, new Rectangle(ix, iy, iconSize, iconSize), 0, 0, icon.Width, icon.Height, GraphicsUnit.Pixel, ia);
                         }
-                        textLeft = ix + iconSize + 6;
                     }
 
                     g.DrawImageUnscaled(bmp, 0, 0);
 
-                    string text = (_btn.Text ?? "").Trim().ToUpper();
                     if (text.Length > 0) {
-                        float fontSize = h <= 30 ? 8.3f : (w < 96 ? 8.3f : 8.9f);
                         using (Font f = WasPalette.FontUI(fontSize, FontStyle.Bold)) {
-                            TextFormatFlags mf = TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
-                            Size sz = TextRenderer.MeasureText(g, text, f, new Size(Math.Max(w, 400), h), mf);
-                            int padX = 6;
-                            int availLeft = Math.Max(textLeft, padX);
-                            Rectangle tr;
-                            if (icon != null && sz.Width + 2 <= w - availLeft * 2) {
-                                int tx = (w - sz.Width - 2) / 2;
-                                tr = new Rectangle(tx, 2, sz.Width + 2, Math.Max(4, h - 4));
-                            } else {
-                                tr = new Rectangle(availLeft, 2, Math.Max(4, w - availLeft - padX), Math.Max(4, h - 4));
-                            }
-                            TextRenderer.DrawText(g, text, f, tr, fg,
-                                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+                            int tx = (iconSize > 0) ? (startX + iconSize + iconGap) : padX;
+                            int twAvail = Math.Max(8, w - tx - padX);
+                            Rectangle tr = new Rectangle(tx, 1, twAvail, Math.Max(4, h - 2));
+                            TextFormatFlags tf = (iconSize > 0 ? TextFormatFlags.Left : TextFormatFlags.HorizontalCenter)
+                                | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
+                            TextRenderer.DrawText(g, text, f, tr, fg, tf);
                         }
                     }
                 }
             }
 
             protected override void WndProc(ref Message m) {
-                if (_btn == null || _btn.IsDisposed || _state == null || !_state.IsPrimary || _state.IsSoftOlive) {
+                if (_btn == null || _btn.IsDisposed || _state == null) {
                     base.WndProc(ref m);
                     return;
                 }
