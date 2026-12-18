@@ -125,6 +125,63 @@ namespace WasVisual {
         }
 
         private static readonly ConditionalWeakTable<Form, ShellState> Shells = new ConditionalWeakTable<Form, ShellState>();
+        private static readonly ConditionalWeakTable<Control, object> ParkedLegacy = new ConditionalWeakTable<Control, object>();
+        private static readonly string[] LegacyTopNames = new string[] {
+            "lblSection", "label1", "comboBox1", "chkDarkMode",
+            "materialButton31", "materialButton34", "materialButton35", "diasBrandingPanel"
+        };
+
+        private static void ParkLegacyControl(Control c) {
+            if (c == null || c.IsDisposed) return;
+            try {
+                if (c.Dock != DockStyle.None) c.Dock = DockStyle.None;
+                if (c.Anchor != (AnchorStyles.Top | AnchorStyles.Left)) c.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+                c.TabStop = false;
+                if (c.Left > -10000 || c.Top > -10000) c.Location = new Point(-20000, -20000);
+                if (c.Visible) c.Visible = false;
+                object dummy;
+                if (!ParkedLegacy.TryGetValue(c, out dummy)) {
+                    ParkedLegacy.Add(c, new object());
+                    c.VisibleChanged += delegate {
+                        try { if (!c.IsDisposed && c.Visible) c.Visible = false; } catch { }
+                    };
+                    c.LocationChanged += delegate {
+                        try {
+                            if (!c.IsDisposed && (c.Left > -10000 || c.Top > -10000)) {
+                                c.Location = new Point(-20000, -20000);
+                            }
+                        } catch { }
+                    };
+                    c.DockChanged += delegate {
+                        try { if (!c.IsDisposed && c.Dock != DockStyle.None) c.Dock = DockStyle.None; } catch { }
+                    };
+                }
+            } catch { }
+        }
+
+        private static void HideLegacyTopControls(ShellState st) {
+            if (st == null || st.Form == null || st.Form.IsDisposed) return;
+            Form f = st.Form;
+            for (int i = 0; i < LegacyTopNames.Length; i++) {
+                ParkLegacyControl(Field<Control>(f, LegacyTopNames[i]));
+                try {
+                    Control[] found = f.Controls.Find(LegacyTopNames[i], false);
+                    for (int j = 0; j < found.Length; j++) ParkLegacyControl(found[j]);
+                } catch { }
+            }
+            if (st.Topbar != null && st.BodyPanel != null) {
+                Control[] snapshot = new Control[f.Controls.Count];
+                f.Controls.CopyTo(snapshot, 0);
+                for (int i = 0; i < snapshot.Length; i++) {
+                    Control ch = snapshot[i];
+                    if (ch == null || ch == st.Topbar || ch == st.BodyPanel || ch == st.TabMain) continue;
+                    ParkLegacyControl(ch);
+                    try {
+                        if (f.Controls.Contains(ch)) f.Controls.SetChildIndex(ch, f.Controls.Count - 1);
+                    } catch { }
+                }
+            }
+        }
 
         public static void Attach(Form form) {
             if (form == null || form.IsDisposed) return;
@@ -178,8 +235,7 @@ namespace WasVisual {
                 UpdateTabDots(st.Individual);
                 UpdateTabDots(st.Groups);
                 UpdateLangLabel(st);
-                Control[] db = form.Controls.Find("diasBrandingPanel", false);
-                for (int i = 0; i < db.Length; i++) db[i].Visible = false;
+                HideLegacyTopControls(st);
                 if (st.BtnMax != null) {
                     st.BtnMax.Icon = form.WindowState == FormWindowState.Maximized ? WasIconKind.Restore : WasIconKind.Maximize;
                     st.BtnMax.Invalidate();
@@ -287,17 +343,8 @@ namespace WasVisual {
             st.TabMain = Field<TabControl>(f, "tabMain");
             st.RealLangCombo = Field<ComboBox>(f, "comboBox1");
 
-            // Oculta controles soltos antigos no topo do WaSenderForm (mantendo-os vivos em f.Controls)
-            string[] hideNames = new string[] {
-                "lblSection", "label1", "comboBox1", "chkDarkMode",
-                "materialButton31", "materialButton34", "materialButton35", "diasBrandingPanel"
-            };
-            for (int i = 0; i < hideNames.Length; i++) {
-                Control c = Field<Control>(f, hideNames[i]);
-                if (c != null) c.Visible = false;
-            }
-            Control[] db = f.Controls.Find("diasBrandingPanel", false);
-            for (int i = 0; i < db.Length; i++) db[i].Visible = false;
+            // Oculta controles soltos antigos no topo do WaSenderForm (mantendo-os vivos em f.Controls, mas fora da tela e bloqueados contra reexibição)
+            HideLegacyTopControls(st);
 
             // BodyPanel (abaixo da topbar de largura total)
             st.BodyPanel = new Panel();
@@ -352,6 +399,16 @@ namespace WasVisual {
             f.Controls.Add(st.Topbar);
             st.Topbar.SendToBack();
             st.BodyPanel.BringToFront();
+            HideLegacyTopControls(st);
+            f.ControlAdded += delegate(object s, ControlEventArgs e) {
+                Control ch = e != null ? e.Control : null;
+                if (ch != null && ch != st.Topbar && ch != st.BodyPanel && ch != st.TabMain) {
+                    ParkLegacyControl(ch);
+                    try {
+                        if (f.Controls.Contains(ch)) f.Controls.SetChildIndex(ch, f.Controls.Count - 1);
+                    } catch { }
+                }
+            };
 
             BuildSearchIndex(st);
             UpdateLangLabel(st);

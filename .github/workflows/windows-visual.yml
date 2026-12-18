@@ -156,6 +156,8 @@ jobs:
           - **Fim do fio preto de 1px nos botões (`+ ENQUETE`, `SALVAR`, `ATIVAR` e ferramentas)**: `PrimaryMaterialButtonWindow` agora limpa o bitmap (`bg.Clear(outer)`) antes de ativar `AntiAlias`, eliminando a linha escura de 1px em `x=0`/`y=0`.
           - **Outros ajustes de pintura e nitidez**: `SmoothingMode.None` antes de preenchimentos de fundo e bordas/linhas retas em `OnMaterialButtonPaint`, `StyleMaterialCard`, `StyleActivationDialog`, `HookActivationButtonPaint`, `DarkBorderWindow`, `RoundedCardPanel`, `OlivePillButton`, `SidebarNavButton`, `CircleIconButton`, `SearchPillBox`, `QrCodePanel`, `IconLinkLabel`, `BrandPanel`, `MsgCard`, `FormatBar` e modal `Licença & Data`; `WrapMode.TileFlipXY` nos gradientes; e respeito a `ParentCanvasColor` em `RoundedCardPanel` (sem pontos escuros nos cantos de `licCard`/`dateCard`).
           - **Sem piscada a cada 2,5s**: `StyleMaterialButton` só invalida o botão na primeira estilização ou quando o estado realmente muda.
+          - **Botões antigos (`CONTAS` / globo) não sobrepõem mais a barra superior**: controles legados diretos do `WaSenderForm` (`materialButton31`, `materialButton34`, `materialButton35`, `comboBox1`, `chkDarkMode`, `diasBrandingPanel` e qualquer controle avulso) ficam ocultos, estacionados fora da tela (`-20000, -20000`), atrás na ordem Z e bloqueados contra reexibição (`VisibleChanged`/`LocationChanged`/`ControlAdded` e `RefreshDynamic`), preservando 100% dos cliques reais.
+          - **Fim da borda branca em campos dentro de `MaterialCard` (ex.: "Copiar e colar números")**: corrigido o filtro `insideMat` que deixava `TextBox`/`RichTextBox` em `MaterialCard` com borda nativa clara em vez da borda escura `DarkBorderWindow`.
 
           - **Segurança**: pacote **somente cliente** — **não inclui** `GERADOR PRIVADO/Keygen.exe`, `license.dat`, chaves ou executáveis de teste. Todas as releases anteriores permanecem intactas.
 
@@ -305,6 +307,7 @@ jobs:
           - **Fundo de `Enquetes` unificado com o card (`#161717`)**: `DarkPollHtmlPrefix` e `InjectDarkCssIntoBrowser` agora usam `#161717` / `#0f0f10` / `#2a2b2b` (removendo o retângulo preto `#090909` e os tons esverdeados `#090a09`/`#0e100f`/`#2a2d2b` dentro de `Enquetes`).
           - **Fim do fio preto de 1px e canto branco nos botões (`SALVAR`, `INICIAR`, `ATIVAR` e ferramentas)**: `PrimaryMaterialButtonWindow` agora limpa o bitmap (`bg.Clear(outer)`) antes de ativar `AntiAlias`, e o botão `ATIVAR` usa a mesma pintura limpa sem contorno padrão do WinForms.
           - **Outros ajustes de pintura**: `SmoothingMode.None` antes de preenchimentos de fundo e bordas retas em `OnMaterialButtonPaint`, `StyleMaterialCard`, `StyleActivationDialog`, `HookActivationButtonPaint`, `DarkBorderWindow`, `RoundedCardPanel`, `OlivePillButton`, `SidebarNavButton`, `CircleIconButton`, `SearchPillBox`, `QrCodePanel`, `IconLinkLabel` e `CountBadge`; `WrapMode.TileFlipXY` nos gradientes; fundo interno de `SearchPillBox` preservado em `BgCard`; e `StyleMaterialButton` só invalida quando o estado muda.
+          - **Botões antigos (`CONTAS` / globo) protegidos contra reexibição** e **borda escura aplicada em `TextBox`/`RichTextBox` dentro de `MaterialCard`** (ex.: "Copiar e colar números").
 
           - **Segurança**: pacote **somente cliente** — **não inclui** `GERADOR PRIVADO/Keygen.exe`, `license.dat`, chaves ou executáveis de teste. Todas as releases anteriores permanecem intactas.
 
@@ -334,6 +337,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: arena/f7f0ef3b-was-a-sender
+      - run: rm -rf windows/_shots
       - uses: actions/download-artifact@v4
         continue-on-error: true
         with:

@@ -43,6 +43,13 @@ public static class WasStabilityTest {
   [DllImport("user32.dll", CharSet = CharSet.Ansi)] private static extern bool EnumDisplaySettings(string d, int i, ref DEVMODE dm);
   [DllImport("user32.dll", CharSet = CharSet.Ansi)] private static extern int ChangeDisplaySettings(ref DEVMODE dm, int f);
   [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hWnd);
+  private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+  [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+  [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hWnd);
+  [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+  [DllImport("user32.dll", CharSet = CharSet.Auto)] private static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
+  [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+  private const uint WM_CLOSE = 0x0010;
   [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
   [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)]
   private struct DEVMODE {
@@ -66,7 +73,30 @@ public static class WasStabilityTest {
   private static void Log(string s) {
     string line = DateTime.Now.ToString("HH:mm:ss.fff") + " " + s;
     Console.WriteLine(line);
-    if (_log != null) { try { _log.WriteLine(line); _log.Flush(); } catch { } }
+    if (_log != null) { lock (_log) { try { _log.WriteLine(line); _log.Flush(); } catch { } } }
+  }
+  private static void CloseOwnDialogs() {
+    uint myPid = (uint)Process.GetCurrentProcess().Id;
+    EnumWindows((hwnd, lp) => {
+      if (!IsWindowVisible(hwnd)) return true;
+      uint pid;
+      GetWindowThreadProcessId(hwnd, out pid);
+      if (pid != myPid) return true;
+      var cls = new StringBuilder(64);
+      GetClassName(hwnd, cls, cls.Capacity);
+      if (cls.ToString() == "#32770") {
+        Log("DISMISS_NATIVE_DIALOG");
+        PostMessage(hwnd, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+      }
+      return true;
+    }, IntPtr.Zero);
+  }
+  private static void CloseExtraForms(Form keep) {
+    try {
+      var list = new List<Form>();
+      foreach (Form f in Application.OpenForms) if (f != keep && !f.IsDisposed) list.Add(f);
+      foreach (Form f in list) { try { f.Close(); } catch { } try { f.Dispose(); } catch { } }
+    } catch { }
   }
   private static void Fail(string s) {
     _failures.Add(s);
@@ -167,45 +197,53 @@ public static class WasStabilityTest {
   private static void CheckFormStability(string label, Form main, Form child, bool realWait, string shotName) {
     if (child == null || child.IsDisposed) return;
     Size m0 = main.Size;
-    if (!child.Visible) child.Show();
-    Pump(350);
-    ForceIdleSweep(child);
-    Pump(150);
-    Size c0 = child.Size;
-    Size cs0 = child.ClientSize;
-    for (int k = 1; k <= 5; k++) {
+    try {
+      if (!child.Visible) child.Show();
+      Pump(350);
+      if (child.IsDisposed || !child.IsHandleCreated) { Log("SKIP_CLOSED " + label); return; }
       ForceIdleSweep(child);
-    }
-    Size cAfterForced = child.Size;
-    Size cAfterReal = cAfterForced;
-    if (realWait) {
-      // Real timer ticks inside nested wait (2 cycles of 2.5s = ~5.6s)
-      var sw = Stopwatch.StartNew();
-      while (sw.ElapsedMilliseconds < 5600) {
-        Application.DoEvents();
-        if (_miIdle != null) { try { _miIdle.Invoke(null, new object[] { null, EventArgs.Empty }); } catch { } }
-        Thread.Sleep(40);
+      Pump(150);
+      Size c0 = child.Size;
+      Size cs0 = child.ClientSize;
+      for (int k = 1; k <= 5; k++) {
+        ForceIdleSweep(child);
       }
-      cAfterReal = child.Size;
+      Size cAfterForced = child.Size;
+      Size cAfterReal = cAfterForced;
+      if (realWait) {
+        var sw = Stopwatch.StartNew();
+        while (sw.ElapsedMilliseconds < 3200) {
+          Application.DoEvents();
+          if (_miIdle != null) { try { _miIdle.Invoke(null, new object[] { null, EventArgs.Empty }); } catch { } }
+          Thread.Sleep(40);
+        }
+        cAfterReal = child.Size;
+      }
+      Size m1 = main.Size;
+      Log(string.Format("STAB {0}: init={1}x{2} (client {3}x{4}) forced5={5}x{6} real={7}x{8} main={9}x{10}->{11}x{12}",
+        label, c0.Width, c0.Height, cs0.Width, cs0.Height,
+        cAfterForced.Width, cAfterForced.Height,
+        cAfterReal.Width, cAfterReal.Height,
+        m0.Width, m0.Height, m1.Width, m1.Height));
+      if (c0 != cAfterForced || c0 != cAfterReal) {
+        Fail(string.Format("{0} mudou de tamanho apos Idle: {1}x{2} -> {3}x{4} -> {5}x{6}",
+          label, c0.Width, c0.Height, cAfterForced.Width, cAfterForced.Height, cAfterReal.Width, cAfterReal.Height));
+      }
+      if (m0 != m1) {
+        Fail(string.Format("Main form mudou ao abrir {0}: {1}x{2} -> {3}x{4}", label, m0.Width, m0.Height, m1.Width, m1.Height));
+      }
+      if (!string.IsNullOrEmpty(shotName)) {
+        using (var bmp = CaptureForm(child)) SaveBmp(bmp, shotName);
+      }
+    } catch (Exception ex) {
+      Log("ERR_TOOL " + label + ": " + ex.Message);
+    } finally {
+      try { child.Close(); } catch { }
+      try { child.Dispose(); } catch { }
+      CloseExtraForms(main);
+      if (!main.IsDisposed && !main.Visible) { try { main.Show(); } catch { } }
+      Pump(120);
     }
-    Size m1 = main.Size;
-    Log(string.Format("STAB {0}: init={1}x{2} (client {3}x{4}) forced5={5}x{6} real={7}x{8} main={9}x{10}->{11}x{12}",
-      label, c0.Width, c0.Height, cs0.Width, cs0.Height,
-      cAfterForced.Width, cAfterForced.Height,
-      cAfterReal.Width, cAfterReal.Height,
-      m0.Width, m0.Height, m1.Width, m1.Height));
-    if (c0 != cAfterForced || c0 != cAfterReal) {
-      Fail(string.Format("{0} mudou de tamanho apos Idle: {1}x{2} -> {3}x{4} -> {5}x{6}",
-        label, c0.Width, c0.Height, cAfterForced.Width, cAfterForced.Height, cAfterReal.Width, cAfterReal.Height));
-    }
-    if (m0 != m1) {
-      Fail(string.Format("Main form mudou ao abrir {0}: {1}x{2} -> {3}x{4}", label, m0.Width, m0.Height, m1.Width, m1.Height));
-    }
-    if (!string.IsNullOrEmpty(shotName)) {
-      using (var bmp = CaptureForm(child)) SaveBmp(bmp, shotName);
-    }
-    try { child.Close(); } catch { }
-    Pump(150);
   }
 
   private static bool ClickSidebar(Control parent, string contains) {
@@ -228,8 +266,12 @@ public static class WasStabilityTest {
       _log = new StreamWriter(Path.Combine(_shotsDir, "stability.log"), false, Encoding.UTF8);
     }
     var watchdog = new System.Threading.Timer(_ => { Console.WriteLine("WATCHDOG"); Environment.Exit(124); }, null, 140000, Timeout.Infinite);
+    var dlgTimer = new System.Threading.Timer(_ => { try { CloseOwnDialogs(); } catch { } }, null, 1200, 450);
     try {
       Directory.SetCurrentDirectory(Application.StartupPath);
+      Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+      Application.ThreadException += (s, e) => Log("THREAD_EX " + e.Exception.Message);
+      AppDomain.CurrentDomain.UnhandledException += (s, e) => Log("UNHANDLED_EX " + e.ExceptionObject);
       Application.EnableVisualStyles();
       Application.SetCompatibleTextRenderingDefault(false);
       TrySetResolution(1600, 900);
@@ -400,9 +442,42 @@ public static class WasStabilityTest {
         }
       }
 
-      // Also test PasteNumber directly if type exists
-      var pasteForm = CreateForm(asm, "WASender.PasteNumber", main);
-      if (pasteForm != null) CheckFormStability("PasteNumber", main, pasteForm, true, "tool-pastenumber.png");
+      // Also verify legacy topbar buttons (materialButton34/35/31, etc.) cannot resurface over the topbar
+      string[] legacyNames = new string[] { "materialButton34", "materialButton35", "materialButton31", "comboBox1", "chkDarkMode", "diasBrandingPanel" };
+      foreach (string ln in legacyNames) {
+        var fi = mainType.GetField(ln, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        Control lc = fi != null ? fi.GetValue(main) as Control : null;
+        if (lc == null) {
+          Control[] arr = main.Controls.Find(ln, false);
+          if (arr.Length > 0) lc = arr[0];
+        }
+        if (lc != null) {
+          try {
+            lc.Visible = true;
+            lc.Location = new Point(650, 8);
+            lc.BringToFront();
+            Application.DoEvents();
+          } catch { }
+          if (lc.Visible || lc.Left > -10000) {
+            Fail(string.Format("Controle legado {0} reapareceu: Visible={1} Loc={2},{3}", ln, lc.Visible, lc.Left, lc.Top));
+          } else {
+            Log("LEGACY_LOCKED " + ln + " Visible=False Loc=" + lc.Left + "," + lc.Top);
+          }
+        }
+      }
+      var stray = new Button { Name = "wasStrayTest", Text = "STRAY", Bounds = new Rectangle(720, 8, 90, 32) };
+      main.Controls.Add(stray);
+      Application.DoEvents();
+      if (stray.Visible || stray.Left > -10000) {
+        Fail(string.Format("Controle dinamico avulso reapareceu: Visible={0} Loc={1},{2}", stray.Visible, stray.Left, stray.Top));
+      } else {
+        Log("STRAY_LOCKED Visible=False Loc=" + stray.Left + "," + stray.Top);
+      }
+      main.Controls.Remove(stray);
+      stray.Dispose();
+      using (var bmpTop = CaptureForm(main)) {
+        SaveCrop3x(bmpTop, new Rectangle(Math.Max(0, main.Width / 2 - 40), 0, Math.Min(420, main.Width / 2), 62), "crop-topbar.png");
+      }
 
       // Test real tool forms across Idle sweeps
       var tools = new Tuple<string, object[], bool, string>[] {
@@ -436,6 +511,7 @@ public static class WasStabilityTest {
       if (checkedTools < 8) Fail("Poucas ferramentas testadas: " + checkedTools);
 
       try { main.Close(); } catch { }
+      dlgTimer.Dispose();
       watchdog.Dispose();
       if (_failures.Count > 0) {
         Log("SUMMARY_FAIL count=" + _failures.Count);

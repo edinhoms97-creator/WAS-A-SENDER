@@ -777,7 +777,9 @@ namespace WasVisual {
                     tb.BackColor = WasPalette.BgPill;
                     return;
                 }
-                bool insideMat = tb.Parent != null && (tb.Parent.GetType().FullName ?? "").StartsWith("MaterialSkin.", StringComparison.Ordinal);
+                string parentType = tb.Parent != null ? (tb.Parent.GetType().FullName ?? "") : "";
+                bool insideMat = parentType.StartsWith("MaterialSkin.Controls.Material", StringComparison.Ordinal) &&
+                    parentType.IndexOf("TextBox", StringComparison.Ordinal) >= 0;
                 tb.BackColor = WasPalette.BgInput;
                 tb.ForeColor = WasPalette.TextPrimary;
                 if (!insideMat && tb.BorderStyle != BorderStyle.None) {

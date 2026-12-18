@@ -78,18 +78,22 @@
                      }
                      form.ClientSize = new Size(targetW, targetH);
                      if (form.Left + form.Width > wa.Right) {
-@@ -762,6 +772,10 @@
+@@ -762,7 +772,13 @@
  
              TextBoxBase tb = c as TextBoxBase;
              if (tb != null) {
+-                bool insideMat = tb.Parent != null && (tb.Parent.GetType().FullName ?? "").StartsWith("MaterialSkin.", StringComparison.Ordinal);
 +                if (tb.Parent is SearchPillBox) {
 +                    tb.BackColor = WasPalette.BgCard;
 +                    return;
 +                }
-                 bool insideMat = tb.Parent != null && (tb.Parent.GetType().FullName ?? "").StartsWith("MaterialSkin.", StringComparison.Ordinal);
++                string parentType = tb.Parent != null ? (tb.Parent.GetType().FullName ?? "") : "";
++                bool insideMat = parentType.StartsWith("MaterialSkin.Controls.Material", StringComparison.Ordinal) &&
++                    parentType.IndexOf("TextBox", StringComparison.Ordinal) >= 0;
                  tb.BackColor = WasPalette.BgInput;
                  tb.ForeColor = WasPalette.TextPrimary;
-@@ -960,7 +974,8 @@
+                 if (!insideMat && tb.BorderStyle != BorderStyle.None) {
+@@ -960,7 +976,8 @@
              } catch { }
  
              BtnState state;
@@ -99,7 +103,7 @@
                  state = new BtnState();
                  HookedButtons.Add(btn, state);
                  btn.Cursor = Cursors.Hand;
-@@ -970,10 +985,13 @@
+@@ -970,10 +987,13 @@
                  btn.MouseUp += delegate { state.Pressed = false; btn.Invalidate(); };
                  btn.Paint += OnMaterialButtonPaint;
              }
@@ -116,7 +120,7 @@
          }
  
          private static void OnMaterialButtonPaint(object sender, PaintEventArgs e) {
-@@ -983,7 +1001,8 @@
+@@ -983,7 +1003,8 @@
              if (!HookedButtons.TryGetValue(btn, out st)) return;
  
              Graphics g = e.Graphics;
@@ -126,7 +130,7 @@
              g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
  
              Color outer = btn.Parent != null ? btn.Parent.BackColor : WasPalette.BgCard;
-@@ -991,8 +1010,9 @@
+@@ -991,8 +1012,9 @@
                  outer = (btn.Parent is GroupBox) ? WasPalette.BgElevated : WasPalette.BgCard;
              }
              using (SolidBrush bg = new SolidBrush(outer)) {
@@ -137,7 +141,7 @@
  
              Color fill, border, fg;
              if (!btn.Enabled) {
-@@ -1054,7 +1074,8 @@
+@@ -1054,7 +1076,8 @@
              card.Paint += delegate(object s, PaintEventArgs e) {
                  Control c = s as Control;
                  if (c == null || c.IsDisposed) return;
@@ -147,7 +151,7 @@
                  Rectangle r = new Rectangle(0, 0, c.Width - 1, c.Height - 1);
                  using (Pen p = new Pen(WasPalette.GrayDark, 1f)) {
                      e.Graphics.DrawRectangle(p, r);
-@@ -1096,19 +1117,23 @@
+@@ -1096,19 +1119,23 @@
              if (isPt) TranslateControlText(gb);
              gb.BackColor = WasPalette.BgElevated;
              gb.ForeColor = WasPalette.TextSecondary;
@@ -173,7 +177,7 @@
  
                  Rectangle rect = new Rectangle(0, 0, box.Width - 1, box.Height - 1);
                  using (GraphicsPath path = WasPalette.RoundedRect(rect, 12)) {
-@@ -1239,7 +1264,7 @@
+@@ -1239,7 +1266,7 @@
          private static void InjectDarkCssIntoBrowser(WebBrowser wb) {
              try {
                  if (wb == null || wb.IsDisposed || wb.Document == null || wb.Document.Body == null) return;
@@ -182,7 +186,7 @@
                  HtmlElement head = wb.Document.GetElementsByTagName("head").Count > 0
                      ? wb.Document.GetElementsByTagName("head")[0]
                      : null;
-@@ -1247,9 +1272,9 @@
+@@ -1247,9 +1274,9 @@
                      HtmlElement st = wb.Document.CreateElement("style");
                      st.Id = "wasDarkPollCss";
                      st.SetAttribute("type", "text/css");
@@ -194,7 +198,7 @@
                      try {
                          object dom = st.DomElement;
                          object sheet = dom.GetType().InvokeMember("styleSheet", BindingFlags.GetProperty, null, dom, null);
-@@ -1528,9 +1553,9 @@
+@@ -1528,9 +1555,9 @@
  
                  form.Paint += delegate(object s, PaintEventArgs e) {
                      Graphics g = e.Graphics;
@@ -205,7 +209,7 @@
  
                      Rectangle cardRect = new Rectangle(18, 18, cw - 36, ch - 36);
                      using (GraphicsPath cp = WasPalette.RoundedRect(cardRect, 16)) {
-@@ -1604,13 +1629,17 @@
+@@ -1604,13 +1631,17 @@
              st.IsPrimary = isPrimary;
              btn.FlatStyle = FlatStyle.Flat;
              btn.FlatAppearance.BorderSize = 0;
@@ -224,7 +228,7 @@
  
              btn.MouseEnter += delegate { st.Hover = true; btn.Invalidate(); };
              btn.MouseLeave += delegate { st.Hover = false; st.Pressed = false; btn.Invalidate(); };
-@@ -1620,11 +1649,13 @@
+@@ -1620,11 +1651,13 @@
              btn.LostFocus += delegate { btn.Invalidate(); };
              btn.Paint += delegate(object s, PaintEventArgs e) {
                  Graphics g = e.Graphics;
@@ -240,7 +244,7 @@
                  Rectangle rc = new Rectangle(0, 0, btn.Width - 1, btn.Height - 1);
                  Color fill;
                  Color border;
-@@ -1806,13 +1837,14 @@
+@@ -1806,13 +1839,14 @@
                  if (w <= 0 || h <= 0) return;
                  using (Bitmap bmp = new Bitmap(w, h, PixelFormat.Format24bppRgb))
                  using (Graphics bg = Graphics.FromImage(bmp)) {
@@ -259,7 +263,7 @@
  
                      Color fill, border, fg;
                      if (!_btn.Enabled) {
-@@ -1834,7 +1866,7 @@
+@@ -1834,7 +1868,7 @@
                      }
  
                      Rectangle rect = new Rectangle(0, 0, w - 1, h - 1);
@@ -268,7 +272,7 @@
                          using (SolidBrush fb = new SolidBrush(fill)) bg.FillPath(fb, path);
                          using (Pen bp = new Pen(border, 1f)) bg.DrawPath(bp, path);
                      }
-@@ -2038,6 +2070,8 @@
+@@ -2038,6 +2072,8 @@
                  if (hdc == IntPtr.Zero || _tb == null || _tb.IsDisposed) return;
                  try {
                      using (Graphics g = Graphics.FromHdc(hdc)) {
@@ -395,7 +399,118 @@
  
 --- a/windows/WasShellLayout.cs
 +++ b/windows/WasShellLayout.cs
-@@ -327,6 +327,7 @@
+@@ -109,6 +109,63 @@
+         }
+ 
+         private static readonly ConditionalWeakTable<Form, ShellState> Shells = new ConditionalWeakTable<Form, ShellState>();
++        private static readonly ConditionalWeakTable<Control, object> ParkedLegacy = new ConditionalWeakTable<Control, object>();
++        private static readonly string[] LegacyTopNames = new string[] {
++            "lblSection", "label1", "comboBox1", "chkDarkMode",
++            "materialButton31", "materialButton34", "materialButton35", "diasBrandingPanel"
++        };
++
++        private static void ParkLegacyControl(Control c) {
++            if (c == null || c.IsDisposed) return;
++            try {
++                if (c.Dock != DockStyle.None) c.Dock = DockStyle.None;
++                if (c.Anchor != (AnchorStyles.Top | AnchorStyles.Left)) c.Anchor = AnchorStyles.Top | AnchorStyles.Left;
++                c.TabStop = false;
++                if (c.Left > -10000 || c.Top > -10000) c.Location = new Point(-20000, -20000);
++                if (c.Visible) c.Visible = false;
++                object dummy;
++                if (!ParkedLegacy.TryGetValue(c, out dummy)) {
++                    ParkedLegacy.Add(c, new object());
++                    c.VisibleChanged += delegate {
++                        try { if (!c.IsDisposed && c.Visible) c.Visible = false; } catch { }
++                    };
++                    c.LocationChanged += delegate {
++                        try {
++                            if (!c.IsDisposed && (c.Left > -10000 || c.Top > -10000)) {
++                                c.Location = new Point(-20000, -20000);
++                            }
++                        } catch { }
++                    };
++                    c.DockChanged += delegate {
++                        try { if (!c.IsDisposed && c.Dock != DockStyle.None) c.Dock = DockStyle.None; } catch { }
++                    };
++                }
++            } catch { }
++        }
++
++        private static void HideLegacyTopControls(ShellState st) {
++            if (st == null || st.Form == null || st.Form.IsDisposed) return;
++            Form f = st.Form;
++            for (int i = 0; i < LegacyTopNames.Length; i++) {
++                ParkLegacyControl(Field<Control>(f, LegacyTopNames[i]));
++                try {
++                    Control[] found = f.Controls.Find(LegacyTopNames[i], false);
++                    for (int j = 0; j < found.Length; j++) ParkLegacyControl(found[j]);
++                } catch { }
++            }
++            if (st.Sidebar != null && st.MainCol != null) {
++                Control[] snapshot = new Control[f.Controls.Count];
++                f.Controls.CopyTo(snapshot, 0);
++                for (int i = 0; i < snapshot.Length; i++) {
++                    Control ch = snapshot[i];
++                    if (ch == null || ch == st.Sidebar || ch == st.MainCol || ch == st.TabMain) continue;
++                    ParkLegacyControl(ch);
++                    try {
++                        if (f.Controls.Contains(ch)) f.Controls.SetChildIndex(ch, f.Controls.Count - 1);
++                    } catch { }
++                }
++            }
++        }
+ 
+         public static void Attach(Form form) {
+             if (form == null || form.IsDisposed) return;
+@@ -148,8 +205,7 @@
+                 UpdateCounts(st.Individual);
+                 UpdateCounts(st.Groups);
+                 UpdateLangLabel(st);
+-                Control[] db = form.Controls.Find("diasBrandingPanel", false);
+-                for (int i = 0; i < db.Length; i++) db[i].Visible = false;
++                HideLegacyTopControls(st);
+                 if (st.BtnMax != null) {
+                     st.BtnMax.Icon = form.WindowState == FormWindowState.Maximized ? WasIconKind.Restore : WasIconKind.Maximize;
+                     st.BtnMax.Invalidate();
+@@ -253,17 +309,8 @@
+             st.TabMain = Field<TabControl>(f, "tabMain");
+             st.RealLangCombo = Field<ComboBox>(f, "comboBox1");
+ 
+-            // Oculta controles soltos antigos no topo do WaSenderForm (mantendo-os vivos em f.Controls)
+-            string[] hideNames = new string[] {
+-                "lblSection", "label1", "comboBox1", "chkDarkMode",
+-                "materialButton31", "materialButton34", "materialButton35", "diasBrandingPanel"
+-            };
+-            for (int i = 0; i < hideNames.Length; i++) {
+-                Control c = Field<Control>(f, hideNames[i]);
+-                if (c != null) c.Visible = false;
+-            }
+-            Control[] db = f.Controls.Find("diasBrandingPanel", false);
+-            for (int i = 0; i < db.Length; i++) db[i].Visible = false;
++            // Oculta controles soltos antigos no topo do WaSenderForm (mantendo-os vivos em f.Controls, mas fora da tela e bloqueados contra reexibição)
++            HideLegacyTopControls(st);
+ 
+             // 1. Main Column (direita)
+             st.MainCol = new Panel();
+@@ -303,6 +350,16 @@
+             f.Controls.Add(st.Sidebar);
+             st.Sidebar.BringToFront();
+             st.MainCol.BringToFront();
++            HideLegacyTopControls(st);
++            f.ControlAdded += delegate(object s, ControlEventArgs e) {
++                Control ch = e != null ? e.Control : null;
++                if (ch != null && ch != st.Sidebar && ch != st.MainCol && ch != st.TabMain) {
++                    ParkLegacyControl(ch);
++                    try {
++                        if (f.Controls.Contains(ch)) f.Controls.SetChildIndex(ch, f.Controls.Count - 1);
++                    } catch { }
++                }
++            };
+ 
+             BuildSearchIndex(st);
+             UpdateLangLabel(st);
+@@ -327,6 +384,7 @@
                  using (GraphicsPath gp = WasPalette.RoundedRect(logo, 11)) {
                      using (LinearGradientBrush lg = new LinearGradientBrush(
                          logo, WasPalette.OliveHover, WasPalette.OliveMid, LinearGradientMode.ForwardDiagonal)) {
@@ -403,7 +518,7 @@
                          g.FillPath(lg, gp);
                      }
                      using (Pen bp = new Pen(WasPalette.AccentBorder, 1f)) g.DrawPath(bp, gp);
-@@ -467,6 +468,7 @@
+@@ -467,6 +525,7 @@
                  }
                  Rectangle av = new Rectangle(5, 5, 28, 28);
                  using (LinearGradientBrush lg = new LinearGradientBrush(av, WasPalette.OliveHover, WasPalette.OliveMid, LinearGradientMode.ForwardDiagonal)) {
@@ -411,7 +526,7 @@
                      g.FillEllipse(lg, av);
                  }
                  using (Font af = WasPalette.FontUI(8.2f, FontStyle.Bold)) {
-@@ -674,8 +676,10 @@
+@@ -674,8 +733,10 @@
              };
              WasPalette.LockFont(ts.CountBadge, WasPalette.FontUI(7.9f, FontStyle.Bold));
              ts.CountBadge.Paint += delegate(object s, PaintEventArgs e) {
