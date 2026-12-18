@@ -229,6 +229,7 @@ public static class WasStabilityTest {
     }
     var watchdog = new System.Threading.Timer(_ => { Console.WriteLine("WATCHDOG"); Environment.Exit(124); }, null, 140000, Timeout.Infinite);
     try {
+      Directory.SetCurrentDirectory(Application.StartupPath);
       Application.EnableVisualStyles();
       Application.SetCompatibleTextRenderingDefault(false);
       TrySetResolution(1600, 900);
@@ -469,8 +470,13 @@ try {
     & $csc /nologo /platform:x86 /target:exe "/out:$exe" @refs $src
     if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar WasStabilityTest.cs (exit=$LASTEXITCODE)" }
     $shotArg = if ([string]::IsNullOrWhiteSpace($ShotsDir)) { 'NONE' } else { $ShotsDir }
-    & $exe $shotArg $keygen
-    $rc = $LASTEXITCODE
+    Push-Location -LiteralPath $app
+    try {
+        & $exe $shotArg $keygen
+        $rc = $LASTEXITCODE
+    } finally {
+        Pop-Location
+    }
     if ($rc -ne 0) { throw "WasStabilityTest falhou (exit=$rc)" }
 } finally {
     Remove-Item -LiteralPath $exe, $cfg, $src -Force -ErrorAction SilentlyContinue
