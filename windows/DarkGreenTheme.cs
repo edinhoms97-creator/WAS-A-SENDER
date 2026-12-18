@@ -154,13 +154,13 @@ namespace WasVisual {
 
         public const string DarkPollHtmlPrefix =
             "<!DOCTYPE html><html><head><meta charset='utf-8'><meta http-equiv='x-ua-compatible' content='ie=edge'>" +
-            "<style>html,body{margin:0;padding:4px 6px;background:#090909;color:#f3f4f4;font-family:'Segoe UI',Arial,sans-serif;font-size:11px;overflow:auto;" +
-            "scrollbar-base-color:#090909;scrollbar-face-color:#2a2b2b;scrollbar-track-color:#090909;scrollbar-arrow-color:#909292;}" +
-            "button{background:#161717;color:#f3f4f4;border:1px solid #3c3e3e;border-radius:999px;padding:4px 10px;margin:2px 4px;font-size:11px;cursor:pointer;}" +
-            "button:hover{background:#242626;border-color:#c8caca;color:#f3f4f4;}</style></head><body>";
+            "<style>html,body{margin:0;padding:4px 6px;background:#17171a;color:#f4f4f5;font-family:'Segoe UI',Arial,sans-serif;font-size:11px;overflow:auto;" +
+            "scrollbar-base-color:#17171a;scrollbar-face-color:#2f2f36;scrollbar-track-color:#17171a;scrollbar-arrow-color:#a1a1aa;}" +
+            "button{background:#26262b;color:#f4f4f5;border:1px solid #3f3f46;border-radius:8px;padding:4px 10px;margin:2px 4px;font-size:11px;cursor:pointer;}" +
+            "button:hover{background:#323239;border-color:#63636e;color:#ffffff;}</style></head><body>";
 
         public const string DarkPollButtonStyle =
-            "background:#161717;color:#f3f4f4;border:1px solid #3c3e3e;border-radius:999px;padding:4px 10px;font-size:11px;font-family:Segoe UI,Arial,sans-serif;cursor:pointer;";
+            "background:#26262b;color:#f4f4f5;border:1px solid #3f3f46;border-radius:8px;padding:4px 10px;font-size:11px;font-family:Segoe UI,Arial,sans-serif;cursor:pointer;";
 
         public static void Bootstrap() {
             if (_bootstrapped) return;
@@ -296,8 +296,8 @@ namespace WasVisual {
                 SetColorAndBrush(msmType, sbf, "BACKDROP_DARK", WasPalette.BgCanvas);
                 SetColorAndBrush(msmType, sbf, "BACKGROUND_DARK", WasPalette.BgSidebar);
                 SetColorAndBrush(msmType, sbf, "BACKGROUND_ALTERNATIVE_DARK", WasPalette.BgElevated);
-                SetColorAndBrush(msmType, sbf, "BACKGROUND_HOVER_DARK", Color.FromArgb(40, 200, 202, 202));
-                SetColorAndBrush(msmType, sbf, "BACKGROUND_FOCUS_DARK", Color.FromArgb(60, 200, 202, 202));
+                SetColorAndBrush(msmType, sbf, "BACKGROUND_HOVER_DARK", Color.FromArgb(24, 255, 255, 255));
+                SetColorAndBrush(msmType, sbf, "BACKGROUND_FOCUS_DARK", Color.FromArgb(40, 255, 255, 255));
                 SetColorAndBrush(msmType, sbf, "BACKGROUND_DISABLED_DARK", WasPalette.BgCard);
                 SetColorAndBrush(msmType, sbf, "EXPANSIONPANEL_FOCUS_DARK", WasPalette.BgElevated);
                 SetStaticField(msmType, sbf, "CARD_BLACK", WasPalette.BgCard);
@@ -324,7 +324,7 @@ namespace WasVisual {
                 }
             }
 
-            // Define ColorScheme: Primary grafite #161717, DarkPrimary #090909, LightPrimary #2a2b2b, Accent cinza claro #c8caca
+            // Define ColorScheme: Primary zinc #1e1e22, DarkPrimary #17171a, LightPrimary #2b2b30, Accent prata #8f8f98
             Type csType = FindLoadedType("MaterialSkin.ColorScheme");
             Type tsType = FindLoadedType("MaterialSkin.TextShade");
             PropertyInfo csProp = msmType.GetProperty("ColorScheme", BindingFlags.Instance | BindingFlags.Public);
@@ -342,17 +342,17 @@ namespace WasVisual {
                         if (pf != null && af != null) {
                             Color pc = (Color)pf.GetValue(current);
                             Color ac = (Color)af.GetValue(current);
-                            if (pc.ToArgb() == WasPalette.BgElevated.ToArgb() && ac.ToArgb() == WasPalette.Olive.ToArgb()) {
+                            if (pc.ToArgb() == WasPalette.BgCard.ToArgb() && ac.ToArgb() == WasPalette.SilverTop.ToArgb()) {
                                 needsSet = false;
                             }
                         }
                     }
                     if (needsSet) {
                         object scheme = ctor.Invoke(new object[] {
-                            WasPalette.BgElevated,
+                            WasPalette.BgCard,
                             WasPalette.BgSidebar,
                             WasPalette.GrayDark,
-                            WasPalette.Olive,
+                            WasPalette.SilverTop,
                             whiteShade
                         });
                         csProp.SetValue(msm, scheme, null);
@@ -954,7 +954,7 @@ namespace WasVisual {
                 PropertyInfo pShadow = t.GetProperty("DrawShadows");
                 if (pShadow != null) pShadow.SetValue(btn, false, null);
                 PropertyInfo pAccent = t.GetProperty("UseAccentColor");
-                if (pAccent != null) pAccent.SetValue(btn, LooksPrimary(btn), null);
+                if (pAccent != null) pAccent.SetValue(btn, LooksPrimary(btn) && !LooksSoftOlive(btn), null);
                 PropertyInfo pType = t.GetProperty("Type");
                 if (pType != null) pType.SetValue(btn, Enum.ToObject(pType.PropertyType, 2), null);
             } catch { }
@@ -988,36 +988,33 @@ namespace WasVisual {
 
             Color outer = btn.Parent != null ? btn.Parent.BackColor : WasPalette.BgCard;
             if (outer == Color.Transparent) {
-                outer = (btn.Parent is GroupBox) ? WasPalette.BgElevated : WasPalette.BgCard;
+                outer = (btn.Parent is GroupBox) ? WasPalette.BgCardInner : WasPalette.BgCard;
             }
             using (SolidBrush bg = new SolidBrush(outer)) {
                 g.FillRectangle(bg, btn.ClientRectangle);
             }
 
-            Color fill, border, fg;
-            if (!btn.Enabled) {
-                fill = WasPalette.BgElevated;
-                border = WasPalette.GrayDark;
-                fg = WasPalette.TextMuted;
-            } else if (st.IsSoftOlive) {
-                fill = st.Pressed ? WasPalette.GrayMid : (st.Hover ? WasPalette.SoftAccentHover : WasPalette.OliveDeep);
-                border = WasPalette.Olive;
-                fg = st.Hover ? WasPalette.TextPrimary : WasPalette.OliveText;
-            } else if (st.IsPrimary) {
-                fill = st.Pressed ? WasPalette.OliveMid : (st.Hover ? WasPalette.OliveHover : WasPalette.Olive);
-                border = st.Hover ? WasPalette.AccentBorderHover : WasPalette.AccentBorder;
-                fg = WasPalette.OnAccent;
-            } else {
-                fill = st.Pressed ? WasPalette.GrayMid : (st.Hover ? ColorTranslator.FromHtml("#323434") : WasPalette.GrayDark);
-                border = st.Hover ? ColorTranslator.FromHtml("#4c4f4f") : WasPalette.GrayMid;
-                fg = st.Hover ? WasPalette.TextPrimary : WasPalette.TextSecondary;
-            }
-
-            int radius = btn.Height >= 28 ? Math.Min(btn.Height / 2, 18) : btn.Height / 2;
             Rectangle rect = new Rectangle(0, 0, btn.Width - 1, btn.Height - 1);
+            int radius = Math.Min(8, Math.Max(4, btn.Height / 2));
+            Color fg;
             using (GraphicsPath path = WasPalette.RoundedRect(rect, radius)) {
-                using (SolidBrush sb = new SolidBrush(fill)) g.FillPath(sb, path);
-                using (Pen pen = new Pen(border, 1f)) g.DrawPath(pen, path);
+                if (!btn.Enabled) {
+                    using (SolidBrush sb = new SolidBrush(WasPalette.BgPill)) g.FillPath(sb, path);
+                    using (Pen pen = new Pen(WasPalette.GrayDark, 1f)) g.DrawPath(pen, path);
+                    fg = WasPalette.TextMuted;
+                } else if (st.IsSoftOlive) {
+                    WasPalette.FillSecondaryGradient(g, path, rect, st.Hover, st.Pressed, true);
+                    using (Pen pen = new Pen(st.Hover ? WasPalette.BorderFocus : WasPalette.BorderStrong, 1f)) g.DrawPath(pen, path);
+                    fg = st.Hover ? Color.White : WasPalette.TextPrimary;
+                } else if (st.IsPrimary) {
+                    WasPalette.FillPrimaryGradient(g, path, rect, st.Hover, st.Pressed);
+                    using (Pen pen = new Pen(st.Hover ? WasPalette.AccentBorderHover : WasPalette.AccentBorder, 1f)) g.DrawPath(pen, path);
+                    fg = WasPalette.OnAccent;
+                } else {
+                    WasPalette.FillSecondaryGradient(g, path, rect, st.Hover, st.Pressed, false);
+                    using (Pen pen = new Pen(st.Hover ? WasPalette.BorderStrong : WasPalette.BorderCard, 1f)) g.DrawPath(pen, path);
+                    fg = st.Hover ? Color.White : WasPalette.OliveText;
+                }
             }
 
             string text = btn.Text ?? "";
@@ -1038,11 +1035,11 @@ namespace WasVisual {
             btn.UseVisualStyleBackColor = false;
             btn.FlatStyle = FlatStyle.Flat;
             btn.FlatAppearance.BorderSize = 1;
-            btn.FlatAppearance.BorderColor = primary ? WasPalette.AccentBorder : WasPalette.GrayMid;
-            btn.FlatAppearance.MouseOverBackColor = primary ? WasPalette.OliveHover : ColorTranslator.FromHtml("#323434");
-            btn.FlatAppearance.MouseDownBackColor = primary ? WasPalette.OliveMid : WasPalette.GrayMid;
-            btn.BackColor = primary ? WasPalette.Olive : WasPalette.GrayDark;
-            btn.ForeColor = primary ? WasPalette.OnAccent : WasPalette.TextSecondary;
+            btn.FlatAppearance.BorderColor = primary ? WasPalette.AccentBorder : WasPalette.BorderCard;
+            btn.FlatAppearance.MouseOverBackColor = primary ? WasPalette.OliveHover : WasPalette.SoftAccentHover;
+            btn.FlatAppearance.MouseDownBackColor = primary ? WasPalette.OliveMid : WasPalette.BgPillActive;
+            btn.BackColor = primary ? WasPalette.Olive : WasPalette.BgBtnSec;
+            btn.ForeColor = primary ? WasPalette.OnAccent : WasPalette.OliveText;
             btn.Cursor = Cursors.Hand;
         }
 
@@ -1094,7 +1091,8 @@ namespace WasVisual {
 
         private static void StyleGroupBox(GroupBox gb, bool isPt) {
             if (isPt) TranslateControlText(gb);
-            gb.BackColor = WasPalette.BgElevated;
+            bool isAttachHost = string.Equals(gb.Tag as string, "was-attach-host", StringComparison.Ordinal);
+            gb.BackColor = isAttachHost ? WasPalette.BgCard : WasPalette.BgCardInner;
             gb.ForeColor = WasPalette.TextSecondary;
             object dummy;
             if (HookedControls.TryGetValue(gb, out dummy)) return;
@@ -1106,20 +1104,31 @@ namespace WasVisual {
                 Graphics g = e.Graphics;
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+                if (string.Equals(box.Tag as string, "was-attach-host", StringComparison.Ordinal)) {
+                    using (SolidBrush cb = new SolidBrush(WasPalette.BgCard)) g.FillRectangle(cb, box.ClientRectangle);
+                    for (int i = 0; i < box.Controls.Count; i++) {
+                        DataGridView dgvChild = box.Controls[i] as DataGridView;
+                        if (dgvChild != null && dgvChild.Visible) {
+                            Rectangle gr = new Rectangle(dgvChild.Left - 1, dgvChild.Top - 1, dgvChild.Width + 1, dgvChild.Height + 1);
+                            using (Pen gp = new Pen(WasPalette.GrayDark, 1f)) g.DrawRectangle(gp, gr);
+                        }
+                    }
+                    return;
+                }
                 Color outer = box.Parent != null ? box.Parent.BackColor : WasPalette.BgCard;
                 if (outer == Color.Transparent) outer = WasPalette.BgCard;
                 using (SolidBrush ob = new SolidBrush(outer)) g.FillRectangle(ob, box.ClientRectangle);
 
                 Rectangle rect = new Rectangle(0, 0, box.Width - 1, box.Height - 1);
-                using (GraphicsPath path = WasPalette.RoundedRect(rect, 12)) {
-                    using (SolidBrush fb = new SolidBrush(WasPalette.BgElevated)) g.FillPath(fb, path);
+                using (GraphicsPath path = WasPalette.RoundedRect(rect, 9)) {
+                    using (SolidBrush fb = new SolidBrush(WasPalette.BgCardInner)) g.FillPath(fb, path);
                     using (Pen pen = new Pen(WasPalette.GrayDark, 1f)) g.DrawPath(pen, path);
                 }
                 string title = (box.Text ?? "").Trim();
                 if (title.Length > 0) {
                     using (Font f = WasPalette.FontUI(8.4f, FontStyle.Bold)) {
                         TextRenderer.DrawText(g, title, f, new Rectangle(12, 6, Math.Max(40, box.Width - 120), 18),
-                            WasPalette.TextSecondary, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                            WasPalette.TextSoft, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
                     }
                 }
             };
@@ -1130,30 +1139,30 @@ namespace WasVisual {
             dgv.EnableHeadersVisualStyles = false;
             dgv.BorderStyle = BorderStyle.None;
             dgv.BackgroundColor = WasPalette.BgInput;
-            dgv.GridColor = WasPalette.GrayDark;
-            dgv.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+            dgv.GridColor = ColorTranslator.FromHtml("#242429");
+            dgv.CellBorderStyle = DataGridViewCellBorderStyle.Single;
             dgv.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
             dgv.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            dgv.ColumnHeadersHeight = 34;
+            dgv.ColumnHeadersHeight = 32;
             dgv.RowTemplate.Height = 28;
 
-            dgv.ColumnHeadersDefaultCellStyle.BackColor = WasPalette.BgElevated;
-            dgv.ColumnHeadersDefaultCellStyle.ForeColor = WasPalette.TextSecondary;
-            dgv.ColumnHeadersDefaultCellStyle.SelectionBackColor = WasPalette.BgElevated;
-            dgv.ColumnHeadersDefaultCellStyle.SelectionForeColor = WasPalette.TextSecondary;
+            dgv.ColumnHeadersDefaultCellStyle.BackColor = WasPalette.BgTableHead;
+            dgv.ColumnHeadersDefaultCellStyle.ForeColor = WasPalette.TextSoft;
+            dgv.ColumnHeadersDefaultCellStyle.SelectionBackColor = WasPalette.BgTableHead;
+            dgv.ColumnHeadersDefaultCellStyle.SelectionForeColor = WasPalette.TextSoft;
             dgv.ColumnHeadersDefaultCellStyle.Font = WasPalette.FontUI(dgv.Columns.Count >= 6 ? 7.8f : 8.2f, FontStyle.Bold);
             dgv.ColumnHeadersDefaultCellStyle.Padding = new Padding(dgv.Columns.Count >= 6 ? 3 : 6, 0, dgv.Columns.Count >= 6 ? 3 : 6, 0);
 
             dgv.DefaultCellStyle.BackColor = WasPalette.BgInput;
-            dgv.DefaultCellStyle.ForeColor = WasPalette.TextPrimary;
-            dgv.DefaultCellStyle.SelectionBackColor = WasPalette.OliveDeep;
+            dgv.DefaultCellStyle.ForeColor = WasPalette.OliveText;
+            dgv.DefaultCellStyle.SelectionBackColor = WasPalette.BgPillActive;
             dgv.DefaultCellStyle.SelectionForeColor = WasPalette.TextPrimary;
             dgv.DefaultCellStyle.Font = WasPalette.FontUI(8.6f, FontStyle.Regular);
             dgv.DefaultCellStyle.Padding = new Padding(6, 0, 6, 0);
 
-            dgv.AlternatingRowsDefaultCellStyle.BackColor = ColorTranslator.FromHtml("#0d0d0e");
-            dgv.AlternatingRowsDefaultCellStyle.ForeColor = WasPalette.TextPrimary;
-            dgv.AlternatingRowsDefaultCellStyle.SelectionBackColor = WasPalette.OliveDeep;
+            dgv.AlternatingRowsDefaultCellStyle.BackColor = WasPalette.BgAltRow;
+            dgv.AlternatingRowsDefaultCellStyle.ForeColor = WasPalette.OliveText;
+            dgv.AlternatingRowsDefaultCellStyle.SelectionBackColor = WasPalette.BgPillActive;
             dgv.AlternatingRowsDefaultCellStyle.SelectionForeColor = WasPalette.TextPrimary;
 
             dgv.RowHeadersDefaultCellStyle.BackColor = WasPalette.BgElevated;
@@ -1229,7 +1238,7 @@ namespace WasVisual {
                 if (setEmptyPlaceholder && (wb.Document == null || string.IsNullOrEmpty(wb.DocumentText) ||
                     wb.Url == null || wb.Url.AbsoluteUri == "about:blank")) {
                     wb.DocumentText = DarkPollHtmlPrefix +
-                        "<span style='color:#909292;font-size:10.5px;'>Nenhuma enquete adicionada nesta aba.</span></body></html>";
+                        "<span style='color:#71717a;font-size:10.5px;'>Nenhuma enquete adicionada nesta aba.</span></body></html>";
                 } else {
                     InjectDarkCssIntoBrowser(wb);
                 }
@@ -1239,7 +1248,7 @@ namespace WasVisual {
         private static void InjectDarkCssIntoBrowser(WebBrowser wb) {
             try {
                 if (wb == null || wb.IsDisposed || wb.Document == null || wb.Document.Body == null) return;
-                wb.Document.Body.Style = "margin:0;padding:4px 6px;background-color:#090a09;color:#f2f4f2;font-family:Segoe UI,Arial,sans-serif;";
+                wb.Document.Body.Style = "margin:0;padding:4px 6px;background-color:#17171a;color:#f4f4f5;font-family:Segoe UI,Arial,sans-serif;";
                 HtmlElement head = wb.Document.GetElementsByTagName("head").Count > 0
                     ? wb.Document.GetElementsByTagName("head")[0]
                     : null;
@@ -1247,9 +1256,9 @@ namespace WasVisual {
                     HtmlElement st = wb.Document.CreateElement("style");
                     st.Id = "wasDarkPollCss";
                     st.SetAttribute("type", "text/css");
-                    string css = "html,body{background:#090a09!important;color:#f2f4f2!important;margin:0;padding:4px 6px;}" +
-                        "button{background:#161717!important;color:#f3f4f4!important;border:1px solid #3c3e3e!important;border-radius:999px!important;padding:4px 10px!important;font-size:11px!important;}" +
-                        "table,tr,td,th{background:#0e100f!important;color:#f2f4f2!important;border-color:#2a2d2b!important;}";
+                    string css = "html,body{background:#17171a!important;color:#f4f4f5!important;margin:0;padding:4px 6px;}" +
+                        "button{background:#26262b!important;color:#f4f4f5!important;border:1px solid #3f3f46!important;border-radius:8px!important;padding:4px 10px!important;font-size:11px!important;}" +
+                        "table,tr,td,th{background:#131316!important;color:#f4f4f5!important;border-color:#2b2b30!important;}";
                     try {
                         object dom = st.DomElement;
                         object sheet = dom.GetType().InvokeMember("styleSheet", BindingFlags.GetProperty, null, dom, null);
@@ -1533,22 +1542,26 @@ namespace WasVisual {
                     g.Clear(WasPalette.BgCanvas);
 
                     Rectangle cardRect = new Rectangle(18, 18, cw - 36, ch - 36);
-                    using (GraphicsPath cp = WasPalette.RoundedRect(cardRect, 16)) {
+                    using (GraphicsPath cp = WasPalette.RoundedRect(cardRect, 12)) {
                         using (SolidBrush cb = new SolidBrush(WasPalette.BgCard)) g.FillPath(cb, cp);
-                        using (Pen cpen = new Pen(WasPalette.GrayDark, 1f)) g.DrawPath(cpen, cp);
+                        GraphicsState hst = g.Save();
+                        g.SetClip(cp);
+                        using (Pen hi = new Pen(Color.FromArgb(12, 255, 255, 255), 1f)) {
+                            g.DrawLine(hi, cardRect.Left + 1, cardRect.Top + 1, cardRect.Right - 1, cardRect.Top + 1);
+                        }
+                        g.Restore(hst);
+                        using (Pen cpen = new Pen(WasPalette.BorderCard, 1f)) g.DrawPath(cpen, cp);
                     }
 
-                    // Selo W
+                    // Selo marca (prata escovado + avião de papel)
                     Rectangle logoRect = new Rectangle(42, 36, 36, 36);
-                    using (GraphicsPath lp = WasPalette.RoundedRect(logoRect, 8))
-                    using (SolidBrush lb = new SolidBrush(WasPalette.Olive)) {
-                        g.FillPath(lb, lp);
+                    using (GraphicsPath lp = WasPalette.RoundedRect(logoRect, 8)) {
+                        WasPalette.FillPrimaryGradient(g, lp, logoRect, false, false);
+                        using (Pen lpen = new Pen(WasPalette.AccentBorder, 1f)) g.DrawPath(lpen, lp);
                     }
+                    WasIcons.Draw(g, WasIconKind.Send, new RectangleF(logoRect.X + 8, logoRect.Y + 8, 20, 20), Color.White, 1.8f);
                     TextFormatFlags cf = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
                     TextFormatFlags lf = TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
-                    using (Font fw = WasPalette.FontUI(14.0f, FontStyle.Bold)) {
-                        TextRenderer.DrawText(g, "W", fw, logoRect, WasPalette.OnAccent, cf);
-                    }
                     using (Font ft = WasPalette.FontUI(11.0f, FontStyle.Bold)) {
                         TextRenderer.DrawText(g, "WAS A SENDER", ft, new Rectangle(88, 35, 340, 22), WasPalette.TextPrimary, lf);
                     }
@@ -1559,11 +1572,11 @@ namespace WasVisual {
                     // Pílula direita do cabeçalho
                     Rectangle pillRect = new Rectangle(484, 41, 114, 26);
                     using (GraphicsPath pp = WasPalette.RoundedRect(pillRect, 13)) {
-                        using (SolidBrush pb = new SolidBrush(WasPalette.BgElevated)) g.FillPath(pb, pp);
-                        using (Pen ppen = new Pen(WasPalette.GrayMid, 1f)) g.DrawPath(ppen, pp);
+                        using (SolidBrush pb = new SolidBrush(WasPalette.BgPillActive)) g.FillPath(pb, pp);
+                        using (Pen ppen = new Pen(WasPalette.BorderStrong, 1f)) g.DrawPath(ppen, pp);
                     }
                     using (Font fp = WasPalette.FontUI(7.8f, FontStyle.Bold)) {
-                        TextRenderer.DrawText(g, "Licença 30 dias", fp, pillRect, WasPalette.TextSecondary, cf);
+                        TextRenderer.DrawText(g, "Licença 30 dias", fp, pillRect, WasPalette.OliveText, cf);
                     }
 
                     // Divisórias
@@ -1626,21 +1639,25 @@ namespace WasVisual {
                     g.FillRectangle(bg, btn.ClientRectangle);
                 }
                 Rectangle rc = new Rectangle(0, 0, btn.Width - 1, btn.Height - 1);
-                Color fill;
-                Color border;
                 Color fg;
-                if (st.IsPrimary) {
-                    fill = !btn.Enabled ? WasPalette.OliveDeep : (st.Pressed ? WasPalette.OliveMid : (st.Hover ? WasPalette.OliveHover : WasPalette.Olive));
-                    border = btn.Focused ? WasPalette.AccentBorderHover : fill;
-                    fg = !btn.Enabled ? WasPalette.TextMuted : WasPalette.OnAccent;
-                } else {
-                    fill = st.Pressed ? WasPalette.GrayDark : (st.Hover ? WasPalette.OliveDeep : WasPalette.BgElevated);
-                    border = btn.Focused ? WasPalette.Olive : WasPalette.GrayMid;
-                    fg = WasPalette.OliveText;
-                }
                 using (GraphicsPath path = WasPalette.RoundedRect(rc, 8)) {
-                    using (SolidBrush fb = new SolidBrush(fill)) g.FillPath(fb, path);
-                    using (Pen bp = new Pen(border, 1f)) g.DrawPath(bp, path);
+                    if (st.IsPrimary) {
+                        if (!btn.Enabled) {
+                            using (SolidBrush fb = new SolidBrush(WasPalette.BgPillActive)) g.FillPath(fb, path);
+                            using (Pen bp = new Pen(WasPalette.GrayDark, 1f)) g.DrawPath(bp, path);
+                            fg = WasPalette.TextMuted;
+                        } else {
+                            WasPalette.FillPrimaryGradient(g, path, rc, st.Hover, st.Pressed);
+                            Color border = (btn.Focused || st.Hover) ? WasPalette.AccentBorderHover : WasPalette.AccentBorder;
+                            using (Pen bp = new Pen(border, 1f)) g.DrawPath(bp, path);
+                            fg = WasPalette.OnAccent;
+                        }
+                    } else {
+                        WasPalette.FillSecondaryGradient(g, path, rc, st.Hover, st.Pressed, false);
+                        Color border = btn.Focused ? WasPalette.BorderFocus : (st.Hover ? WasPalette.BorderStrong : WasPalette.BorderCard);
+                        using (Pen bp = new Pen(border, 1f)) g.DrawPath(bp, path);
+                        fg = st.Hover ? Color.White : WasPalette.OliveText;
+                    }
                 }
                 string label = (btn.Text ?? "").Trim().ToUpper();
                 using (Font f = WasPalette.FontUI(8.8f, FontStyle.Bold)) {
@@ -1810,33 +1827,23 @@ namespace WasVisual {
                     bg.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
                     Color outer = _btn.Parent != null ? _btn.Parent.BackColor : WasPalette.BgCard;
                     if (outer == Color.Transparent) {
-                        outer = (_btn.Parent is GroupBox) ? WasPalette.BgElevated : WasPalette.BgCard;
+                        outer = (_btn.Parent is GroupBox) ? WasPalette.BgCardInner : WasPalette.BgCard;
                     }
                     using (SolidBrush ob = new SolidBrush(outer)) bg.FillRectangle(ob, 0, 0, w, h);
 
-                    Color fill, border, fg;
-                    if (!_btn.Enabled) {
-                        fill = ColorTranslator.FromHtml("#232424");
-                        border = ColorTranslator.FromHtml("#343636");
-                        fg = ColorTranslator.FromHtml("#7d8080");
-                    } else if (_state.Pressed) {
-                        fill = WasPalette.OliveMid;
-                        border = WasPalette.Olive;
-                        fg = WasPalette.OnAccent;
-                    } else if (_state.Hover) {
-                        fill = WasPalette.OliveHover;
-                        border = WasPalette.AccentBorderHover;
-                        fg = WasPalette.OnAccent;
-                    } else {
-                        fill = WasPalette.Olive;
-                        border = WasPalette.AccentBorder;
-                        fg = WasPalette.OnAccent;
-                    }
-
+                    Color fg;
                     Rectangle rect = new Rectangle(0, 0, w - 1, h - 1);
-                    using (GraphicsPath path = WasPalette.RoundedRect(rect, 4)) {
-                        using (SolidBrush fb = new SolidBrush(fill)) bg.FillPath(fb, path);
-                        using (Pen bp = new Pen(border, 1f)) bg.DrawPath(bp, path);
+                    using (GraphicsPath path = WasPalette.RoundedRect(rect, 8)) {
+                        if (!_btn.Enabled) {
+                            using (SolidBrush fb = new SolidBrush(ColorTranslator.FromHtml("#232328"))) bg.FillPath(fb, path);
+                            using (Pen bp = new Pen(ColorTranslator.FromHtml("#343439"), 1f)) bg.DrawPath(bp, path);
+                            fg = ColorTranslator.FromHtml("#71717a");
+                        } else {
+                            WasPalette.FillPrimaryGradient(bg, path, rect, _state.Hover, _state.Pressed);
+                            Color border = _state.Hover ? WasPalette.AccentBorderHover : WasPalette.AccentBorder;
+                            using (Pen bp = new Pen(border, 1f)) bg.DrawPath(bp, path);
+                            fg = WasPalette.OnAccent;
+                        }
                     }
 
                     Image icon = null;
@@ -1892,7 +1899,7 @@ namespace WasVisual {
             }
 
             protected override void WndProc(ref Message m) {
-                if (_btn == null || _btn.IsDisposed || _state == null || !_state.IsPrimary) {
+                if (_btn == null || _btn.IsDisposed || _state == null || !_state.IsPrimary || _state.IsSoftOlive) {
                     base.WndProc(ref m);
                     return;
                 }

@@ -275,8 +275,8 @@
     if (!root) root = document.body;
 
     // Preserva zoom legado oculto e remove espaçamentos inline antigos
-    document.body.style.backgroundColor = "#050505";
-    document.body.style.color = "#f2f4f2";
+    document.body.style.backgroundColor = "#131316";
+    document.body.style.color = "#f4f4f5";
 
     // Coleta todas as 20 caixas e cabeçalhos originais antes de ocultar o DOM legado
     var collectedSections = [];
@@ -451,6 +451,50 @@
     countEl.innerHTML = "20 ativas";
     tWrap.appendChild(hTitle);
     tWrap.appendChild(countEl);
+
+    // Controle discreto de escala (padrão 95%, ajustável de 70% a 140%)
+    var scalePct = 95;
+    try {
+      var savedScale = window.localStorage ? parseInt(window.localStorage.getItem("was_tools_scale_pct"), 10) : NaN;
+      if (!isNaN(savedScale) && savedScale >= 70 && savedScale <= 140) scalePct = savedScale;
+    } catch (e) {}
+    var scalePill = document.createElement("span");
+    scalePill.className = "was-scale-pill";
+    scalePill.title = "Tamanho dos itens (padrão 95%)";
+    var scaleDec = document.createElement("span");
+    scaleDec.className = "was-scale-btn";
+    scaleDec.innerHTML = "&minus;";
+    scaleDec.title = "Diminuir tamanho";
+    var scaleVal = document.createElement("span");
+    scaleVal.className = "was-scale-val";
+    scaleVal.title = "Clique para restaurar 95%";
+    var scaleInc = document.createElement("span");
+    scaleInc.className = "was-scale-btn";
+    scaleInc.innerHTML = "+";
+    scaleInc.title = "Aumentar tamanho";
+    function applyScale(next, persist) {
+      if (next < 70) next = 70;
+      if (next > 140) next = 140;
+      scalePct = next;
+      try {
+        document.documentElement.style.zoom = (scalePct / 100).toFixed(2);
+      } catch (e) {}
+      scaleVal.innerHTML = scalePct + "%";
+      if (persist) {
+        try {
+          if (window.localStorage) window.localStorage.setItem("was_tools_scale_pct", String(scalePct));
+        } catch (e) {}
+      }
+    }
+    scaleDec.onclick = function () { applyScale(scalePct - 5, true); };
+    scaleInc.onclick = function () { applyScale(scalePct + 5, true); };
+    scaleVal.onclick = function () { applyScale(95, true); };
+    scalePill.appendChild(scaleDec);
+    scalePill.appendChild(scaleVal);
+    scalePill.appendChild(scaleInc);
+    tWrap.appendChild(scalePill);
+    applyScale(scalePct, false);
+
     bar.appendChild(tWrap);
 
     var chipsWrap = document.createElement("div");
@@ -494,10 +538,10 @@
 
   // Sobrescreve hooks globais chamados pelo C# de forma segura
   window.setPrimaryColor = function () {
-    // Mantém a paleta oficial preto / cinza escuro / cinza claro definida no CSS
+    // Mantém a paleta oficial zinc / grafite / prata escovado definida no CSS
     try {
-      document.body.style.backgroundColor = "#050505";
-      document.body.style.color = "#f2f4f2";
+      document.body.style.backgroundColor = "#131316";
+      document.body.style.color = "#f4f4f5";
     } catch (e) {}
   };
 

@@ -1,147 +1,199 @@
-name: WAS A SENDER - visual cinza claro
+name: WAS A SENDER Visual Grafite
+
 on:
   push:
-    branches: [arena/f7f0ef3b-was-a-sender]
+    branches: [ 'arena/**' ]
     paths:
-      - .github/workflows/windows-visual.yml
-      - windows/WasPalette.cs
-      - windows/DarkGreenTheme.cs
-      - windows/WasShellLayout.cs
-      - windows/SavedMessages.cs
-      - windows/tools-dashboard.css
-      - windows/tools-dashboard.js
-      - windows/tools-icons/**
-      - windows/languages/**
-      - windows/build-visual.ps1
-      - windows/test-visual.ps1
-      - windows/test-tools-dashboard.ps1
-      - windows/test-saved-messages.ps1
+      - 'windows/**'
+      - 'branding/**'
+      - '.github/workflows/windows-visual.yml'
   workflow_dispatch:
     inputs:
       publish_release:
-        description: 'Publicar Release pública (somente cliente, sem Keygen)'
+        description: 'Publicar release para cliente (sem alterar releases anteriores)'
         type: boolean
         default: false
-      release_tag:
-        description: 'Tag da nova Release'
-        type: string
-        default: 'visual-cinza-v2'
-permissions:
-  contents: write
-  actions: read
+      capture_shots:
+        description: 'Capturar screenshots de verificação visual'
+        type: boolean
+        default: false
+
 jobs:
-  visual:
+  build-test-release:
     runs-on: windows-2022
-    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      BASE_RUN_ID: '49673743809'
+      BASE_ARTIFACT: 'WAS-A-SENDER-MENSAGENS'
+      RELEASE_TAG: 'visual-grafite-v1'
+      CLIENT_ZIP: 'WAS-A-SENDER-GRAFITE-CLIENTE.zip'
+      DO_PUBLISH: ${{ github.event.inputs.publish_release == 'true' || contains(github.event.head_commit.message, '[publish-release]') }}
+      DO_SHOTS: ${{ github.event.inputs.capture_shots == 'true' || contains(github.event.head_commit.message, '[capture-shots]') }}
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Baixar pacote base do build anterior (sem commit no repo)
+        uses: actions/download-artifact@v4
         with:
-          fetch-depth: 0
-      - uses: actions/download-artifact@v4
-        with:
-          name: WAS-A-SENDER-MENSAGENS
-          path: ${{ runner.temp }}/download
-          github-token: ${{ github.token }}
-          run-id: 49673743809
-      - name: Aplicar novo layout, paleta cinza claro, PT-BR e .wasmsg múltiplo
-        shell: pwsh
-        run: ./windows/build-visual.ps1
-      - name: Testar tema, controles e preservação do navegador
-        shell: pwsh
-        run: ./windows/test-visual.ps1
-      - name: Validar a grade real do dashboard de ferramentas
-        shell: pwsh
-        run: ./windows/test-tools-dashboard.ps1
-      - name: Testar modelos e anexos (.wasmsg)
-        shell: pwsh
-        run: ./windows/test-saved-messages.ps1
-      - name: Testar licença e inicialização
-        shell: pwsh
-        run: ./windows/test-release.ps1
-      - name: Inspecionar botões SALVAR/ABRIR na aplicação
-        shell: pwsh
-        run: ./windows/test-saved-ui.ps1
-      - name: Empacotar ZIP somente cliente (sem Keygen.exe)
-        shell: pwsh
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ env.BASE_RUN_ID }}
+          name: ${{ env.BASE_ARTIFACT }}
+          path: ${{ runner.temp }}/base
+
+      - name: Validar integridade do pacote base
         run: |
-          $ErrorActionPreference = 'Stop'
-          $root = Join-Path $env:RUNNER_TEMP 'was-release'
-          $stage = Join-Path $env:RUNNER_TEMP 'was-client-stage'
+          $zip = Join-Path $env:RUNNER_TEMP 'base/WAS-A-SENDER-MENSAGENS.zip'
+          if (-not (Test-Path -LiteralPath $zip)) { throw "ZIP base não encontrado em $zip" }
+          $sha = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($sha -ne '08bef35da7e4b5891d91b5d5de5427e84feecd9f2928dc8b3d545ec7ba35c7a2') {
+            throw "SHA-256 inesperado do pacote base: $sha"
+          }
+          Write-Host "::notice title=Base::ZIP base validado ($((Get-Item $zip).Length) bytes)."
+
+      - name: Compilar e aplicar skin grafite + localização PT-BR
+        run: |
+          pwsh -NoProfile -File windows/build-visual.ps1 `
+            -BaseZip (Join-Path $env:RUNNER_TEMP 'base/WAS-A-SENDER-MENSAGENS.zip') `
+            -WorkDir (Join-Path $env:RUNNER_TEMP 'was-work') `
+            -OutDir (Join-Path $env:RUNNER_TEMP 'was-release')
+
+      - name: Testar tema e exclusão do navegador
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File windows/test-visual.ps1 -AppDir (Join-Path $env:RUNNER_TEMP 'was-release/WAS A SENDER')
+
+      - name: Testar grade 4x5 e escala 95% de Ferramentas
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File windows/test-tools-dashboard.ps1 -AppDir (Join-Path $env:RUNNER_TEMP 'was-release/WAS A SENDER')
+
+      - name: Testar botões SALVAR/ABRIR na janela real
+        run: pwsh -NoProfile -File windows/test-saved-ui.ps1 -OutDir (Join-Path $env:RUNNER_TEMP 'was-release')
+
+      - name: Testar serialização e carregamento .wasmsg (v1 e v2)
+        run: pwsh -NoProfile -File windows/test-saved-messages.ps1 -OutDir (Join-Path $env:RUNNER_TEMP 'was-release')
+
+      - name: Testar pacote final (ícone, traduções, ativação e inicialização)
+        run: pwsh -NoProfile -File windows/test-release.ps1 -OutDir (Join-Path $env:RUNNER_TEMP 'was-release')
+
+      - name: Capturar screenshots reais da nova skin (quando solicitado)
+        if: env.DO_SHOTS == 'true'
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File windows/capture-skin-shots.ps1
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f windows/_shots
+          if ((git status --porcelain -- windows/_shots | Measure-Object).Count -gt 0) {
+            git commit -m 'chore: screenshots verificacao skin grafite [skip ci]'
+            git push origin "HEAD:${env:GITHUB_REF_NAME}"
+          }
+
+      - name: Empacotar ZIP somente para cliente (sem Keygen/chaves/testes)
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP 'client-stage'
           if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
-          New-Item -ItemType Directory -Path $stage | Out-Null
-          Copy-Item -LiteralPath (Join-Path $root 'WAS A SENDER') -Destination (Join-Path $stage 'WAS A SENDER') -Recurse
-          @'
-          WAS A SENDER — NOVO LAYOUT (PRETO, CINZA ESCURO E CINZA CLARO)
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'was-release/WAS A SENDER') -Destination (Join-Path $stage 'WAS A SENDER') -Recurse -Force
+          Remove-Item -LiteralPath (Join-Path $stage 'WAS A SENDER/license.dat') -Force -ErrorAction SilentlyContinue
 
-          COMO USAR:
-          1. Extraia toda a pasta "WAS A SENDER" para um diretório de sua preferência (ex.: C:\WAS A SENDER).
-          2. Execute "WAS A SENDER.exe".
-          3. Na primeira execução, informe sua chave de ativação (gerada pelo seu Keygen privado original da pasta "GERADOR PRIVADO" do pacote WAS-A-SENDER-MENSAGENS.zip — compatibilidade 100% preservada).
-          4. Para salvar ou restaurar modelos de mensagem com anexos (.wasmsg), use os botões SALVAR e ABRIR (nas abas ou no topo). Ao salvar, todas as mensagens preenchidas (1 a 5) e seus anexos da seção atual são gravados de uma só vez; ao abrir, todas são restauradas automaticamente (modelos antigos de 1 mensagem continuam compatíveis).
-          5. Não remova "DiasSender.exe" nem "ScheduleChecker.exe": eles garantem a execução dos envios agendados.
+          @"
+WAS A SENDER — Edição Visual Grafite (Cliente)
+==============================================
 
-          NOTA DE SEGURANÇA:
-          Este pacote contém apenas o aplicativo cliente. O gerador de chaves privado (Keygen.exe) NÃO está incluído neste ZIP por segurança; continue utilizando o seu Keygen original.
-          '@ | Set-Content -LiteralPath (Join-Path $stage 'LEIA-ME.txt') -Encoding utf8
-          $outZip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-CINZA-CLIENTE.zip'
-          if (Test-Path -LiteralPath $outZip) { Remove-Item -LiteralPath $outZip -Force }
-          Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $outZip -CompressionLevel Optimal
-          Add-Type -AssemblyName System.IO.Compression.FileSystem
-          $za = [System.IO.Compression.ZipFile]::OpenRead($outZip)
-          try {
-            $bad = @($za.Entries | Where-Object { $_.FullName -match '(?i)keygen|gerador|license\.dat|captureuishots|captureqrshots|wasvisualtest' })
-            if ($bad.Count -gt 0) { throw "ERRO DE SEGURANÇA: arquivo indevido encontrado no ZIP cliente: $($bad[0].FullName)" }
-            $count = $za.Entries.Count
-          } finally { $za.Dispose() }
-          $sha = (Get-FileHash -LiteralPath $outZip -Algorithm SHA256).Hash
-          $size = (Get-Item -LiteralPath $outZip).Length
-          "$sha  WAS-A-SENDER-CINZA-CLIENTE.zip" | Set-Content -LiteralPath "$outZip.sha256" -Encoding ascii
-          Write-Host "::notice title=PacoteCliente::WAS-A-SENDER-CINZA-CLIENTE.zip size=$size entries=$count sha256=$sha"
-      - uses: actions/upload-artifact@v4
+Como usar:
+1. Extraia TODO o conteúdo deste arquivo ZIP em uma pasta (ex.: C:\WAS A SENDER).
+2. Abra o arquivo "WAS A SENDER.exe".
+3. Na primeira execução, informe sua chave de acesso (validade de 30 dias) ou escaneie o QR Code de suporte.
+
+Destaques desta versão:
+- Nova skin escura em Zinc / Grafite / Prata Escovado com janela inicial de 1360x820 (ajustada automaticamente se o monitor for menor).
+- Barra superior de largura total, barra lateral com indicador de tela ativa, e layout de 3 colunas (Contatos/Grupos | Mensagem | Anexos) com barra de atrasos no rodapé.
+- Aba Ferramentas com a mesma grade 4x5, os 20 ícones atualizados, escala padrão em 95% e ajuste rápido (- / +).
+- Tela Suporte & .wasmsg preservada com o QR Code oficial (https://wa.link/kaaa1v), WhatsApp (5511977888609) e e-mail (smartmacro77@gmail.com).
+- Mesmo QR Code oficial (https://wa.link/kaaa1v) na tela de ativação (Ativar WAS A SENDER).
+- Botão "Adicionar" em Contatos preservado para colar vários números de uma vez.
+- Salvamento e abertura de modelos .wasmsg (v1 e v2) com até 5 mensagens e anexos simultâneos.
+- 100% das funções originais, integração com navegador e licenciamento (WasLicensing.dll) preservados sem alterações.
+
+Observação: este pacote contém apenas os arquivos do cliente (não inclui Keygen nem chaves).
+"@ | Set-Content -LiteralPath (Join-Path $stage 'LEIA-ME.txt') -Encoding utf8
+
+          # Checagem rígida de segurança antes de compactar
+          $bad = Get-ChildItem -LiteralPath $stage -Recurse -File | Where-Object {
+            $_.Name -match 'keygen|license\.dat|test|captureskinshots|captureqrshots|savedui|visualtest|toolsdashboardtest|releasetest|\.pdb$' -or
+            $_.FullName -match 'GERADOR PRIVADO'
+          }
+          if ($bad) {
+            throw ("Arquivo proibido no pacote cliente: " + (($bad | ForEach-Object FullName) -join ', '))
+          }
+
+          $zipOut = Join-Path $env:RUNNER_TEMP $env:CLIENT_ZIP
+          if (Test-Path -LiteralPath $zipOut) { Remove-Item -LiteralPath $zipOut -Force }
+          Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zipOut -CompressionLevel Optimal
+          $zipSha = (Get-FileHash -LiteralPath $zipOut -Algorithm SHA256).Hash
+          $zipLen = (Get-Item -LiteralPath $zipOut).Length
+          "$zipSha  $($env:CLIENT_ZIP)" | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'SHA256.txt') -Encoding ascii
+          Write-Host "::notice title=ClienteZIP::ZIP gerado: $($env:CLIENT_ZIP) ($zipLen bytes) SHA256=$zipSha"
+
+      - name: Anexar artifact do pacote cliente
+        uses: actions/upload-artifact@v4
         with:
-          name: WAS-A-SENDER-CINZA-CLIENTE
+          name: WAS-A-SENDER-GRAFITE-CLIENTE
           path: |
-            ${{ runner.temp }}/WAS-A-SENDER-CINZA-CLIENTE.zip
-            ${{ runner.temp }}/WAS-A-SENDER-CINZA-CLIENTE.zip.sha256
-          if-no-files-found: error
+            ${{ runner.temp }}/WAS-A-SENDER-GRAFITE-CLIENTE.zip
+            ${{ runner.temp }}/SHA256.txt
           retention-days: 30
-      - name: Publicar Release no GitHub (somente cliente)
-        if: inputs.publish_release == true || contains(github.event.head_commit.message, '[publish-release]')
+
+      - name: Publicar release GitHub (sem tocar nas releases anteriores)
+        if: env.DO_PUBLISH == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
-        shell: pwsh
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $ErrorActionPreference = 'Stop'
-          $tag = '${{ inputs.release_tag }}'
-          if ([string]::IsNullOrWhiteSpace($tag)) { $tag = 'visual-cinza-v2' }
-          if ($tag -in @('interface-ui', 'visual-oliva-v1', 'visual-cinza-v1', 'visual-cinza-v1-prints')) { throw "Tag de release protegida: $tag" }
-          $outZip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-CINZA-CLIENTE.zip'
-          $shaFile = "$outZip.sha256"
-          $sha = (Get-Content -LiteralPath $shaFile -Raw).Trim()
-          $assets = @($outZip, $shaFile)
-          $notesTemplate = @'
-          Atualização da última versão do **WAS A SENDER** (tema **preto, cinza escuro e cinza claro**, sem verde) com:
+          $tag = $env:RELEASE_TAG
+          $protected = @('interface-ui', 'visual-oliva-v1', 'visual-cinza-v1', 'visual-cinza-v1-prints', 'visual-cinza-v2', 'keygen-android-v1')
+          if ($protected -contains $tag) {
+            throw "Recusado: a tag $tag é uma release anterior protegida."
+          }
+          $zipOut = Join-Path $env:RUNNER_TEMP $env:CLIENT_ZIP
+          $shaOut = Join-Path $env:RUNNER_TEMP 'SHA256.txt'
+          $shaLine = (Get-Content -LiteralPath $shaOut -Raw).Trim()
+          $sizeBytes = (Get-Item -LiteralPath $zipOut).Length
+          $sizeMB = [Math]::Round($sizeBytes / 1MB, 2)
 
-          - **Novo QR Code (`https://wa.link/kaaa1v`) na tela de ativação (key) e na tela de suporte**:
-            - A tela **Ativar WAS A SENDER** (onde o cliente informa a chave de acesso) recebeu o tema monocromático escuro/cinza com o mesmo QR Code clicável e escaneável (`https://wa.link/kaaa1v`) ao lado do campo da chave — mantendo `WasLicensing.dll` e `Keygen.exe` preservados bit a bit (as mesmas 2.000 chaves continuam funcionando).
-            - A tela **Suporte & .wasmsg** foi atualizada com o mesmo QR Code (`https://wa.link/kaaa1v`). O QR Code e o botão **"Falar com o suporte"** abrem `https://wa.link/kaaa1v`; o telefone exibido (`5511977888609`) continua abrindo `https://wa.me/5511977888609` e o e-mail abre `mailto:smartmacro77@gmail.com`.
-          - **Paleta monocromática preto, cinza escuro e cinza claro**: todo o verde foi substituído por cinza claro (`#c8caca` / `#dcdddd` / `#aeb0b0`, com texto escuro `#0d0d0d` sobre botões claros) sobre fundos neutros (`#050505` / `#090909` / `#0f0f10` / `#161717`).
-          - **Salvar / Abrir múltiplas mensagens (`.wasmsg`)**: clicar em `SALVAR` grava todas as mensagens preenchidas (1 a 5) e seus anexos da seção atual em um único arquivo `.wasmsg`; clicar em `ABRIR` restaura todas de uma vez (compatível com arquivos antigos de 1 mensagem).
-          - **Preservado**: `WasLicensing.dll`, `Keygen.exe` (SHA-256 bit a bit), WebView2/Chromium/Selenium, `DiasSender.exe`, `ScheduleChecker.exe` e as 20 ferramentas originais.
-          - **Segurança**: pacote **somente cliente** — **não inclui** `GERADOR PRIVADO/Keygen.exe`, `license.dat`, chaves ou executáveis de teste. Utilize o seu `Keygen.exe` original.
+          $notes = @'
+## WAS A SENDER — Visual Grafite (`__TAG__`)
 
-          SHA-256:
-          ```
-          __SHA__
-          ```
-          '@
-          $notes = $notesTemplate.Replace('__SHA__', $sha)
+Nova edição visual desktop do **WAS A SENDER** com a skin escura **Zinc / Grafite / Prata Escovado**, mantendo **100% das funções reais**, licenciamento original (`WasLicensing.dll` e `Keygen.exe` inalterados) e todos os recursos da versão `visual-cinza-v2`.
+
+### O que mudou
+- **Nova skin e shell desktop:** janela inicial exata de `1360x820` (com limite mínimo `1024x680` e adaptação automática em telas menores), barra superior de largura total (`52px`), barra lateral (`208px`) com indicador de tela ativa, e painel em 3 colunas (**Contatos/Grupos** | **Mensagem** | **Anexos**) com rodapé de **Configurações de atraso**.
+- **Ferramentas:** mesma grade **4×5** da versão anterior, com os **20 ícones atualizados**, **escala padrão em 95%** e controle rápido (`−` / `95%` / `+`, de 70% a 140%, salvo localmente).
+- **Contatos:** botão **Adicionar** mantido exatamente como antes (permite colar vários números de uma vez).
+- **Suporte & .wasmsg:** tela atual preservada com o QR Code oficial (`https://wa.link/kaaa1v`), WhatsApp (`5511977888609`) e e-mail (`smartmacro77@gmail.com`).
+- **Ativação (`Ativar WAS A SENDER`):** mesmo QR Code oficial (`https://wa.link/kaaa1v`) estilizado na nova skin.
+- **Modelos `.wasmsg` (v1 e v2):** salvamento e abertura simultânea de até 5 mensagens e seus anexos preservados (`SALVAR` / `ABRIR`).
+
+### Arquivo para download (somente cliente)
+- **__ZIP__** — __MB__ MB (__BYTES__ bytes)
+- `SHA-256`: `__SHA__`
+
+> Pacote exclusivo para cliente — não inclui `Keygen.exe`, `GERADOR PRIVADO` nem chaves de licença. As releases anteriores (`visual-cinza-v2`, `visual-cinza-v1`, `visual-cinza-v1-prints`, `visual-oliva-v1`, `interface-ui` e `keygen-android-v1`) permanecem intactas.
+'@
+          $notes = $notes.Replace('__TAG__', $tag).Replace('__ZIP__', $env:CLIENT_ZIP).Replace('__MB__', "$sizeMB").Replace('__BYTES__', "$sizeBytes").Replace('__SHA__', $shaLine)
           $notesFile = Join-Path $env:RUNNER_TEMP 'release-notes.md'
           $notes | Set-Content -LiteralPath $notesFile -Encoding utf8
-          $title = 'WAS A SENDER — Novo Layout Cinza Claro (v2 — QR Code)'
-          if (gh release view $tag 2>$null) {
-            gh release upload $tag @assets --clobber
-            gh release edit $tag --title $title --notes-file $notesFile
+
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $zipOut $shaOut --clobber
+            gh release edit $tag --title "WAS A SENDER — Visual Grafite ($tag)" --notes-file $notesFile --latest
           } else {
-            gh release create $tag @assets --title $title --notes-file $notesFile --target $env:GITHUB_SHA
+            gh release create $tag $zipOut $shaOut --title "WAS A SENDER — Visual Grafite ($tag)" --notes-file $notesFile --target $env:GITHUB_SHA --latest
           }
+          Write-Host "::notice title=Release::Release $tag publicada com sucesso."

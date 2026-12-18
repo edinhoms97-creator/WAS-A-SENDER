@@ -70,7 +70,11 @@ public static class ToolsDashboardTest {
         if (yFirst <= previousY) { Console.WriteLine("Seções sobrepostas: " + row); return 7; }
         previousY = yFirst;
       }
-      Console.WriteLine("20 cards, 20 identificadores de ação originais, 4 linhas de 5 cards.");
+      var scaleInfo = browser.Document.InvokeScript("eval", new object[] {
+        "(function(){var v=document.querySelector('.was-scale-val');return (document.documentElement.style.zoom||'')+'|'+(v?(v.innerText||v.textContent):'')})()"
+      });
+      if (scaleInfo == null || scaleInfo.ToString() != "0.95|95%") { Console.WriteLine("Escala padrão inesperada: " + scaleInfo); return 10; }
+      Console.WriteLine("20 cards, 20 identificadores de ação originais, 4 linhas de 5 cards, escala padrão 95%.");
       return 0;
     }
   }

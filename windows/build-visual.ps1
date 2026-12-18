@@ -196,8 +196,8 @@ try {
       for ($i = 5; $i -lt $instructions.Count; $i++) {
         $item = $instructions[$i]
         if ($item.OpCode.Code -eq [Mono.Cecil.Cil.Code]::Newobj -and $item.Operand.DeclaringType.FullName -eq 'MaterialSkin.ColorScheme') {
-          # Primary #161717, DarkPrimary #090909, LightPrimary #2a2b2b, Accent #c8caca (cinza claro), TextShade WHITE
-          $colors = @(0x161717, 0x090909, 0x2a2b2b, 0xc8caca, 0xffffff)
+          # Primary #1e1e22, DarkPrimary #17171a, LightPrimary #2b2b30, Accent #8f8f98 (prata escovado), TextShade WHITE
+          $colors = @(0x1e1e22, 0x17171a, 0x2b2b30, 0x8f8f98, 0xffffff)
           for ($j = 0; $j -lt 5; $j++) {
             $previous = $instructions[$i - 5 + $j]
             if ($previous.OpCode.Code -ne [Mono.Cecil.Cil.Code]::Ldc_I4) { throw 'Esquema de cor em formato inesperado.' }

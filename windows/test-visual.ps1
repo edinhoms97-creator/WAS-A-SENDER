@@ -38,13 +38,13 @@ public static class WasVisualTest {
       form.Controls.AddRange(new Control[] {text, grid, button, btnSave, btnOpen, btnClose, browser});
       DarkGreenTheme.Attach(form);
       DarkGreenTheme.Apply(form);
-      if (form.BackColor.ToArgb() != ColorTranslator.FromHtml("#050505").ToArgb()) return 1;
+      if (form.BackColor.ToArgb() != ColorTranslator.FromHtml("#131316").ToArgb()) return 1;
       if (text.Text != "conteúdo preservado" || grid.Rows[0].Cells[0].Value.ToString() != "123") return 2;
       if (browser.BackColor != Color.Magenta || browserChild.ForeColor != Color.Blue || webview.BackColor != Color.Magenta) return 3;
       if (btnSave.Text != "SALVAR" || btnOpen.Text != "ABRIR") return 7;
       if (btnClose.Text != "Fechar") return 8;
-      if (btnSave.BackColor.ToArgb() != ColorTranslator.FromHtml("#c8caca").ToArgb()) return 9;
-      if (btnSave.ForeColor.ToArgb() != ColorTranslator.FromHtml("#0d0d0d").ToArgb()) return 10;
+      if (btnSave.BackColor.ToArgb() != ColorTranslator.FromHtml("#787881").ToArgb()) return 9;
+      if (btnSave.ForeColor.ToArgb() != ColorTranslator.FromHtml("#ffffff").ToArgb()) return 10;
       using (var browserWindow = new Custom.BrowserSubclass { BackColor = Color.Magenta }) {
         var child = new Label { ForeColor = Color.Blue }; browserWindow.Controls.Add(child);
         DarkGreenTheme.Apply(browserWindow);
@@ -53,7 +53,7 @@ public static class WasVisualTest {
       form.Show(); Application.DoEvents();
       button.PerformClick(); if (!clicked) return 4;
       var newLabel = new Label(); form.Controls.Add(newLabel);
-      if (newLabel.ForeColor.ToArgb() != ColorTranslator.FromHtml("#f3f4f4").ToArgb()) return 5;
+      if (newLabel.ForeColor.ToArgb() != ColorTranslator.FromHtml("#f4f4f5").ToArgb()) return 5;
     }
 
     // Valida a tela de ativação (WasLicensing.LicenseGate) estilizada com QR Code preservando filhos diretos
@@ -69,7 +69,7 @@ public static class WasVisualTest {
       actInput.Text = "WAS1-TESTE";
       DarkGreenTheme.Apply(actForm); // idempotência
       if (actForm.Text != "Ativar WAS A SENDER") return 11;
-      if (actForm.BackColor.ToArgb() != ColorTranslator.FromHtml("#050505").ToArgb()) return 12;
+      if (actForm.BackColor.ToArgb() != ColorTranslator.FromHtml("#131316").ToArgb()) return 12;
       if (!actForm.Controls.Contains(actInput) || !actForm.Controls.Contains(actOk) || !actForm.Controls.Contains(actCancel)) return 13;
       if (actOk.Text != "Ativar" || actCancel.Text != "Cancelar") return 14;
       if (actInput.Text != "WAS1-TESTE") return 15;
@@ -94,4 +94,4 @@ try {
   $out | ForEach-Object { Write-Host ("::notice title=WasVisualTest::$_") }
   if ($code -ne 0) { throw "Teste visual falhou com código $code." }
 } finally { Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue }
-Write-Host '::notice title=Tema::Paleta preto/cinza escuro/cinza claro, contraste, dados, SALVAR/ABRIR, tradução PT-BR e exclusão do navegador verificados.'
+Write-Host '::notice title=Tema::Paleta zinc/grafite/prata escovado, contraste, dados, SALVAR/ABRIR, tradução PT-BR e exclusão do navegador verificados.'

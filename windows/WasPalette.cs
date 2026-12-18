@@ -7,35 +7,116 @@ using System.Windows.Forms;
 
 namespace WasVisual {
     internal static class WasPalette {
-        // Fundos preto / grafite escuro (neutros)
-        public static readonly Color BgCanvas = ColorTranslator.FromHtml("#050505");
-        public static readonly Color BgSidebar = ColorTranslator.FromHtml("#090909");
-        public static readonly Color BgCard = ColorTranslator.FromHtml("#0f0f10");
-        public static readonly Color BgElevated = ColorTranslator.FromHtml("#161717");
-        public static readonly Color BgInput = ColorTranslator.FromHtml("#0a0a0a");
+        // Fundos zinc / grafite escuro (skin was-a-sender.html)
+        public static readonly Color BgOuter = ColorTranslator.FromHtml("#0b0b0d");
+        public static readonly Color BgWindow = ColorTranslator.FromHtml("#161618");
+        public static readonly Color BgTopbar = ColorTranslator.FromHtml("#19191c");
+        public static readonly Color BgTopbarTop = ColorTranslator.FromHtml("#1d1d21");
+        public static readonly Color BgTopbarBot = ColorTranslator.FromHtml("#17171a");
+        public static readonly Color BgCanvas = ColorTranslator.FromHtml("#131316");
+        public static readonly Color BgSidebar = ColorTranslator.FromHtml("#17171a");
+        public static readonly Color BgCard = ColorTranslator.FromHtml("#1e1e22");
+        public static readonly Color BgCardInner = ColorTranslator.FromHtml("#17171a");
+        public static readonly Color BgElevated = ColorTranslator.FromHtml("#1b1b1f");
+        public static readonly Color BgTableHead = ColorTranslator.FromHtml("#18181c");
+        public static readonly Color BgAltRow = ColorTranslator.FromHtml("#16161a");
+        public static readonly Color BgInput = ColorTranslator.FromHtml("#131316");
+        public static readonly Color BgPill = ColorTranslator.FromHtml("#1b1b1f");
+        public static readonly Color BgPillActive = ColorTranslator.FromHtml("#27272c");
+        public static readonly Color BgBtnSec = ColorTranslator.FromHtml("#26262b");
+        public static readonly Color BgBtnSecTop = ColorTranslator.FromHtml("#2a2a30");
+        public static readonly Color BgBtnSecBot = ColorTranslator.FromHtml("#222227");
+        public static readonly Color BgBtnSecHoverTop = ColorTranslator.FromHtml("#323239");
+        public static readonly Color BgBtnSecHoverBot = ColorTranslator.FromHtml("#29292f");
+        public static readonly Color BgSidebarActiveTop = ColorTranslator.FromHtml("#2d2d32");
+        public static readonly Color BgSidebarActiveBot = ColorTranslator.FromHtml("#242429");
 
-        // Cinzas (elementos secundários, bordas e textos)
-        public static readonly Color GrayDark = ColorTranslator.FromHtml("#2a2b2b");
-        public static readonly Color GrayMid = ColorTranslator.FromHtml("#3c3e3e");
-        public static readonly Color TextMuted = ColorTranslator.FromHtml("#909292");
-        public static readonly Color TextSecondary = ColorTranslator.FromHtml("#b6b8b8");
-        public static readonly Color TextPrimary = ColorTranslator.FromHtml("#f3f4f4");
+        // Bordas e textos zinc/prata
+        public static readonly Color GrayDark = ColorTranslator.FromHtml("#2b2b30");
+        public static readonly Color BorderCard = ColorTranslator.FromHtml("#343439");
+        public static readonly Color GrayMid = ColorTranslator.FromHtml("#3f3f46");
+        public static readonly Color BorderStrong = ColorTranslator.FromHtml("#4f4f58");
+        public static readonly Color BorderFocus = ColorTranslator.FromHtml("#63636e");
+        public static readonly Color TextMuted = ColorTranslator.FromHtml("#71717a");
+        public static readonly Color TextSecondary = ColorTranslator.FromHtml("#a1a1aa");
+        public static readonly Color TextSoft = ColorTranslator.FromHtml("#d4d4d8");
+        public static readonly Color TextPrimary = ColorTranslator.FromHtml("#f4f4f5");
 
-        // Cinza claro (acentos principais — substitui o verde em todo o app)
-        public static readonly Color Olive = ColorTranslator.FromHtml("#c8caca");
-        public static readonly Color OliveMid = ColorTranslator.FromHtml("#aeb0b0");
-        public static readonly Color OliveDeep = ColorTranslator.FromHtml("#242626");
-        public static readonly Color OliveHover = ColorTranslator.FromHtml("#dcdddd");
-        public static readonly Color OliveText = ColorTranslator.FromHtml("#e6e8e8");
-        public static readonly Color OnAccent = ColorTranslator.FromHtml("#0d0d0d");
-        public static readonly Color AccentBorder = ColorTranslator.FromHtml("#d8dada");
-        public static readonly Color AccentBorderHover = ColorTranslator.FromHtml("#eceeee");
-        public static readonly Color SoftAccentHover = ColorTranslator.FromHtml("#303232");
-        public static readonly Color OliveBorderSoft = Color.FromArgb(140, 200, 202, 202);
-        public static readonly Color OliveGlowSoft = Color.FromArgb(40, 200, 202, 202);
+        // Acentos prata escovado (botões primários e destaques)
+        public static readonly Color SilverTop = ColorTranslator.FromHtml("#8f8f98");
+        public static readonly Color SilverBot = ColorTranslator.FromHtml("#62626a");
+        public static readonly Color SilverHoverTop = ColorTranslator.FromHtml("#9e9ea7");
+        public static readonly Color SilverHoverBot = ColorTranslator.FromHtml("#707079");
+        public static readonly Color SilverPressTop = ColorTranslator.FromHtml("#7a7a84");
+        public static readonly Color SilverPressBot = ColorTranslator.FromHtml("#55555d");
+        public static readonly Color Olive = ColorTranslator.FromHtml("#787881");
+        public static readonly Color OliveMid = ColorTranslator.FromHtml("#62626a");
+        public static readonly Color OliveDeep = ColorTranslator.FromHtml("#27272c");
+        public static readonly Color OliveHover = ColorTranslator.FromHtml("#878790");
+        public static readonly Color OliveText = ColorTranslator.FromHtml("#e4e4e7");
+        public static readonly Color OnAccent = ColorTranslator.FromHtml("#ffffff");
+        public static readonly Color AccentBorder = ColorTranslator.FromHtml("#a3a3ab");
+        public static readonly Color AccentBorderHover = ColorTranslator.FromHtml("#bcbcc4");
+        public static readonly Color SoftAccentHover = ColorTranslator.FromHtml("#323239");
+        public static readonly Color OliveBorderSoft = Color.FromArgb(140, 165, 165, 175);
+        public static readonly Color OliveGlowSoft = Color.FromArgb(20, 200, 200, 210);
+        public static readonly Color NavDot = ColorTranslator.FromHtml("#b8b8c2");
 
         // Sutil vermelho escuro apenas para hover do botão fechar
-        public static readonly Color CloseHover = ColorTranslator.FromHtml("#7a2828");
+        public static readonly Color CloseHover = ColorTranslator.FromHtml("#5a2326");
+        public static readonly Color CloseHoverIcon = ColorTranslator.FromHtml("#fca5a5");
+
+        public static void FillPrimaryGradient(Graphics g, GraphicsPath path, Rectangle rect, bool hover, bool pressed) {
+            if (rect.Width <= 0 || rect.Height <= 0) return;
+            Color top = pressed ? SilverPressTop : (hover ? SilverHoverTop : SilverTop);
+            Color bot = pressed ? SilverPressBot : (hover ? SilverHoverBot : SilverBot);
+            using (LinearGradientBrush lg = new LinearGradientBrush(
+                new Rectangle(rect.X, rect.Y, Math.Max(1, rect.Width), Math.Max(1, rect.Height + 1)),
+                top, bot, LinearGradientMode.Vertical)) {
+                g.FillPath(lg, path);
+            }
+            if (!pressed && rect.Height >= 10) {
+                GraphicsState st = g.Save();
+                g.SetClip(path);
+                using (Pen hi = new Pen(Color.FromArgb(48, 255, 255, 255), 1f)) {
+                    g.DrawLine(hi, rect.X + 1, rect.Y + 1, rect.Right - 1, rect.Y + 1);
+                }
+                g.Restore(st);
+            }
+        }
+
+        public static void FillSecondaryGradient(Graphics g, GraphicsPath path, Rectangle rect, bool hover, bool pressed, bool elevated) {
+            if (rect.Width <= 0 || rect.Height <= 0) return;
+            Color top = pressed ? BgPillActive : (hover ? BgBtnSecHoverTop : (elevated ? ColorTranslator.FromHtml("#313138") : BgBtnSecTop));
+            Color bot = pressed ? BgBtnSecBot : (hover ? BgBtnSecHoverBot : (elevated ? ColorTranslator.FromHtml("#26262c") : BgBtnSecBot));
+            using (LinearGradientBrush lg = new LinearGradientBrush(
+                new Rectangle(rect.X, rect.Y, Math.Max(1, rect.Width), Math.Max(1, rect.Height + 1)),
+                top, bot, LinearGradientMode.Vertical)) {
+                g.FillPath(lg, path);
+            }
+        }
+
+        public static void FillTopbarBackground(Graphics g, Rectangle bounds) {
+            if (bounds.Width <= 0 || bounds.Height <= 0) return;
+            using (LinearGradientBrush lg = new LinearGradientBrush(
+                new Rectangle(bounds.X, bounds.Y, Math.Max(1, bounds.Width), Math.Max(1, bounds.Height)),
+                BgTopbarTop, BgTopbarBot, LinearGradientMode.Vertical)) {
+                g.FillRectangle(lg, bounds);
+            }
+        }
+
+        public static void FillTopbarSlice(Graphics g, Control c, Rectangle client) {
+            if (client.Width <= 0 || client.Height <= 0) return;
+            if (c != null && c.Parent != null && c.Parent.Height > 0 &&
+                string.Equals(c.Parent.Tag as string, "was-topbar", StringComparison.Ordinal)) {
+                Rectangle full = new Rectangle(0, -c.Top, Math.Max(1, client.Width), Math.Max(1, c.Parent.Height));
+                using (LinearGradientBrush lg = new LinearGradientBrush(full, BgTopbarTop, BgTopbarBot, LinearGradientMode.Vertical)) {
+                    g.FillRectangle(lg, client);
+                }
+                return;
+            }
+            using (SolidBrush sb = new SolidBrush(BgTopbar)) g.FillRectangle(sb, client);
+        }
 
         public static Font FontUI(float size, FontStyle style) {
             return new Font("Segoe UI", size, style, GraphicsUnit.Point);
@@ -180,7 +261,9 @@ namespace WasVisual {
         External,
         Phone,
         Mail,
-        Chat
+        Chat,
+        User,
+        Wrench
     }
 
     internal static class WasIcons {
@@ -450,6 +533,19 @@ namespace WasVisual {
                         g.DrawPolygon(p, pts);
                         break;
                     }
+                    case WasIconKind.User: {
+                        g.DrawEllipse(p, x + w * 0.30f, y + h * 0.14f, w * 0.40f, h * 0.40f);
+                        g.DrawArc(p, x + w * 0.14f, y + h * 0.56f, w * 0.72f, h * 0.54f, 190, 160);
+                        break;
+                    }
+                    case WasIconKind.Wrench: {
+                        g.DrawArc(p, x + w * 0.48f, y + h * 0.10f, w * 0.40f, h * 0.40f, 35, 225);
+                        g.DrawLine(p, x + w * 0.54f, y + h * 0.44f, x + w * 0.16f, y + h * 0.82f);
+                        g.DrawLine(p, x + w * 0.16f, y + h * 0.82f, x + w * 0.24f, y + h * 0.90f);
+                        g.DrawLine(p, x + w * 0.24f, y + h * 0.90f, x + w * 0.62f, y + h * 0.52f);
+                        g.DrawLine(p, x + w * 0.64f, y + h * 0.26f, x + w * 0.78f, y + h * 0.40f);
+                        break;
+                    }
                 }
             }
             g.SmoothingMode = prev;
@@ -471,9 +567,9 @@ namespace WasVisual {
         public Color ParentCanvasColor { get; set; }
 
         public RoundedCardPanel() {
-            CornerRadius = 16;
+            CornerRadius = 12;
             FillColor = WasPalette.BgCard;
-            BorderColor = WasPalette.GrayDark;
+            BorderColor = WasPalette.BorderCard;
             BottomAccentColor = WasPalette.Olive;
             ParentCanvasColor = WasPalette.BgCanvas;
             BackColor = WasPalette.BgCard;
@@ -497,13 +593,21 @@ namespace WasVisual {
                 using (SolidBrush fill = new SolidBrush(FillColor)) {
                     g.FillPath(fill, path);
                 }
+                if (Height > 12) {
+                    GraphicsState hst = g.Save();
+                    g.SetClip(path);
+                    using (Pen hi = new Pen(Color.FromArgb(10, 255, 255, 255), 1f)) {
+                        g.DrawLine(hi, 1, 1, Width - 2, 1);
+                    }
+                    g.Restore(hst);
+                }
                 if (ShowBottomAccent && Height > 24) {
                     GraphicsState st = g.Save();
                     g.SetClip(path);
-                    Rectangle glow = new Rectangle(0, Height - 32, Width, 32);
+                    Rectangle glow = new Rectangle(0, Height - 28, Width, 28);
                     using (LinearGradientBrush lg = new LinearGradientBrush(
                         glow, Color.FromArgb(0, BottomAccentColor),
-                        Color.FromArgb(24, BottomAccentColor), LinearGradientMode.Vertical)) {
+                        Color.FromArgb(18, BottomAccentColor), LinearGradientMode.Vertical)) {
                         g.FillRectangle(lg, glow);
                     }
                     g.Restore(st);
@@ -520,13 +624,19 @@ namespace WasVisual {
         SoftOlive,
         GhostGray,
         SubtleTab,
-        BadgeOlive
+        BadgeOlive,
+        UnderlineTab,
+        TopAction,
+        SectionPill,
+        LangSelect,
+        FlatTool
     }
 
     internal class OlivePillButton : Control {
         private bool _hover;
         private bool _pressed;
         private bool _active;
+        private bool _hasDot;
 
         public PillVariant Variant { get; set; }
         public WasIconKind Icon { get; set; }
@@ -536,13 +646,17 @@ namespace WasVisual {
             get { return _active; }
             set { if (_active != value) { _active = value; Invalidate(); } }
         }
+        public bool HasDot {
+            get { return _hasDot; }
+            set { if (_hasDot != value) { _hasDot = value; Invalidate(); } }
+        }
         public Color OuterBackColor { get; set; }
 
         public OlivePillButton() {
             Variant = PillVariant.GhostGray;
             Icon = WasIconKind.None;
             RightIcon = WasIconKind.None;
-            CornerRadius = 999;
+            CornerRadius = 8;
             OuterBackColor = Color.Empty;
             Cursor = Cursors.Hand;
             SetUiFont(8.6f, FontStyle.Regular);
@@ -563,6 +677,10 @@ namespace WasVisual {
         protected override void OnTextChanged(EventArgs e) { Invalidate(); base.OnTextChanged(e); }
 
         protected override void OnPaintBackground(PaintEventArgs e) {
+            if (Parent != null && string.Equals(Parent.Tag as string, "was-topbar", StringComparison.Ordinal)) {
+                WasPalette.FillTopbarSlice(e.Graphics, this, ClientRectangle);
+                return;
+            }
             Color outer = OuterBackColor.IsEmpty ? (Parent != null ? Parent.BackColor : WasPalette.BgCanvas) : OuterBackColor;
             if (outer == Color.Transparent) outer = WasPalette.BgCanvas;
             using (SolidBrush b = new SolidBrush(outer)) e.Graphics.FillRectangle(b, ClientRectangle);
@@ -573,48 +691,102 @@ namespace WasVisual {
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
 
-            Color fill, border, fg;
-            switch (Variant) {
-                case PillVariant.PrimaryOlive:
-                    fill = _pressed ? WasPalette.OliveMid : (_hover ? WasPalette.OliveHover : WasPalette.Olive);
-                    border = _hover ? WasPalette.AccentBorderHover : WasPalette.AccentBorder;
-                    fg = WasPalette.OnAccent;
-                    break;
-                case PillVariant.SoftOlive:
-                    fill = _pressed ? WasPalette.GrayMid : (_hover ? WasPalette.SoftAccentHover : WasPalette.OliveDeep);
-                    border = WasPalette.Olive;
-                    fg = _hover ? WasPalette.TextPrimary : WasPalette.OliveText;
-                    break;
-                case PillVariant.SubtleTab:
-                    if (_active) {
-                        fill = WasPalette.OliveDeep;
-                        border = WasPalette.Olive;
-                        fg = WasPalette.TextPrimary;
-                    } else {
-                        fill = _pressed ? WasPalette.GrayDark : (_hover ? ColorTranslator.FromHtml("#1d1e1e") : WasPalette.BgElevated);
-                        border = _hover ? WasPalette.GrayMid : WasPalette.GrayDark;
-                        fg = _hover ? WasPalette.TextPrimary : WasPalette.TextSecondary;
+            if (Variant == PillVariant.UnderlineTab) {
+                string utxt = Text ?? "";
+                Color ufg = _active ? Color.White : (_hover ? WasPalette.OliveText : WasPalette.TextSecondary);
+                using (Font uf = WasPalette.FontUI(Font.SizeInPoints, _active ? FontStyle.Bold : FontStyle.Regular)) {
+                    TextFormatFlags mf = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
+                    Size usz = TextRenderer.MeasureText(g, utxt, uf, new Size(Math.Max(Width, 200), Height), mf);
+                    int dotSpace = _hasDot ? 10 : 0;
+                    int total = usz.Width + dotSpace;
+                    int sx = Math.Max(2, (Width - total) / 2);
+                    int avail = Math.Max(8, Width - sx - dotSpace - 2);
+                    TextRenderer.DrawText(g, utxt, uf, new Rectangle(sx, 0, avail, Height - 3), ufg,
+                        TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+                    if (_hasDot) {
+                        int dx = Math.Min(Width - 7, sx + Math.Min(usz.Width, avail) + 4);
+                        using (SolidBrush db = new SolidBrush(_active ? Color.White : ColorTranslator.FromHtml("#9ca3af"))) {
+                            g.FillEllipse(db, dx, (Height - 3) / 2 - 2, 5, 5);
+                        }
                     }
-                    break;
-                case PillVariant.BadgeOlive:
-                    fill = WasPalette.OliveDeep;
-                    border = WasPalette.OliveBorderSoft;
-                    fg = WasPalette.OliveText;
-                    break;
-                default: // GhostGray
-                    fill = _pressed ? WasPalette.GrayMid : (_hover ? ColorTranslator.FromHtml("#232525") : WasPalette.BgElevated);
-                    border = _hover ? WasPalette.GrayMid : WasPalette.GrayDark;
-                    fg = _hover ? WasPalette.TextPrimary : WasPalette.TextSecondary;
-                    break;
+                }
+                if (_active) {
+                    using (SolidBrush lb = new SolidBrush(WasPalette.OliveText)) {
+                        g.FillRectangle(lb, 2, Height - 2, Math.Max(4, Width - 4), 2);
+                    }
+                }
+                return;
             }
 
             Rectangle rect = new Rectangle(0, 0, Width - 1, Height - 1);
             int r = CornerRadius >= 500 ? Height / 2 : CornerRadius;
-            using (GraphicsPath path = WasPalette.RoundedRect(rect, r)) {
-                using (SolidBrush sb = new SolidBrush(fill)) g.FillPath(sb, path);
-                using (Pen pen = new Pen(border, 1f)) g.DrawPath(pen, path);
+            Color fg = WasPalette.OliveText;
+            Color iconFg = Color.Empty;
+
+            if (Variant == PillVariant.PrimaryOlive) {
+                Color border = _hover ? WasPalette.AccentBorderHover : WasPalette.AccentBorder;
+                fg = WasPalette.OnAccent;
+                using (GraphicsPath path = WasPalette.RoundedRect(rect, r)) {
+                    WasPalette.FillPrimaryGradient(g, path, rect, _hover, _pressed);
+                    using (Pen pen = new Pen(border, 1f)) g.DrawPath(pen, path);
+                }
+            } else if (Variant == PillVariant.SoftOlive || Variant == PillVariant.GhostGray) {
+                bool elev = (Variant == PillVariant.SoftOlive);
+                Color border = _hover ? WasPalette.BorderStrong : (elev ? WasPalette.BorderStrong : WasPalette.BorderCard);
+                fg = _hover ? Color.White : (elev ? WasPalette.TextPrimary : WasPalette.OliveText);
+                using (GraphicsPath path = WasPalette.RoundedRect(rect, r)) {
+                    WasPalette.FillSecondaryGradient(g, path, rect, _hover, _pressed, elev);
+                    using (Pen pen = new Pen(border, 1f)) g.DrawPath(pen, path);
+                }
+            } else if (Variant == PillVariant.TopAction) {
+                fg = _hover ? Color.White : WasPalette.TextSoft;
+                iconFg = _hover ? WasPalette.TextPrimary : WasPalette.TextSecondary;
+                if (_hover || _pressed) {
+                    using (GraphicsPath path = WasPalette.RoundedRect(rect, r)) {
+                        using (SolidBrush sb = new SolidBrush(_pressed ? ColorTranslator.FromHtml("#2a2a30") : ColorTranslator.FromHtml("#242429"))) g.FillPath(sb, path);
+                        using (Pen pen = new Pen(ColorTranslator.FromHtml("#2e2e35"), 1f)) g.DrawPath(pen, path);
+                    }
+                }
+            } else if (Variant == PillVariant.FlatTool) {
+                fg = _hover ? Color.White : WasPalette.TextSoft;
+                if (_hover || _pressed) {
+                    using (GraphicsPath path = WasPalette.RoundedRect(rect, 5)) {
+                        using (SolidBrush sb = new SolidBrush(_pressed ? ColorTranslator.FromHtml("#303038") : ColorTranslator.FromHtml("#27272e"))) g.FillPath(sb, path);
+                    }
+                }
+            } else if (Variant == PillVariant.LangSelect) {
+                Color fill = _hover ? ColorTranslator.FromHtml("#242429") : WasPalette.BgTopbarTop;
+                Color border = _hover ? WasPalette.BorderStrong : WasPalette.BorderCard;
+                fg = WasPalette.OliveText;
+                using (GraphicsPath path = WasPalette.RoundedRect(rect, r)) {
+                    using (SolidBrush sb = new SolidBrush(fill)) g.FillPath(sb, path);
+                    using (Pen pen = new Pen(border, 1f)) g.DrawPath(pen, path);
+                }
+            } else if (Variant == PillVariant.SectionPill) {
+                Color fill = _active ? WasPalette.BgPillActive : (_hover ? ColorTranslator.FromHtml("#232328") : WasPalette.BgPill);
+                Color border = _active ? WasPalette.BorderFocus : (_hover ? WasPalette.GrayMid : WasPalette.GrayDark);
+                fg = _active ? Color.White : (_hover ? WasPalette.OliveText : WasPalette.TextSecondary);
+                using (GraphicsPath path = WasPalette.RoundedRect(rect, Height / 2)) {
+                    using (SolidBrush sb = new SolidBrush(fill)) g.FillPath(sb, path);
+                    using (Pen pen = new Pen(border, 1f)) g.DrawPath(pen, path);
+                }
+            } else if (Variant == PillVariant.BadgeOlive) {
+                fg = WasPalette.OliveText;
+                using (GraphicsPath path = WasPalette.RoundedRect(rect, r)) {
+                    using (SolidBrush sb = new SolidBrush(WasPalette.BgPillActive)) g.FillPath(sb, path);
+                    using (Pen pen = new Pen(WasPalette.GrayMid, 1f)) g.DrawPath(pen, path);
+                }
+            } else { // SubtleTab
+                Color fill = _active ? WasPalette.BgPillActive : (_pressed ? WasPalette.GrayDark : (_hover ? ColorTranslator.FromHtml("#232328") : WasPalette.BgPill));
+                Color border = _active ? WasPalette.BorderFocus : (_hover ? WasPalette.GrayMid : WasPalette.GrayDark);
+                fg = _active ? WasPalette.TextPrimary : (_hover ? WasPalette.TextPrimary : WasPalette.TextSecondary);
+                using (GraphicsPath path = WasPalette.RoundedRect(rect, r)) {
+                    using (SolidBrush sb = new SolidBrush(fill)) g.FillPath(sb, path);
+                    using (Pen pen = new Pen(border, 1f)) g.DrawPath(pen, path);
+                }
             }
 
+            if (iconFg.IsEmpty) iconFg = fg;
             float iconSize = Math.Min(13f, Height - 12f);
             bool hasLeft = Icon != WasIconKind.None && iconSize >= 6f;
             bool hasRight = RightIcon != WasIconKind.None && iconSize >= 6f;
@@ -624,25 +796,25 @@ namespace WasVisual {
                 ? TextRenderer.MeasureText(g, txt, Font, new Size(Math.Max(Width, 400), Height), measureFlags)
                 : Size.Empty;
 
-            float totalW = textSize.Width + (hasLeft ? iconSize + 5f : 0f) + (hasRight ? iconSize + 5f : 0f);
+            float totalW = textSize.Width + (hasLeft ? iconSize + 6f : 0f) + (hasRight ? iconSize + 6f : 0f);
             float startX = (Width - totalW) / 2f;
-            if (startX < 6f) startX = 6f;
+            if (startX < 4f) startX = 4f;
 
             if (hasLeft) {
-                WasIcons.Draw(g, Icon, new RectangleF(startX, (Height - iconSize) / 2f, iconSize, iconSize), fg, 1.5f);
-                startX += iconSize + 5f;
+                WasIcons.Draw(g, Icon, new RectangleF(startX, (Height - iconSize) / 2f, iconSize, iconSize), iconFg, 1.55f);
+                startX += iconSize + 6f;
             }
             if (txt.Length > 0) {
-                int avail = Width - (int)startX - (hasRight ? (int)iconSize + 10 : 6);
-                if (avail < 10) avail = Width - 8;
+                int avail = Width - (int)startX - (hasRight ? (int)iconSize + 8 : 4);
+                if (avail < 8) avail = Width - 6;
                 Rectangle tr = new Rectangle((int)startX, 0, avail, Height);
                 TextRenderer.DrawText(g, txt, Font, tr, fg,
                     TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
                 startX += Math.Min(textSize.Width, avail) + 5f;
             }
             if (hasRight) {
-                float rx = Math.Min(Width - iconSize - 8f, startX);
-                WasIcons.Draw(g, RightIcon, new RectangleF(rx, (Height - iconSize) / 2f, iconSize, iconSize), fg, 1.5f);
+                float rx = Math.Min(Width - iconSize - 6f, startX);
+                WasIcons.Draw(g, RightIcon, new RectangleF(rx, (Height - iconSize) / 2f, iconSize, iconSize), iconFg, 1.5f);
             }
         }
     }
@@ -681,38 +853,49 @@ namespace WasVisual {
 
             Rectangle rect = new Rectangle(0, 1, Width - 1, Height - 3);
             if (_active || _hover) {
-                using (GraphicsPath path = WasPalette.RoundedRect(rect, 11)) {
+                using (GraphicsPath path = WasPalette.RoundedRect(rect, 9)) {
                     if (_active) {
                         using (LinearGradientBrush lg = new LinearGradientBrush(
-                            rect, Color.FromArgb(255, 42, 44, 44), Color.FromArgb(255, 22, 23, 23),
+                            rect, WasPalette.BgSidebarActiveTop, WasPalette.BgSidebarActiveBot,
                             LinearGradientMode.Horizontal)) {
                             g.FillPath(lg, path);
                         }
-                        using (Pen p = new Pen(WasPalette.OliveBorderSoft, 1f)) {
+                        GraphicsState st = g.Save();
+                        g.SetClip(path);
+                        using (Pen hi = new Pen(Color.FromArgb(16, 255, 255, 255), 1f)) {
+                            g.DrawLine(hi, rect.X + 1, rect.Y + 1, rect.Right - 1, rect.Y + 1);
+                        }
+                        g.Restore(st);
+                        using (Pen p = new Pen(ColorTranslator.FromHtml("#3e3e46"), 1f)) {
                             g.DrawPath(p, path);
                         }
                     } else {
-                        using (SolidBrush sb = new SolidBrush(WasPalette.BgElevated)) {
+                        using (SolidBrush sb = new SolidBrush(ColorTranslator.FromHtml("#202025"))) {
                             g.FillPath(sb, path);
                         }
                     }
                 }
-                if (_active) {
-                    using (GraphicsPath bar = WasPalette.RoundedRect(new Rectangle(2, 9, 3, Height - 18), 2))
-                    using (SolidBrush bb = new SolidBrush(WasPalette.OliveHover)) {
-                        g.FillPath(bb, bar);
-                    }
-                }
             }
 
-            Color iconColor = _active ? WasPalette.OliveText : (_hover ? WasPalette.TextPrimary : WasPalette.TextMuted);
-            Color textColor = _active ? WasPalette.TextPrimary : (_hover ? WasPalette.TextPrimary : WasPalette.TextSecondary);
-            WasIcons.Draw(g, Icon, new RectangleF(14, (Height - 16) / 2f, 16, 16), iconColor, 1.6f);
+            Color iconColor = _active ? WasPalette.TextPrimary : (_hover ? WasPalette.TextSoft : ColorTranslator.FromHtml("#8b8b94"));
+            Color textColor = _active ? WasPalette.TextPrimary : (_hover ? WasPalette.OliveText : WasPalette.TextSecondary);
+            WasIcons.Draw(g, Icon, new RectangleF(12, (Height - 16) / 2f, 16, 16), iconColor, 1.6f);
 
             using (Font f = WasPalette.FontUI(Font.SizeInPoints, _active ? FontStyle.Bold : FontStyle.Regular)) {
-                Rectangle tr = new Rectangle(39, 0, Width - 48, Height);
+                Rectangle tr = new Rectangle(37, 0, Width - (_active ? 54 : 44), Height);
                 TextRenderer.DrawText(g, Text ?? "", f, tr, textColor,
                     TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+            }
+
+            if (_active) {
+                int dx = Width - 16;
+                int dy = Height / 2 - 3;
+                using (SolidBrush halo = new SolidBrush(Color.FromArgb(50, 255, 255, 255))) {
+                    g.FillEllipse(halo, dx - 2, dy - 2, 10, 10);
+                }
+                using (SolidBrush dot = new SolidBrush(WasPalette.NavDot)) {
+                    g.FillEllipse(dot, dx, dy, 6, 6);
+                }
             }
         }
     }
@@ -722,10 +905,13 @@ namespace WasVisual {
         public WasIconKind Icon { get; set; }
         public bool IsCloseButton { get; set; }
         public bool DrawBorder { get; set; }
+        public bool UseRoundedRect { get; set; }
+        public int CornerRadius { get; set; }
         public Color OuterColor { get; set; }
 
         public CircleIconButton() {
             DrawBorder = true;
+            CornerRadius = 6;
             OuterColor = WasPalette.BgSidebar;
             Cursor = Cursors.Hand;
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
@@ -738,24 +924,33 @@ namespace WasVisual {
         protected override void OnPaint(PaintEventArgs e) {
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (SolidBrush bg = new SolidBrush(OuterColor)) g.FillRectangle(bg, ClientRectangle);
+            if (Parent != null && string.Equals(Parent.Tag as string, "was-topbar", StringComparison.Ordinal)) {
+                WasPalette.FillTopbarSlice(g, this, ClientRectangle);
+            } else {
+                using (SolidBrush bg = new SolidBrush(OuterColor)) g.FillRectangle(bg, ClientRectangle);
+            }
 
             Rectangle rect = new Rectangle(1, 1, Width - 3, Height - 3);
-            Color fill = DrawBorder ? WasPalette.BgElevated : OuterColor;
+            Color fill = DrawBorder ? WasPalette.BgElevated : Color.Transparent;
             if (_hover) {
-                fill = IsCloseButton ? WasPalette.CloseHover : WasPalette.GrayDark;
+                fill = IsCloseButton ? WasPalette.CloseHover : ColorTranslator.FromHtml("#2a2a31");
             }
             if (DrawBorder || _hover) {
-                using (SolidBrush fb = new SolidBrush(fill)) g.FillEllipse(fb, rect);
-                if (DrawBorder) {
-                    using (Pen p = new Pen(_hover ? WasPalette.GrayMid : WasPalette.GrayDark, 1f)) {
-                        g.DrawEllipse(p, rect);
+                if (UseRoundedRect || !DrawBorder) {
+                    using (GraphicsPath gp = WasPalette.RoundedRect(rect, CornerRadius)) {
+                        using (SolidBrush fb = new SolidBrush(fill)) g.FillPath(fb, gp);
+                        if (DrawBorder) {
+                            using (Pen p = new Pen(_hover ? WasPalette.GrayMid : WasPalette.GrayDark, 1f)) g.DrawPath(p, gp);
+                        }
                     }
+                } else {
+                    using (SolidBrush fb = new SolidBrush(fill)) g.FillEllipse(fb, rect);
+                    using (Pen p = new Pen(_hover ? WasPalette.GrayMid : WasPalette.GrayDark, 1f)) g.DrawEllipse(p, rect);
                 }
             }
-            Color ic = _hover ? WasPalette.TextPrimary : WasPalette.TextSecondary;
-            float sz = Math.Min(15f, Width - 16f);
-            WasIcons.Draw(g, Icon, new RectangleF((Width - sz) / 2f, (Height - sz) / 2f, sz, sz), ic, 1.55f);
+            Color ic = _hover ? (IsCloseButton ? WasPalette.CloseHoverIcon : Color.White) : WasPalette.TextSecondary;
+            float sz = Math.Min(12.5f, Math.Min(Width, Height) - 14f);
+            WasIcons.Draw(g, Icon, new RectangleF((Width - sz) / 2f, (Height - sz) / 2f, sz, sz), ic, 1.6f);
         }
     }
 
@@ -790,9 +985,9 @@ namespace WasVisual {
 
             Input = new TextBox();
             Input.BorderStyle = BorderStyle.None;
-            Input.BackColor = WasPalette.BgCard;
+            Input.BackColor = WasPalette.BgPill;
             Input.ForeColor = WasPalette.TextMuted;
-            WasPalette.LockFont(Input, WasPalette.FontUI(8.8f, FontStyle.Regular));
+            WasPalette.LockFont(Input, WasPalette.FontUI(8.4f, FontStyle.Regular));
             Input.GotFocus += delegate {
                 _focused = true;
                 if (_showingPlaceholder) {
@@ -838,10 +1033,10 @@ namespace WasVisual {
 
             Rectangle rect = new Rectangle(0, 0, Width - 1, Height - 1);
             using (GraphicsPath path = WasPalette.RoundedRect(rect, Height / 2)) {
-                using (SolidBrush fb = new SolidBrush(WasPalette.BgCard)) g.FillPath(fb, path);
-                using (Pen p = new Pen(_focused ? WasPalette.Olive : WasPalette.GrayDark, 1f)) g.DrawPath(p, path);
+                using (SolidBrush fb = new SolidBrush(WasPalette.BgPill)) g.FillPath(fb, path);
+                using (Pen p = new Pen(_focused ? WasPalette.BorderFocus : WasPalette.GrayDark, 1f)) g.DrawPath(p, path);
             }
-            WasIcons.Draw(g, WasIconKind.Search, new RectangleF(13, (Height - 13) / 2f, 13, 13),
+            WasIcons.Draw(g, WasIconKind.Search, new RectangleF(12, (Height - 12) / 2f, 12, 12),
                 _focused ? WasPalette.OliveText : WasPalette.TextMuted, 1.5f);
         }
     }
