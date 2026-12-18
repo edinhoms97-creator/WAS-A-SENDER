@@ -127,28 +127,31 @@ namespace WasVisual {
             st.Form = form;
             form.SuspendLayout();
             try {
+                form.MinimumSize = new Size(1024, 680);
                 BuildShell(st);
                 WireEvents(st);
                 SwitchView(st, 0);
-                AdjustInitialWindowBounds(form);
                 WasPalette.LockFontTree(form);
                 LayoutAll(st);
             } finally {
                 form.ResumeLayout(true);
             }
-            // Refina tamanho exato (1360x820) e layout após Shown (evita Maximized herdado do WaSenderForm)
+            // Aplica tamanho exato (1360x820) uma única vez após Shown (evita conflito com MaterialForm.OnLoad)
+            bool boundsApplied = false;
             form.Shown += delegate {
                 try {
-                    AdjustInitialWindowBounds(form);
                     LayoutAll(st);
                     RefreshDynamic(form);
-                    form.BeginInvoke((MethodInvoker)delegate {
-                        try {
-                            AdjustInitialWindowBounds(form);
-                            LayoutAll(st);
-                            RefreshDynamic(form);
-                        } catch { }
-                    });
+                    if (!boundsApplied) {
+                        boundsApplied = true;
+                        form.BeginInvoke((MethodInvoker)delegate {
+                            try {
+                                AdjustInitialWindowBounds(form);
+                                LayoutAll(st);
+                                RefreshDynamic(form);
+                            } catch { }
+                        });
+                    }
                 } catch { }
             };
         }

@@ -1880,7 +1880,7 @@ namespace WasVisual {
                     int textW = 0;
                     if (text.Length > 0) {
                         using (Font mfFont = WasPalette.FontUI(fontSize, FontStyle.Bold)) {
-                            Size sz = TextRenderer.MeasureText(bg, text, mfFont, new Size(Math.Max(w, 400), h),
+                            Size sz = TextRenderer.MeasureText(text, mfFont, new Size(Math.Max(w, 400), h),
                                 TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
                             textW = sz.Width;
                         }

@@ -75,13 +75,19 @@ Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 $process = Start-Process -FilePath $exe -WorkingDirectory $app -PassThru
 try {
-  Start-Sleep -Seconds 35
-  $process.Refresh()
-  if ($process.HasExited) { throw "Aplicativo encerrou durante inicialização: $($process.ExitCode)." }
-  $rootElement = [System.Windows.Automation.AutomationElement]::RootElement
-  $condition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $process.Id)
-  $windows = $rootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $condition)
-  $names = @(); foreach ($window in $windows) { $names += $window.Current.Name }
-  if ('WAS A SENDER' -notin $names) { throw 'A janela principal com o nome esperado não foi encontrada.' }
+  $found = $false
+  $names = @()
+  for ($i = 0; $i -lt 45; $i++) {
+    Start-Sleep -Seconds 1
+    $process.Refresh()
+    if ($process.HasExited) { throw "Aplicativo encerrou durante inicialização: $($process.ExitCode)." }
+    if ($i -lt 4) { continue }
+    $rootElement = [System.Windows.Automation.AutomationElement]::RootElement
+    $condition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $process.Id)
+    $windows = $rootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $condition)
+    $names = @(); foreach ($window in $windows) { $names += $window.Current.Name }
+    if ('WAS A SENDER' -in $names) { $found = $true; break }
+  }
+  if (-not $found) { throw "A janela principal com o nome esperado não foi encontrada (responding=$($process.Responding), mainTitle='$($process.MainWindowTitle)', names='$($names -join '|')')." }
   Write-Host '::notice title=Inicialização::Janela principal WAS A SENDER aberta com a licença preservada.'
 } finally { $process.Refresh(); if (!$process.HasExited) { Stop-Process -Id $process.Id -Force } }
