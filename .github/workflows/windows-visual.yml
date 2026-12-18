@@ -326,33 +326,3 @@ jobs:
           } else {
             gh release create $tag @assets --title $title --notes-file $notesFile --target $env:GITHUB_SHA --latest=false
           }
-
-  commit-shots:
-    name: Salvar screenshots temporários
-    needs: [visual, visual-cinza]
-    if: always() && contains(github.event.head_commit.message, '[capture-shots]')
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: arena/f7f0ef3b-was-a-sender
-      - run: rm -rf windows/_shots
-      - uses: actions/download-artifact@v4
-        continue-on-error: true
-        with:
-          name: shots-grafite
-          path: windows/_shots/grafite
-      - uses: actions/download-artifact@v4
-        continue-on-error: true
-        with:
-          name: shots-cinza
-          path: windows/_shots/cinza
-      - run: |
-          if [ -d windows/_shots ] && [ -n "$(find windows/_shots -type f)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add -f windows/_shots
-            git commit -m "chore: attach verification screenshots [skip ci]"
-            git push origin arena/f7f0ef3b-was-a-sender
-          fi
