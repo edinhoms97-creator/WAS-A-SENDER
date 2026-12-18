@@ -1,0 +1,20 @@
+﻿01:42:36.360 RES 1600x900 rc=0
+01:42:44.516 SHOT tela-ativacao.png 646x347
+01:42:44.516 SHOT crop-ativar.png 606x186
+01:42:44.516 ACT_CORNER at=45,264 px=#1e1e22 card=#1e1e22
+01:42:44.595 ACTIVATED=True
+01:42:48.208 MAIN_INIT=1360x820 STATE=Normal
+01:42:48.583 SHOT tela-envio.png 1360x820
+01:42:48.583 SHOT crop-enquetes.png 1140x408
+01:42:48.583 GB11_CORNERS outer=#1e1e22 bl=#1e1e22 bl2=#1e1e22 tl=#1e1e22
+01:42:48.583 POLL_BTN name=materialButton19 b00=#17171a bMid=#343439 gbBg=#17171a
+01:42:48.583 POLL_WB name=webBrowser1 wBg=#17171a gbBg=#17171a
+01:42:48.598 SHOT crop-anexos.png 768x384
+01:42:48.598 GB1_CORNER outer=#1e1e22 bl=#1e1e22
+01:42:49.344 SHOT tela-licenca.png 512x434
+01:42:49.344 SHOT crop-licenca.png 360x240
+01:42:55.875 STAB Adicionar_PasteNumber: init=317x559 (client 317x559) forced5=317x559 real=317x559 main=1360x820->1360x820
+01:42:56.172 SHOT tool-adicionar.png 317x559
+01:43:02.906 STAB PasteNumber: init=317x559 (client 317x559) forced5=317x559 real=317x559 main=1360x820->1360x820
+01:43:03.235 SHOT tool-pastenumber.png 317x559
+01:43:03.407 TRY_TOOL WASender.GetGroupMember
