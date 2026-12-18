@@ -61,19 +61,6 @@ jobs:
       - name: Inspecionar botões SALVAR/ABRIR na aplicação
         shell: pwsh
         run: ./windows/test-saved-ui.ps1
-      - name: Capturar screenshots reais da nova skin (quando solicitado)
-        if: inputs.capture_shots == true || contains(github.event.head_commit.message, '[capture-shots]')
-        shell: powershell
-        run: |
-          $ErrorActionPreference = 'Stop'
-          & powershell -NoProfile -ExecutionPolicy Bypass -File windows/capture-skin-shots.ps1
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -f windows/_shots
-          if ((git status --porcelain -- windows/_shots | Measure-Object).Count -gt 0) {
-            git commit -m 'chore: screenshots verificacao skin grafite [skip ci]'
-            git push origin "HEAD:$env:GITHUB_REF_NAME"
-          }
       - name: Empacotar ZIP somente cliente (sem Keygen.exe)
         shell: pwsh
         run: |
