@@ -1,11 +1,11 @@
-﻿00:55:00.781 RES 1600x900 rc=0
-00:55:00.797 WORK_AREA=1600x860
-00:55:02.096 SHOT tela-ativacao-key.png 646x347
-00:55:02.190 ACTIVATED=True
-00:55:05.305 INITIAL_SIZE=1600x860 STATE=Maximized
-00:55:06.244 SHOT tela-envio-chat.png 1328x768
-00:55:07.480 SHOT tela-envio-grupos.png 1328x768
-00:55:10.517 SHOT tela-ferramentas.png 1328x768
-00:55:11.737 SHOT tela-suporte-wasmsg.png 1328x768
-00:55:12.915 SHOT tela-envio-chat-1024.png 1024x680
-00:55:12.915 ALL_DONE
+﻿01:03:23.548 RES 1600x900 rc=0
+01:03:23.563 WORK_AREA=1600x860
+01:03:24.930 SHOT tela-ativacao-key.png 646x347
+01:03:25.055 ACTIVATED=True
+01:03:28.501 INITIAL_SIZE=1360x820 LOC=120,20 STATE=Normal
+01:03:28.985 SHOT tela-envio-chat.png 1360x820
+01:03:30.245 SHOT tela-envio-grupos.png 1360x820
+01:03:33.255 SHOT tela-ferramentas.png 1360x820
+01:03:34.474 SHOT tela-suporte-wasmsg.png 1360x820
+01:03:35.657 SHOT tela-envio-chat-1024.png 1024x680
+01:03:35.657 ALL_DONE
