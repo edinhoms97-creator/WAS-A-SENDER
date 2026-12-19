@@ -1,4 +1,4 @@
-name: Entregar Keygen online no Dropbox privado
+name: Disponibilizar Keygen online como Artifact privado
 on:
   push:
     branches: [arena/f7f0ef3b-was-a-sender]
@@ -8,7 +8,6 @@ on:
       - windows/LicenseApiClient.cs
       - windows/build-online-keygen.ps1
       - windows/test-online-keygen.ps1
-      - windows/upload-dropbox-package.ps1
       - supabase/scripts/smoke_test.py
   workflow_dispatch:
 permissions:
@@ -21,8 +20,6 @@ jobs:
     env:
       WAS_LICENSE_SUPABASE_URL: ${{ vars.WAS_LICENSE_SUPABASE_URL }}
       WAS_LICENSE_SUPABASE_ANON_KEY: ${{ vars.WAS_LICENSE_SUPABASE_ANON_KEY }}
-      DROPBOX_ACCESS_TOKEN: ${{ secrets.DROPBOX_ACCESS_TOKEN }}
-      DROPBOX_KEYGEN_FOLDER: ${{ vars.DROPBOX_KEYGEN_FOLDER }}
       LICENSE_ADMIN_TOKEN: ${{ secrets.WAS_LICENSE_ADMIN_TOKEN }}
     steps:
       - uses: actions/checkout@v4
@@ -39,20 +36,15 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $issues = @()
-          foreach ($name in @('WAS_LICENSE_SUPABASE_URL','WAS_LICENSE_SUPABASE_ANON_KEY','DROPBOX_ACCESS_TOKEN','LICENSE_ADMIN_TOKEN')) {
+          foreach ($name in @('WAS_LICENSE_SUPABASE_URL','WAS_LICENSE_SUPABASE_ANON_KEY','LICENSE_ADMIN_TOKEN')) {
             if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) { $issues += "$name ausente" }
           }
           if ($env:LICENSE_ADMIN_TOKEN.Length -gt 0 -and $env:LICENSE_ADMIN_TOKEN.Length -lt 32) { $issues += 'WAS_LICENSE_ADMIN_TOKEN precisa ter pelo menos 32 caracteres' }
-          if ([string]::IsNullOrWhiteSpace($env:DROPBOX_KEYGEN_FOLDER)) { $env:DROPBOX_KEYGEN_FOLDER = '/' }
-          if (-not $env:DROPBOX_KEYGEN_FOLDER.StartsWith('/')) { $issues += 'DROPBOX_KEYGEN_FOLDER deve ser um caminho Dropbox absoluto iniciado por /' }
           if ($issues.Count -gt 0) {
             $message = $issues -join '; '
             Write-Host ("::error title=Configuração privada::" + $message)
             throw $message
           }
-          if (-not $env:DROPBOX_KEYGEN_FOLDER.StartsWith('/')) { throw 'DROPBOX_KEYGEN_FOLDER deve ser um caminho Dropbox absoluto começando com /.' }
-          "DROPBOX_KEYGEN_FOLDER=$($env:DROPBOX_KEYGEN_FOLDER)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          Write-Host ("::add-mask::" + $env:DROPBOX_ACCESS_TOKEN)
           Write-Host ("::add-mask::" + $env:LICENSE_ADMIN_TOKEN)
       - name: Compilar Keygen privado e testar lote, planos e API mock
         shell: powershell
@@ -67,7 +59,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Smoke test real no Supabase antes da entrega privada
+      - name: Smoke test real no Supabase antes do Artifact
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -80,12 +72,26 @@ jobs:
             Write-Host ("::error title=Supabase smoke::" + $detail)
             throw "Smoke test real do Supabase falhou (exit=$exitCode)."
           }
-      - name: Enviar pacote privado e checksum ao Dropbox (sem link público)
+      - name: Anexar pacote Keygen como Artifact do Actions
+        id: keygen-artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WAS-A-SENDER-KEYGEN-ONLINE-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/keygen-private/WAS-A-SENDER-KEYGEN-ONLINE.zip
+            ${{ runner.temp }}/keygen-private/WAS-A-SENDER-KEYGEN-ONLINE.zip.sha256
+          if-no-files-found: error
+          retention-days: 30
+      - name: Registrar link e SHA-256 no resumo do run
         shell: pwsh
+        env:
+          ARTIFACT_URL: ${{ steps.keygen-artifact.outputs.artifact-url }}
+          SHA_FILE: ${{ runner.temp }}/keygen-private/WAS-A-SENDER-KEYGEN-ONLINE.zip.sha256
         run: |
-          $zip = Join-Path $env:RUNNER_TEMP 'keygen-private/WAS-A-SENDER-KEYGEN-ONLINE.zip'
-          $name = "WAS-A-SENDER-KEYGEN-ONLINE-$env:GITHUB_RUN_ID.zip"
-          & ./windows/upload-dropbox-package.ps1 -FilePath $zip -DestinationName $name -DropboxFolder $env:DROPBOX_KEYGEN_FOLDER
+          $sha = (Get-Content -LiteralPath $env:SHA_FILE -Raw).Trim()
+          "Artifact: $env:ARTIFACT_URL" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "SHA-256: $sha" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "Retenção: 30 dias" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
       - name: Limpar Keygen e lote privado do runner
         if: always()
         shell: pwsh
