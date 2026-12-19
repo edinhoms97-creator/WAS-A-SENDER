@@ -295,10 +295,14 @@ jobs:
           $apiTmp = Join-Path $env:RUNNER_TEMP 'LicenseApiClient.cs'
           $onlineTestTmp = Join-Path $env:RUNNER_TEMP 'test-online-licensing.ps1'
           $releaseTestTmp = Join-Path $env:RUNNER_TEMP 'test-release.ps1'
+          $smokeTestTmp = Join-Path $env:RUNNER_TEMP 'smoke_test.py'
+          $dropboxUploadTmp = Join-Path $env:RUNNER_TEMP 'upload-dropbox-package.ps1'
           Copy-Item -LiteralPath 'windows/cinza-v3-fix.patch' -Destination $patchTmp -Force
           Copy-Item -LiteralPath 'windows/test-stability.ps1' -Destination $stabTmp -Force
           Copy-Item -LiteralPath 'windows/test-online-licensing.ps1' -Destination $onlineTestTmp -Force
           Copy-Item -LiteralPath 'windows/test-release.ps1' -Destination $releaseTestTmp -Force
+          Copy-Item -LiteralPath 'supabase/scripts/smoke_test.py' -Destination $smokeTestTmp -Force
+          Copy-Item -LiteralPath 'windows/upload-dropbox-package.ps1' -Destination $dropboxUploadTmp -Force
           Copy-Item -LiteralPath 'windows/build-visual.ps1' -Destination $buildTmp -Force
           Copy-Item -LiteralPath 'windows/LicenseGate.cs' -Destination $gateTmp -Force
           Copy-Item -LiteralPath 'windows/LicenseApiClient.cs' -Destination $apiTmp -Force
@@ -320,6 +324,9 @@ jobs:
           Copy-Item -LiteralPath $releaseTestTmp -Destination 'windows/test-release.ps1' -Force
           Copy-Item -LiteralPath $buildTmp -Destination 'windows/build-visual.ps1' -Force
           Copy-Item -LiteralPath $gateTmp -Destination 'windows/LicenseGate.cs' -Force
+          New-Item -ItemType Directory -Path 'supabase/scripts' -Force | Out-Null
+          Copy-Item -LiteralPath $smokeTestTmp -Destination 'supabase/scripts/smoke_test.py' -Force
+          Copy-Item -LiteralPath $dropboxUploadTmp -Destination 'windows/upload-dropbox-package.ps1' -Force
           Copy-Item -LiteralPath $apiTmp -Destination 'windows/LicenseApiClient.cs' -Force
           git status --short
       - uses: actions/download-artifact@v4
