@@ -20,6 +20,7 @@ $env:WAS_LICENSE_SUPABASE_ANON_KEY = ''
 @'
 using System;
 using System.IO;
+using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Text;

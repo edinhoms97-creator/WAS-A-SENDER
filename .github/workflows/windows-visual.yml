@@ -272,9 +272,19 @@ jobs:
           Copy-Item -LiteralPath 'windows/build-visual.ps1' -Destination $buildTmp -Force
           Copy-Item -LiteralPath 'windows/LicenseGate.cs' -Destination $gateTmp -Force
           Copy-Item -LiteralPath 'windows/LicenseApiClient.cs' -Destination $apiTmp -Force
-          git checkout --detach d501e57
-          git apply --ignore-whitespace --whitespace=nowarn $patchTmp
-          if ($LASTEXITCODE -ne 0) { throw 'Falha ao aplicar cinza-v3-fix.patch' }
+          $baseCommit = 'd501e57469b6b43c3c0da6b0d236c4aba29618f3'
+          $checkoutOutput = & git checkout --detach $baseCommit 2>&1
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::git checkout failed for $baseCommit"
+            $checkoutOutput | ForEach-Object { Write-Host ("::error::git checkout: $_") }
+            throw "Não foi possível abrir o commit-base do Cinza: $baseCommit"
+          }
+          $applyOutput = & git apply --ignore-whitespace --whitespace=nowarn $patchTmp 2>&1
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host '::error::git apply failed for cinza-v3-fix.patch'
+            $applyOutput | ForEach-Object { Write-Host ("::error::git apply: $_") }
+            throw 'Falha ao aplicar cinza-v3-fix.patch'
+          }
           Copy-Item -LiteralPath $stabTmp -Destination 'windows/test-stability.ps1' -Force
           Copy-Item -LiteralPath $onlineTestTmp -Destination 'windows/test-online-licensing.ps1' -Force
           Copy-Item -LiteralPath $releaseTestTmp -Destination 'windows/test-release.ps1' -Force
