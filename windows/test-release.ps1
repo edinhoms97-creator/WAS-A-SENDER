@@ -72,7 +72,14 @@ try {
     Start-Sleep -Milliseconds 500
     $unlicensedProcess.Refresh()
     if ($unlicensedProcess.HasExited) {
-      throw "Aplicativo encerrou sem apresentar a tela de ativação inicial (exit=$($unlicensedProcess.ExitCode))."
+      $crashDetails = ''
+      try {
+        $events = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-2) } -ErrorAction SilentlyContinue |
+          Where-Object { $_.Message -match 'WAS A SENDER\.exe|WasLicensing' } | Select-Object -First 2
+        $crashDetails = (($events | ForEach-Object { $_.Message }) -join ' | ')
+        if ($crashDetails.Length -gt 1400) { $crashDetails = $crashDetails.Substring(0, 1400) }
+      } catch { }
+      throw "Aplicativo encerrou sem apresentar a tela de ativação inicial (exit=$($unlicensedProcess.ExitCode); $crashDetails)."
     }
     $rootElement = [System.Windows.Automation.AutomationElement]::RootElement
     $condition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $unlicensedProcess.Id)
