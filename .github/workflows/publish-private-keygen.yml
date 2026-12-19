@@ -10,6 +10,12 @@ on:
       - windows/test-online-keygen.ps1
       - supabase/scripts/smoke_test.py
   workflow_dispatch:
+    inputs:
+      run_live_smoke:
+        description: Executar smoke test que emite, ativa e revoga licenças no Supabase configurado
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -20,7 +26,6 @@ jobs:
     env:
       WAS_LICENSE_SUPABASE_URL: ${{ vars.WAS_LICENSE_SUPABASE_URL }}
       WAS_LICENSE_SUPABASE_ANON_KEY: ${{ vars.WAS_LICENSE_SUPABASE_ANON_KEY }}
-      LICENSE_ADMIN_TOKEN: ${{ secrets.WAS_LICENSE_ADMIN_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,16 +41,14 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $issues = @()
-          foreach ($name in @('WAS_LICENSE_SUPABASE_URL','WAS_LICENSE_SUPABASE_ANON_KEY','LICENSE_ADMIN_TOKEN')) {
+          foreach ($name in @('WAS_LICENSE_SUPABASE_URL','WAS_LICENSE_SUPABASE_ANON_KEY')) {
             if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) { $issues += "$name ausente" }
           }
-          if ($env:LICENSE_ADMIN_TOKEN.Length -gt 0 -and $env:LICENSE_ADMIN_TOKEN.Length -lt 32) { $issues += 'WAS_LICENSE_ADMIN_TOKEN precisa ter pelo menos 32 caracteres' }
           if ($issues.Count -gt 0) {
             $message = $issues -join '; '
-            Write-Host ("::error title=Configuração privada::" + $message)
+            Write-Host ("::error title=Configuração pública::" + $message)
             throw $message
           }
-          Write-Host ("::add-mask::" + $env:LICENSE_ADMIN_TOKEN)
       - name: Compilar Keygen privado e testar lote, planos e API mock
         shell: powershell
         run: |
@@ -59,10 +62,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Smoke test real no Supabase antes do Artifact
+      - name: Smoke test real no Supabase antes do Artifact (opcional)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_live_smoke == true }}
         shell: pwsh
+        env:
+          LICENSE_ADMIN_TOKEN: ${{ secrets.WAS_LICENSE_ADMIN_TOKEN }}
         run: |
           $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:LICENSE_ADMIN_TOKEN) -or $env:LICENSE_ADMIN_TOKEN.Length -lt 32) { throw 'WAS_LICENSE_ADMIN_TOKEN ausente ou inválido para o smoke opcional.' }
+          Write-Host ("::add-mask::" + $env:LICENSE_ADMIN_TOKEN)
           $output = @(& python supabase/scripts/smoke_test.py 2>&1)
           $exitCode = $LASTEXITCODE
           foreach ($line in $output) { Write-Host $line.ToString() }

@@ -64,24 +64,31 @@ namespace WasKeygen {
         }
     }
 
-    internal static class Program {
-        private static readonly string[] PlanCodes = { "T7", "M1", "M3", "M6", "M12" };
-        private static readonly string[] PlanLabels = {
-            "Teste por 7 dias (T7)", "1 mês (M1)", "3 meses (M3)", "6 meses (M6)", "12 meses (M12)"
+    public static class OnlineLicensePlans {
+        private static readonly string[] Codes = { "T7", "M1", "M3", "M6", "M12" };
+        private static readonly string[] DisplayLabels = {
+            "Teste", "1 mês (M1)", "3 meses (M3)", "6 meses (M6)", "12 meses (M12)"
         };
 
-        private static string PlanCode(ComboBox plans) {
-            int index = plans.SelectedIndex;
-            if (index < 0 || index >= PlanCodes.Length) throw new InvalidOperationException("Selecione um plano.");
-            return PlanCodes[index];
+        public static string[] Labels {
+            get { return (string[])DisplayLabels.Clone(); }
         }
+
+        public static string CodeAt(int selectedIndex) {
+            if (selectedIndex < 0 || selectedIndex >= Codes.Length) throw new InvalidOperationException("Selecione um plano.");
+            return Codes[selectedIndex];
+        }
+    }
+
+    internal static class Program {
 
         [STAThread] private static void Main() {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             try {
                 string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WAS A SENDER Keygen");
-                var legacyStore = new KeyStore(Path.Combine(folder, "issued.dat"));
+                string legacyPath = Path.Combine(folder, "issued.dat");
+                KeyStore legacyStore = null;
                 using (var form = new Form {
                     Text = "WAS A SENDER — Keygen Online",
                     StartPosition = FormStartPosition.CenterScreen,
@@ -103,7 +110,7 @@ namespace WasKeygen {
                 using (var copy = new Button { Left = 212, Top = 204, Width = 132, Height = 34, Text = "Copiar licença" })
                 using (var generateLegacy = new Button { Left = 358, Top = 204, Width = 210, Height = 34, Text = "Gerar chave legada (30 dias)" })
                 using (var footer = new Label { Left = 18, Top = 254, Width = 550, Height = 36, ForeColor = Color.Gray, Text = "Chaves online ficam registradas no Supabase. WAS1 legado permanece offline e compatível." }) {
-                    plans.Items.AddRange(PlanLabels);
+                    plans.Items.AddRange(OnlineLicensePlans.Labels);
                     plans.SelectedIndex = 0;
                     generateOnline.BackColor = Color.FromArgb(140, 140, 150);
                     generateOnline.ForeColor = Color.White;
@@ -120,16 +127,23 @@ namespace WasKeygen {
                     generateOnline.Click += delegate {
                         generateOnline.Enabled = false;
                         try {
+                            string selectedPlan = OnlineLicensePlans.CodeAt(plans.SelectedIndex);
                             LicenseIssueResponse result = LicenseApiClient.Generate(
                                 AppDomain.CurrentDomain.BaseDirectory,
-                                PlanCode(plans),
+                                selectedPlan,
                                 token.Text
                             );
-                            if (String.IsNullOrWhiteSpace(result.Key)) throw new InvalidOperationException("O servidor não retornou uma chave.");
+                            if (result == null || String.IsNullOrWhiteSpace(result.Key)) throw new InvalidOperationException("O servidor não retornou uma chave.");
+                            if (!String.Equals(result.PlanCode, selectedPlan, StringComparison.Ordinal) ||
+                                !result.Key.StartsWith("WAS-" + selectedPlan + "-", StringComparison.Ordinal) ||
+                                result.Key.IndexOfAny(new[] { '\r', '\n' }) >= 0) {
+                                throw new InvalidOperationException("O servidor retornou uma chave diferente do plano selecionado.");
+                            }
                             output.Text = result.Key;
-                            string issued = result.IssuedUtc == DateTime.MinValue ? "" : " • criada " + result.IssuedUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm");
+                            output.SelectAll();
+                            string issued = result.IssuedUtc == DateTime.MinValue ? "" : " • " + result.IssuedUtc.ToLocalTime().ToString("dd/MM HH:mm");
                             status.ForeColor = Color.LightGreen;
-                            status.Text = "Registrada online • " + result.PlanCode + " • Aguardando primeira ativação" + issued;
+                            status.Text = "1 chave online • " + selectedPlan + " • pronta para ativar" + issued;
                         } catch (WebException) {
                             status.ForeColor = Color.Salmon;
                             status.Text = "Falha ao conectar ao serviço. Verifique a URL, a internet e tente novamente.";
@@ -143,7 +157,9 @@ namespace WasKeygen {
 
                     generateLegacy.Click += delegate {
                         try {
+                            if (legacyStore == null) legacyStore = new KeyStore(legacyPath);
                             output.Text = legacyStore.Issue();
+                            output.SelectAll();
                             status.ForeColor = Color.LightGray;
                             status.Text = "Chave WAS1 legada • 30 dias a partir da ativação • validação offline local.";
                         } catch (Exception e) {

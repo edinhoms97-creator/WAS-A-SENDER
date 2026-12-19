@@ -31,15 +31,18 @@ using WasLicenseApi;
 internal sealed class MockAdminServer : IDisposable {
   private readonly TcpListener listener;
   private readonly Thread thread;
-  private volatile bool stopping;
+  private readonly string planCode;
   private volatile string error;
   private volatile string requestBody;
   private volatile string adminHeader;
+  private volatile int requestCount;
   public int Port { get; private set; }
   public string Error { get { return error; } }
   public string RequestBody { get { return requestBody; } }
   public string AdminHeader { get { return adminHeader; } }
-  public MockAdminServer() {
+  public int RequestCount { get { return requestCount; } }
+  public MockAdminServer(string selectedPlanCode) {
+    planCode = selectedPlanCode;
     listener = new TcpListener(System.Net.IPAddress.Loopback, 0); listener.Start();
     Port = ((IPEndPoint)listener.LocalEndpoint).Port;
     thread = new Thread(Loop); thread.IsBackground = true; thread.Start();
@@ -51,6 +54,7 @@ internal sealed class MockAdminServer : IDisposable {
       using (client) using (NetworkStream stream = client.GetStream()) using (StreamReader reader = new StreamReader(stream, Encoding.UTF8, false, 4096, true)) {
         string requestLine = reader.ReadLine();
         if (String.IsNullOrEmpty(requestLine) || requestLine.IndexOf("/functions/v1/license-admin", StringComparison.Ordinal) < 0) throw new Exception("unexpected endpoint");
+        requestCount++;
         int length = 0; string line;
         while (!String.IsNullOrEmpty(line = reader.ReadLine())) {
           int colon = line.IndexOf(':'); if (colon < 0) continue;
@@ -62,7 +66,8 @@ internal sealed class MockAdminServer : IDisposable {
         while (got < body.Length) { int n = reader.Read(body, got, body.Length - got); if (n <= 0) break; got += n; }
         requestBody = new string(body, 0, got);
         if (got != length) throw new Exception("request body truncated");
-        const string response = "{\"key\":\"WAS-M3-ABCDE-FGHJK-MNPQR-STUVW\",\"plan_code\":\"M3\",\"plan_label\":\"3 meses\",\"status\":\"issued\",\"issued_at\":\"2026-12-18T00:00:00Z\",\"activated_at\":null,\"expires_at\":null,\"expiration_policy\":\"first_activation\"}";
+        string key = "WAS-" + planCode + "-ABCDE-FGHJK-MNPQR-STUVW";
+        string response = "{\"key\":\"" + key + "\",\"plan_code\":\"" + planCode + "\",\"plan_label\":\"test\",\"status\":\"issued\",\"issued_at\":\"2026-12-18T00:00:00Z\",\"activated_at\":null,\"expires_at\":null,\"expiration_policy\":\"first_activation\"}";
         byte[] payload = Encoding.UTF8.GetBytes(response);
         byte[] headers = Encoding.ASCII.GetBytes("HTTP/1.1 201 Created\r\nContent-Type: application/json\r\nContent-Length: " + payload.Length + "\r\nConnection: close\r\n\r\n");
         stream.Write(headers, 0, headers.Length); stream.Write(payload, 0, payload.Length); stream.Flush();
@@ -70,7 +75,7 @@ internal sealed class MockAdminServer : IDisposable {
     } catch (Exception ex) { error = ex.Message; }
     finally { if (client != null) try { client.Close(); } catch { } }
   }
-  public void Dispose() { stopping = true; try { listener.Stop(); } catch { } try { if (thread != null) thread.Join(3000); } catch { } }
+  public void Dispose() { try { listener.Stop(); } catch { } try { if (thread != null) thread.Join(3000); } catch { } }
 }
 
 public static class OnlineKeygenTest {
@@ -89,17 +94,31 @@ public static class OnlineKeygenTest {
       string first = store.Issue(); string second = new KeyStore(used).Issue();
       Assert(first.StartsWith("WAS1-") && second.StartsWith("WAS1-") && first != second, "legacy sequential key generation");
 
-      using (MockAdminServer server = new MockAdminServer()) {
-        string config = "{\"supabaseUrl\":\"http://127.0.0.1:" + server.Port + "\",\"anonKey\":\"test-public-key\"}";
-        File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "license-api.json"), config, new UTF8Encoding(false));
-        LicenseIssueResponse online = LicenseApiClient.Generate(AppDomain.CurrentDomain.BaseDirectory, "M3", "mock-admin-token-not-a-production-secret");
-        Assert(online.Key == "WAS-M3-ABCDE-FGHJK-MNPQR-STUVW", "server-issued key returned");
-        Assert(online.PlanCode == "M3" && online.Status == "issued" && online.ExpirationPolicy == "first_activation", "plan/status policy");
-        Assert(server.AdminHeader == "mock-admin-token-not-a-production-secret", "admin token header");
-        Assert(server.RequestBody != null && server.RequestBody.Contains("\"action\":\"issue\"") && server.RequestBody.Contains("\"plan_code\":\"M3\""), "issue request body");
-        Assert(String.IsNullOrEmpty(server.Error), "mock server error: " + server.Error);
+      string[] expectedCodes = { "T7", "M1", "M3", "M6", "M12" };
+      string[] labels = OnlineLicensePlans.Labels;
+      Assert(labels.Length == expectedCodes.Length && labels[0] == "Teste", "trial label remains mapped to T7");
+      bool invalidIndexRejected = false;
+      try { OnlineLicensePlans.CodeAt(-1); } catch (InvalidOperationException) { invalidIndexRejected = true; }
+      Assert(invalidIndexRejected, "invalid plan selection rejected");
+      const string adminToken = "mock-admin-token-not-a-production-secret";
+      for (int i = 0; i < expectedCodes.Length; i++) {
+        string code = OnlineLicensePlans.CodeAt(i);
+        Assert(code == expectedCodes[i], "selected label maps to backend plan " + expectedCodes[i]);
+        using (MockAdminServer server = new MockAdminServer(code)) {
+          string config = "{\"supabaseUrl\":\"http://127.0.0.1:" + server.Port + "\",\"anonKey\":\"test-public-key\"}";
+          File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "license-api.json"), config, new UTF8Encoding(false));
+          LicenseIssueResponse online = LicenseApiClient.Generate(AppDomain.CurrentDomain.BaseDirectory, code, adminToken);
+          string expectedKey = "WAS-" + code + "-ABCDE-FGHJK-MNPQR-STUVW";
+          Assert(online.Key == expectedKey, code + " returns exactly one server-issued key");
+          Assert(online.PlanCode == code && online.Status == "issued" && online.ExpirationPolicy == "first_activation", code + " issue response");
+          Assert(server.AdminHeader == adminToken, code + " admin token header");
+          Assert(server.RequestCount == 1, code + " performs one issue request per generation");
+          Assert(server.RequestBody != null && server.RequestBody.Contains("\"action\":\"issue\"") &&
+            server.RequestBody.Contains("\"plan_code\":\"" + code + "\""), code + " issue request includes selected plan");
+          Assert(String.IsNullOrEmpty(server.Error), code + " mock server error: " + server.Error);
+        }
       }
-      Console.WriteLine("ONLINE_KEYGEN_TEST_OK legacyBatch=2000 legacyIssue=verified onlinePlan=M3 adminHeader=verified");
+      Console.WriteLine("ONLINE_KEYGEN_TEST_OK legacyBatch=2000 legacyIssue=verified singleIssue=verified plans=5 adminHeader=verified");
       return 0;
     } catch (Exception ex) {
       Console.Error.WriteLine("ONLINE_KEYGEN_TEST_FAILED " + ex.Message);
