@@ -201,8 +201,8 @@ public static class OnlineLicenseGateTest {
         bool offlineAccepted = (bool)gateType.GetMethod("ValidateOnlineState", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, validationArgs);
         if (offlineAccepted || LicenseGate.IsActive()) throw new Exception("A licença online foi aceita sem conexão ao servidor.");
         string offlineMessage = validationArgs[2] as string;
-        if (String.IsNullOrEmpty(offlineMessage) || !offlineMessage.StartsWith("Não foi possível", StringComparison.Ordinal)) {
-          throw new Exception("Falha offline não foi identificada como indisponibilidade do serviço.");
+        if (String.IsNullOrEmpty(offlineMessage) || !offlineMessage.StartsWith("N\u00e3o foi poss\u00edvel", StringComparison.Ordinal)) {
+          throw new Exception("Offline failure was not identified as a service outage: " + offlineMessage);
         }
       }
       Console.WriteLine("ONLINE_LICENSE_TEST_OK plans=5 trustedWindow=verified legacyV1Migration=verified exactExpiry=verified revalidateEveryStart=verified expiredRejected=verified offlineFailClosed=verified");
