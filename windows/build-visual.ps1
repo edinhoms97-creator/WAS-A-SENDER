@@ -78,7 +78,11 @@ if ($manifestLines.Count -ne 2000 -or @($manifestLines | Where-Object { $_ -notm
 if ((@($manifestLines | Select-Object -Unique)).Count -ne 2000) { throw 'Manifesto offline original contém duplicatas.' }
 $manifestSha = (Get-FileHash -LiteralPath $manifest -Algorithm SHA256).Hash
 $csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
-$gateNew = "$gate.new"
+$gateBuildDir = Join-Path $env:RUNNER_TEMP 'was-licensing-build'
+if (Test-Path -LiteralPath $gateBuildDir) { Remove-Item -LiteralPath $gateBuildDir -Recurse -Force }
+New-Item -ItemType Directory -Path $gateBuildDir | Out-Null
+# Keep the compiler output's simple assembly name exactly 'WasLicensing'.
+$gateNew = Join-Path $gateBuildDir 'WasLicensing.dll'
 $gateSources = @(
   (Join-Path $env:GITHUB_WORKSPACE 'windows/LicenseApiClient.cs'),
   (Join-Path $env:GITHUB_WORKSPACE 'windows/LicenseGate.cs')
@@ -91,8 +95,13 @@ if ($LASTEXITCODE -ne 0) {
   $gateResult | ForEach-Object { Write-Host ("::error title=Compilação WasLicensing::$_") }
   throw 'Compilação do WasLicensing.dll online/legado falhou.'
 }
+$gateNewAssemblyName = [Reflection.AssemblyName]::GetAssemblyName($gateNew).Name
+if ($gateNewAssemblyName -ne 'WasLicensing') {
+  throw "Identidade incorreta no DLL de licença: '$gateNewAssemblyName' (esperado 'WasLicensing')."
+}
 Move-Item -LiteralPath $gateNew -Destination $gate -Force
-Write-Host '::notice title=WasLicensing::DLL recompilado; legado offline de 2.000 chaves preservado e novos planos Supabase habilitados.'
+Remove-Item -LiteralPath $gateBuildDir -Recurse -Force -ErrorAction SilentlyContinue
+Write-Host '::notice title=WasLicensing::DLL recompilado como assembly WasLicensing; legado offline de 2.000 chaves preservado e novos planos Supabase habilitados.'
 
 # Configuração pública do endpoint (URL/anon key não autorizam a emissão de chaves).
 $apiUrl = $env:WAS_LICENSE_SUPABASE_URL
