@@ -204,28 +204,30 @@ try {
       if (!$checkActivation -or $checkActivation.ReturnType.FullName -ne 'System.Void' -or !$exit) {
         throw "Hook de inicialização/licença esperado não encontrado ou possui assinatura inesperada em $name."
       }
-      # Some packaged versions never invoke CHeckForActivation during startup. Gate the
-      # parameterless main-form constructor after its base Form constructor has initialized
+      # Some packaged versions never invoke CHeckForActivation during startup. Gate each
+      # non-chained main-form constructor after the base Form constructor has initialized
       # WinForms, but before application controls or the main window can be used.
-      $mainCtor = $formType.Methods | Where-Object {
-        $_.IsConstructor -and !$_.IsStatic -and $_.Parameters.Count -eq 0
-      } | Select-Object -First 1
-      if (!$mainCtor -or $mainCtor.Body.Instructions.Count -eq 0) {
-        throw "Construtor principal sem parâmetros ausente em $name."
+      $constructors = @($formType.Methods | Where-Object { $_.IsConstructor -and !$_.IsStatic })
+      $patchedConstructors = 0
+      foreach ($ctor in $constructors) {
+        $firstCtorCall = $ctor.Body.Instructions | Where-Object {
+          $_.OpCode.Code -eq [Mono.Cecil.Cil.Code]::Call -and
+          $_.Operand -is [Mono.Cecil.MethodReference] -and
+          $_.Operand.Name -eq '.ctor'
+        } | Select-Object -First 1
+        if (!$firstCtorCall) { throw "Chamada de construtor ausente em $($ctor.FullName)." }
+        # Chained constructors reach a non-chained constructor, which receives the gate once.
+        if ($firstCtorCall.Operand.DeclaringType.FullName -eq $formType.FullName) { continue }
+        if (!$firstCtorCall.Next) { throw "Chamada ao construtor base sem continuação em $($ctor.FullName)." }
+        $ctorIl = $ctor.Body.GetILProcessor()
+        $continue = $firstCtorCall.Next
+        $ctorIl.InsertBefore($continue, $ctorIl.Create([Mono.Cecil.Cil.OpCodes]::Call, $module.ImportReference($ensure)))
+        $ctorIl.InsertBefore($continue, $ctorIl.Create([Mono.Cecil.Cil.OpCodes]::Brtrue, $continue))
+        $ctorIl.InsertBefore($continue, $ctorIl.Create([Mono.Cecil.Cil.OpCodes]::Ldc_I4_0))
+        $ctorIl.InsertBefore($continue, $ctorIl.Create([Mono.Cecil.Cil.OpCodes]::Call, $exit))
+        $patchedConstructors++
       }
-      $baseCtorCall = $mainCtor.Body.Instructions | Where-Object {
-        $_.OpCode.Code -eq [Mono.Cecil.Cil.Code]::Call -and
-        $_.Operand -is [Mono.Cecil.MethodReference] -and
-        $_.Operand.Name -eq '.ctor' -and
-        $_.Operand.DeclaringType.FullName -ne $formType.FullName
-      } | Select-Object -First 1
-      if (!$baseCtorCall -or !$baseCtorCall.Next) { throw "Chamada ao construtor base ausente em $name." }
-      $ctorIl = $mainCtor.Body.GetILProcessor()
-      $continue = $baseCtorCall.Next
-      $ctorIl.InsertBefore($continue, $ctorIl.Create([Mono.Cecil.Cil.OpCodes]::Call, $module.ImportReference($ensure)))
-      $ctorIl.InsertBefore($continue, $ctorIl.Create([Mono.Cecil.Cil.OpCodes]::Brtrue, $continue))
-      $ctorIl.InsertBefore($continue, $ctorIl.Create([Mono.Cecil.Cil.OpCodes]::Ldc_I4_0))
-      $ctorIl.InsertBefore($continue, $ctorIl.Create([Mono.Cecil.Cil.OpCodes]::Call, $exit))
+      if ($patchedConstructors -eq 0) { throw "Nenhum construtor principal pôde ser protegido em $name." }
 
       # Keep the old callback as a local-state guard without issuing a duplicate online request.
       $checkActivation.Body.ExceptionHandlers.Clear()
@@ -243,7 +245,7 @@ try {
     Move-Item -LiteralPath "$path.license" -Destination $path -Force
   }
 } finally { $gateModule.Dispose() }
-Write-Host '::notice title=LicenciamentoIntegrado::Construtor principal valida online/legado antes de criar a interface; IsProductActive e CHeckForActivation usam LicenseGate nos dois executáveis.'
+Write-Host '::notice title=LicenciamentoIntegrado::Construtores principais validam online/legado antes de criar a interface; IsProductActive e CHeckForActivation usam LicenseGate nos dois executáveis.'
 
 function Insert-BeforeReturns($method, $ilCreator) {
   $body = $method.Body
