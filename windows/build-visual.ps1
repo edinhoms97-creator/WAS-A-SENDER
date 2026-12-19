@@ -205,18 +205,27 @@ try {
         throw "Hook de inicialização/licença esperado não encontrado ou possui assinatura inesperada em $name."
       }
       # Some packaged versions never invoke CHeckForActivation during startup. Gate the
-      # application at the main form's Load event: WinForms is fully initialized, but the main
-      # form has not entered its message loop yet, so unlicensed users cannot use the app.
-      $formLoad = $formType.Methods | Where-Object { $_.Name -eq 'Form1_Load' } | Select-Object -First 1
-      if (!$formLoad -or $formLoad.ReturnType.FullName -ne 'System.Void' -or $formLoad.Body.Instructions.Count -eq 0) {
-        throw "Hook Form1_Load esperado não encontrado ou possui assinatura inesperada em $name."
+      # parameterless main-form constructor after its base Form constructor has initialized
+      # WinForms, but before application controls or the main window can be used.
+      $mainCtor = $formType.Methods | Where-Object {
+        $_.IsConstructor -and !$_.IsStatic -and $_.Parameters.Count -eq 0
+      } | Select-Object -First 1
+      if (!$mainCtor -or $mainCtor.Body.Instructions.Count -eq 0) {
+        throw "Construtor principal sem parâmetros ausente em $name."
       }
-      $loadIl = $formLoad.Body.GetILProcessor()
-      $loadFirst = $formLoad.Body.Instructions[0]
-      $loadIl.InsertBefore($loadFirst, $loadIl.Create([Mono.Cecil.Cil.OpCodes]::Call, $module.ImportReference($ensure)))
-      $loadIl.InsertBefore($loadFirst, $loadIl.Create([Mono.Cecil.Cil.OpCodes]::Brtrue, $loadFirst))
-      $loadIl.InsertBefore($loadFirst, $loadIl.Create([Mono.Cecil.Cil.OpCodes]::Ldc_I4_0))
-      $loadIl.InsertBefore($loadFirst, $loadIl.Create([Mono.Cecil.Cil.OpCodes]::Call, $exit))
+      $baseCtorCall = $mainCtor.Body.Instructions | Where-Object {
+        $_.OpCode.Code -eq [Mono.Cecil.Cil.Code]::Call -and
+        $_.Operand -is [Mono.Cecil.MethodReference] -and
+        $_.Operand.Name -eq '.ctor' -and
+        $_.Operand.DeclaringType.FullName -ne $formType.FullName
+      } | Select-Object -First 1
+      if (!$baseCtorCall -or !$baseCtorCall.Next) { throw "Chamada ao construtor base ausente em $name." }
+      $ctorIl = $mainCtor.Body.GetILProcessor()
+      $continue = $baseCtorCall.Next
+      $ctorIl.InsertBefore($continue, $ctorIl.Create([Mono.Cecil.Cil.OpCodes]::Call, $module.ImportReference($ensure)))
+      $ctorIl.InsertBefore($continue, $ctorIl.Create([Mono.Cecil.Cil.OpCodes]::Brtrue, $continue))
+      $ctorIl.InsertBefore($continue, $ctorIl.Create([Mono.Cecil.Cil.OpCodes]::Ldc_I4_0))
+      $ctorIl.InsertBefore($continue, $ctorIl.Create([Mono.Cecil.Cil.OpCodes]::Call, $exit))
 
       # Keep the old callback as a local-state guard without issuing a duplicate online request.
       $checkActivation.Body.ExceptionHandlers.Clear()
@@ -234,7 +243,7 @@ try {
     Move-Item -LiteralPath "$path.license" -Destination $path -Force
   }
 } finally { $gateModule.Dispose() }
-Write-Host '::notice title=LicenciamentoIntegrado::Form1_Load valida online/legado antes do loop principal; IsProductActive e CHeckForActivation usam LicenseGate nos dois executáveis.'
+Write-Host '::notice title=LicenciamentoIntegrado::Construtor principal valida online/legado antes de criar a interface; IsProductActive e CHeckForActivation usam LicenseGate nos dois executáveis.'
 
 function Insert-BeforeReturns($method, $ilCreator) {
   $body = $method.Body
