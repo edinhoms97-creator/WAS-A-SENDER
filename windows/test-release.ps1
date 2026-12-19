@@ -74,10 +74,18 @@ try {
     if ($unlicensedProcess.HasExited) {
       $crashDetails = ''
       try {
-        $events = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-2) } -ErrorAction SilentlyContinue |
-          Where-Object { $_.Message -match 'WAS A SENDER\.exe|WasLicensing' } | Select-Object -First 2
-        $crashDetails = (($events | ForEach-Object { $_.Message }) -join ' | ')
-        if ($crashDetails.Length -gt 1400) { $crashDetails = $crashDetails.Substring(0, 1400) }
+        $events = @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-2) } -ErrorAction SilentlyContinue |
+          Where-Object { $_.Message -match 'WAS A SENDER\.exe|WasLicensing' } | Select-Object -First 4)
+        $runtimeEvent = $events | Where-Object { $_.ProviderName -match '\.NET Runtime' } | Select-Object -First 1
+        if ($runtimeEvent) {
+          $flatMessage = $runtimeEvent.Message -replace '[\r\n]+', ' | '
+          $exceptionMatch = [regex]::Match($flatMessage, 'Exception Info:\s*([^|]+)')
+          if ($exceptionMatch.Success) { $crashDetails = $exceptionMatch.Groups[1].Value.Trim() }
+          else { $crashDetails = $flatMessage }
+        } else {
+          $crashDetails = (($events | ForEach-Object { $_.Message -replace '[\r\n]+', ' | ' }) -join ' | ')
+        }
+        if ($crashDetails.Length -gt 1200) { $crashDetails = $crashDetails.Substring(0, 1200) }
       } catch { }
       throw "Aplicativo encerrou sem apresentar a tela de ativação inicial (exit=$($unlicensedProcess.ExitCode); $crashDetails)."
     }
