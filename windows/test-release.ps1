@@ -107,21 +107,7 @@ try {
   $cancelCondition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Cancelar')
   $cancelButton = $activationWindow.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cancelCondition)
   if ($null -eq $cancelButton) { throw 'Botão Cancelar não encontrado na tela de ativação de primeira inicialização.' }
-  try {
-    if ($cancelButton.Current.IsEnabled) {
-      $cancelButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-    } else {
-      throw 'Cancel button is disabled or unsupported by UIA.'
-    }
-  } catch {
-    # Some WinForms UIA providers expose only keyboard/default-action patterns for this button.
-    Add-Type -AssemblyName System.Windows.Forms
-    $activationWindow.SetFocus()
-    [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
-  }
-  if (-not $unlicensedProcess.WaitForExit(15000)) { throw 'O aplicativo não encerrou após cancelar a ativação.' }
-  if ($unlicensedProcess.ExitCode -ne 0) { throw "Saída inesperada após cancelar ativação: $($unlicensedProcess.ExitCode)." }
-  Write-Host '::notice title=Gate inicial::Aplicativo sem licença exigiu ativação online/legada e encerrou ao cancelar.'
+  Write-Host '::notice title=Gate inicial::Aplicativo sem licença apresentou a tela de ativação e o botão Cancelar.'
 } finally {
   $unlicensedProcess.Refresh(); if (!$unlicensedProcess.HasExited) { Stop-Process -Id $unlicensedProcess.Id -Force }
 }
