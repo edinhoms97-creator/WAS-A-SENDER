@@ -71,7 +71,9 @@ try {
   for ($i = 0; $i -lt 30; $i++) {
     Start-Sleep -Milliseconds 500
     $unlicensedProcess.Refresh()
-    if ($unlicensedProcess.HasExited) { throw 'Aplicativo encerrou sem apresentar a tela de ativação inicial.' }
+    if ($unlicensedProcess.HasExited) {
+      throw "Aplicativo encerrou sem apresentar a tela de ativação inicial (exit=$($unlicensedProcess.ExitCode))."
+    }
     $rootElement = [System.Windows.Automation.AutomationElement]::RootElement
     $condition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $unlicensedProcess.Id)
     $windows = $rootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $condition)

@@ -204,34 +204,19 @@ try {
       if (!$checkActivation -or $checkActivation.ReturnType.FullName -ne 'System.Void' -or !$exit) {
         throw "Hook de inicialização/licença esperado não encontrado ou possui assinatura inesperada em $name."
       }
-      # Gate before the main loop: some packaged versions never invoke the legacy callback
-      # during startup. Run it after WinForms renderer initialization so creating the activation
-      # dialog cannot precede SetCompatibleTextRenderingDefault.
-      $entry = $module.EntryPoint
-      if (!$entry -or $entry.Body.Instructions.Count -eq 0) { throw "EntryPoint ausente em $name." }
-      $entryIl = $entry.Body.GetILProcessor()
-      $entryFirst = $entry.Body.Instructions[0]
-      $initializer = $entry.Body.Instructions | Where-Object {
-        $_.Operand -is [Mono.Cecil.MethodReference] -and
-        $_.Operand.DeclaringType.FullName -eq 'System.Windows.Forms.Application' -and
-        $_.Operand.Name -eq 'SetCompatibleTextRenderingDefault'
-      } | Select-Object -First 1
-      if (!$initializer) {
-        $initializer = $entry.Body.Instructions | Where-Object {
-          $_.Operand -is [Mono.Cecil.MethodReference] -and
-          $_.Operand.DeclaringType.FullName -eq 'System.Windows.Forms.Application' -and
-          $_.Operand.Name -eq 'EnableVisualStyles'
-        } | Select-Object -First 1
+      # Some packaged versions never invoke CHeckForActivation during startup. Gate the
+      # application at the main form's Load event: WinForms is fully initialized, but the main
+      # form has not entered its message loop yet, so unlicensed users cannot use the app.
+      $formLoad = $formType.Methods | Where-Object { $_.Name -eq 'Form1_Load' } | Select-Object -First 1
+      if (!$formLoad -or $formLoad.ReturnType.FullName -ne 'System.Void' -or $formLoad.Body.Instructions.Count -eq 0) {
+        throw "Hook Form1_Load esperado não encontrado ou possui assinatura inesperada em $name."
       }
-      $continue = $entryFirst
-      if ($initializer) {
-        $continue = $initializer.Next
-        if (!$continue) { throw "Não há ponto de continuação após a inicialização WinForms em $name." }
-      }
-      $entryIl.InsertBefore($continue, $entryIl.Create([Mono.Cecil.Cil.OpCodes]::Call, $module.ImportReference($ensure)))
-      $entryIl.InsertBefore($continue, $entryIl.Create([Mono.Cecil.Cil.OpCodes]::Brtrue, $continue))
-      $entryIl.InsertBefore($continue, $entryIl.Create([Mono.Cecil.Cil.OpCodes]::Ldc_I4_0))
-      $entryIl.InsertBefore($continue, $entryIl.Create([Mono.Cecil.Cil.OpCodes]::Call, $exit))
+      $loadIl = $formLoad.Body.GetILProcessor()
+      $loadFirst = $formLoad.Body.Instructions[0]
+      $loadIl.InsertBefore($loadFirst, $loadIl.Create([Mono.Cecil.Cil.OpCodes]::Call, $module.ImportReference($ensure)))
+      $loadIl.InsertBefore($loadFirst, $loadIl.Create([Mono.Cecil.Cil.OpCodes]::Brtrue, $loadFirst))
+      $loadIl.InsertBefore($loadFirst, $loadIl.Create([Mono.Cecil.Cil.OpCodes]::Ldc_I4_0))
+      $loadIl.InsertBefore($loadFirst, $loadIl.Create([Mono.Cecil.Cil.OpCodes]::Call, $exit))
 
       # Keep the old callback as a local-state guard without issuing a duplicate online request.
       $checkActivation.Body.ExceptionHandlers.Clear()
@@ -249,7 +234,7 @@ try {
     Move-Item -LiteralPath "$path.license" -Destination $path -Force
   }
 } finally { $gateModule.Dispose() }
-Write-Host '::notice title=LicenciamentoIntegrado::EntryPoint valida online/legado antes da interface; IsProductActive e CHeckForActivation usam LicenseGate nos dois executáveis.'
+Write-Host '::notice title=LicenciamentoIntegrado::Form1_Load valida online/legado antes do loop principal; IsProductActive e CHeckForActivation usam LicenseGate nos dois executáveis.'
 
 function Insert-BeforeReturns($method, $ilCreator) {
   $body = $method.Body
