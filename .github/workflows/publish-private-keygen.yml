@@ -1,5 +1,15 @@
 name: Entregar Keygen online no Dropbox privado
 on:
+  push:
+    branches: [arena/f7f0ef3b-was-a-sender]
+    paths:
+      - .github/workflows/publish-private-keygen.yml
+      - windows/Keygen.cs
+      - windows/LicenseApiClient.cs
+      - windows/build-online-keygen.ps1
+      - windows/test-online-keygen.ps1
+      - windows/upload-dropbox-package.ps1
+      - supabase/scripts/smoke_test.py
   workflow_dispatch:
 permissions:
   contents: read
@@ -53,26 +63,12 @@ jobs:
       - name: Smoke test real no Supabase antes da entrega privada
         shell: pwsh
         run: python supabase/scripts/smoke_test.py
-      - name: Enviar ZIP e checksum para a pasta privada Dropbox (sem link nos logs)
+      - name: Enviar pacote privado e checksum ao Dropbox (sem link público)
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Stop'
           $zip = Join-Path $env:RUNNER_TEMP 'keygen-private/WAS-A-SENDER-KEYGEN-ONLINE.zip'
-          $sha = "$zip.sha256"
-          foreach ($file in @($zip,$sha)) {
-            $name = [IO.Path]::GetFileName($file)
-            $folder = $env:DROPBOX_KEYGEN_FOLDER.TrimEnd('/')
-            $dest = $folder + '/' + $name
-            $arg = @{ path = $dest; mode = 'overwrite'; autorename = $false; mute = $true; strict_conflict = $false } | ConvertTo-Json -Compress
-            $headers = @{ Authorization = "Bearer $env:DROPBOX_ACCESS_TOKEN"; 'Dropbox-API-Arg' = $arg }
-            try {
-              $response = Invoke-WebRequest -Uri 'https://content.dropboxapi.com/2/files/upload' -Method Post -Headers $headers -ContentType 'application/octet-stream' -InFile $file -UseBasicParsing
-            } catch {
-              throw "Falha ao enviar $name ao Dropbox; nenhum link foi criado. Confira o token e a pasta privada configurada."
-            }
-            if ($response.StatusCode -lt 200 -or $response.StatusCode -ge 300) { throw "Falha ao enviar $name ao Dropbox." }
-            Write-Host "::notice title=DropboxPrivado::$name enviado para $dest (nenhum link público foi criado)."
-          }
+          $name = "WAS-A-SENDER-KEYGEN-ONLINE-$env:GITHUB_RUN_ID.zip"
+          & ./windows/upload-dropbox-package.ps1 -FilePath $zip -DestinationName $name -DropboxFolder $env:DROPBOX_KEYGEN_FOLDER
       - name: Limpar Keygen e lote privado do runner
         if: always()
         shell: pwsh

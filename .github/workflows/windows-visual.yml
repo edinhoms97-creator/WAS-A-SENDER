@@ -22,6 +22,7 @@ on:
       - windows/test-release.ps1
       - windows/test-stability.ps1
       - windows/test-online-licensing.ps1
+      - windows/upload-dropbox-package.ps1
       - supabase/scripts/smoke_test.py
   workflow_dispatch:
     inputs:
@@ -163,6 +164,20 @@ jobs:
             ${{ runner.temp }}/WAS-A-SENDER-GRAFITE-CLIENTE.zip.sha256
           if-no-files-found: error
           retention-days: 30
+      - name: Enviar pacote Grafite licenciado ao Dropbox
+        if: vars.WAS_LICENSE_SUPABASE_URL != '' && vars.WAS_LICENSE_SUPABASE_ANON_KEY != ''
+        env:
+          DROPBOX_ACCESS_TOKEN: ${{ secrets.DROPBOX_ACCESS_TOKEN }}
+          DROPBOX_APP_FOLDER: ${{ vars.DROPBOX_APP_FOLDER }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:DROPBOX_ACCESS_TOKEN)) { throw 'DROPBOX_ACCESS_TOKEN ausente; o pacote Grafite não será considerado entregue.' }
+          $folder = $env:DROPBOX_APP_FOLDER
+          if ([string]::IsNullOrWhiteSpace($folder)) { $folder = '/#01 WAS A SENDER' }
+          $zip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-GRAFITE-CLIENTE.zip'
+          $name = "WAS-A-SENDER-GRAFITE-CLIENTE-v3-ONLINE-LICENSE-$env:GITHUB_RUN_ID.zip"
+          & ./windows/upload-dropbox-package.ps1 -FilePath $zip -DestinationName $name -DropboxFolder $folder
       - uses: actions/setup-python@v5
         if: inputs.publish_release == true || contains(github.event.head_commit.message, '[publish-release]')
         with:
@@ -401,6 +416,20 @@ jobs:
             ${{ runner.temp }}/WAS-A-SENDER-CINZA-CLIENTE.zip.sha256
           if-no-files-found: error
           retention-days: 30
+      - name: Enviar pacote Cinza licenciado ao Dropbox
+        if: vars.WAS_LICENSE_SUPABASE_URL != '' && vars.WAS_LICENSE_SUPABASE_ANON_KEY != ''
+        env:
+          DROPBOX_ACCESS_TOKEN: ${{ secrets.DROPBOX_ACCESS_TOKEN }}
+          DROPBOX_APP_FOLDER: ${{ vars.DROPBOX_APP_FOLDER }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:DROPBOX_ACCESS_TOKEN)) { throw 'DROPBOX_ACCESS_TOKEN ausente; o pacote Cinza não será considerado entregue.' }
+          $folder = $env:DROPBOX_APP_FOLDER
+          if ([string]::IsNullOrWhiteSpace($folder)) { $folder = '/#01 WAS A SENDER' }
+          $zip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-CINZA-CLIENTE.zip'
+          $name = "WAS-A-SENDER-CINZA-CLIENTE-v2-ONLINE-LICENSE-$env:GITHUB_RUN_ID.zip"
+          & ./windows/upload-dropbox-package.ps1 -FilePath $zip -DestinationName $name -DropboxFolder $folder
       - uses: actions/setup-python@v5
         if: inputs.publish_release == true || contains(github.event.head_commit.message, '[publish-release]')
         with:
