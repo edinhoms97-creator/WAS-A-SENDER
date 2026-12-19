@@ -160,7 +160,8 @@ namespace WasLicensing {
         }
 
         private static string PlanFromKey(string normalized) {
-            string[] codes = new string[] { "T7", "M1", "M3", "M6", "M12" };
+            // Match the longer M12 prefix before M1, which would otherwise consume M12 keys.
+            string[] codes = new string[] { "M12", "T7", "M1", "M3", "M6" };
             for (int i = 0; i < codes.Length; i++) {
                 string prefix = "WAS" + codes[i];
                 if (!normalized.StartsWith(prefix, StringComparison.Ordinal)) continue;
