@@ -70,11 +70,11 @@ $readme = Join-Path $OutDir 'LEIA-ME-Keygen.txt'
 WAS A SENDER — KEYGEN ONLINE (PRIVADO)
 
 1. Mantenha este Keygen apenas com o administrador. Ele também preserva o lote WAS1 legado para compatibilidade com a versão Android.
-2. Cada clique em “Gerar licença online” emite uma chave para o plano selecionado. Selecione Teste (7 dias), 1, 3, 6 ou 12 meses; “Teste” envia o código interno T7. Os prefixos são WAS-T7, WAS-M1, WAS-M3, WAS-M6 e WAS-M12.
+2. Cada clique em “Licença online” emite uma chave para o plano selecionado. Selecione Teste (7 dias), 1, 3, 6 ou 12 meses; “Teste” envia o código interno T7. Os prefixos são WAS-T7, WAS-M1, WAS-M3, WAS-M6 e WAS-M12.
 3. A validade começa na primeira ativação online do cliente. Na geração, o status é “issued”; após ativação, o Supabase salva o início, a expiração exata e o status.
-4. Cole o token administrativo de pelo menos 32 caracteres no campo do Keygen. Ele deve ser o mesmo valor configurado como secret LICENSE_ADMIN_TOKEN no Supabase. O token só permanece em memória enquanto o Keygen está aberto; não é salvo nem incluído no arquivo.
+4. Informe o token administrativo de pelo menos 32 caracteres quando solicitado. Ele deve ser o mesmo valor configurado como secret LICENSE_ADMIN_TOKEN no Supabase. O token não é salvo nem incluído no arquivo.
 5. A URL do projeto e a anon/publishable key ficam em license-api.json; esses valores são públicos. Nunca substitua o token administrativo por uma chave anon.
-6. O botão “Gerar chave legada (30 dias)” emite a próxima WAS1 da lista offline original. A emissão online não consome esse lote.
+6. O botão “Licença offline (1 mês)” emite uma única chave WAS1 do lote legado. A emissão online não consome esse lote.
 7. As novas chaves online exigem conexão em toda inicialização do aplicativo. As chaves WAS1 antigas continuam com validação offline local por 30 dias.
 
 Guarde backups deste ZIP e da pasta %LOCALAPPDATA%\WAS A SENDER Keygen, que contém o histórico DPAPI de emissão WAS1.

@@ -81,6 +81,64 @@ namespace WasKeygen {
     }
 
     internal static class Program {
+        private static string PromptAdminToken(IWin32Window owner) {
+            using (var prompt = new Form {
+                Text = "Token administrativo",
+                StartPosition = FormStartPosition.CenterParent,
+                ClientSize = new Size(410, 142),
+                FormBorderStyle = FormBorderStyle.FixedDialog,
+                MaximizeBox = false,
+                MinimizeBox = false,
+                BackColor = Color.FromArgb(27, 27, 30),
+                ForeColor = Color.White
+            })
+            using (var label = new Label { Text = "Informe o token administrativo do Supabase:", Left = 18, Top = 16, Width = 374, Height = 22, ForeColor = Color.Gainsboro })
+            using (var token = new TextBox { Left = 18, Top = 44, Width = 374, UseSystemPasswordChar = true })
+            using (var accept = new Button { Text = "Continuar", Left = 202, Top = 88, Width = 92, Height = 32, BackColor = Color.FromArgb(140, 140, 150), ForeColor = Color.White, FlatStyle = FlatStyle.Flat })
+            using (var cancel = new Button { Text = "Cancelar", Left = 302, Top = 88, Width = 90, Height = 32, BackColor = Color.FromArgb(48, 48, 53), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, DialogResult = DialogResult.Cancel }) {
+                prompt.Controls.AddRange(new Control[] { label, token, accept, cancel });
+                prompt.AcceptButton = accept;
+                prompt.CancelButton = cancel;
+                prompt.Shown += delegate { token.Focus(); };
+                accept.Click += delegate {
+                    if (!String.IsNullOrWhiteSpace(token.Text)) {
+                        prompt.DialogResult = DialogResult.OK;
+                        prompt.Close();
+                    }
+                };
+                return prompt.ShowDialog(owner) == DialogResult.OK ? token.Text : null;
+            }
+        }
+
+        private static string OnlineError(WebException error) {
+            var response = error.Response as HttpWebResponse;
+            if (response != null) {
+                HttpStatusCode code = response.StatusCode;
+                response.Close();
+                if (code == HttpStatusCode.Unauthorized || code == HttpStatusCode.Forbidden)
+                    return "Token administrativo recusado pelo Supabase.";
+                if (code == HttpStatusCode.NotFound)
+                    return "URL da função de licenças não encontrada. Confira a URL do projeto Supabase.";
+                if (code == HttpStatusCode.BadRequest)
+                    return "Plano ou solicitação recusados pelo serviço de licenças.";
+                return "Supabase respondeu HTTP " + ((int)code).ToString() + ". Confira o serviço e a URL configurada.";
+            }
+            switch (error.Status) {
+                case WebExceptionStatus.NameResolutionFailure:
+                case WebExceptionStatus.ProxyNameResolutionFailure:
+                    return "Não foi possível localizar o Supabase. Confira a URL e a conexão com a internet.";
+                case WebExceptionStatus.ConnectFailure:
+                case WebExceptionStatus.Timeout:
+                case WebExceptionStatus.ReceiveFailure:
+                case WebExceptionStatus.SendFailure:
+                    return "Falha de conexão com o Supabase. Verifique a internet e tente novamente.";
+                case WebExceptionStatus.TrustFailure:
+                case WebExceptionStatus.SecureChannelFailure:
+                    return "Falha na conexão segura com o Supabase. Confira a data do dispositivo e a URL configurada.";
+                default:
+                    return "Falha ao comunicar com o Supabase. Confira a URL e a conexão com a internet.";
+            }
+        }
 
         [STAThread] private static void Main() {
             Application.EnableVisualStyles();
@@ -90,26 +148,22 @@ namespace WasKeygen {
                 string legacyPath = Path.Combine(folder, "issued.dat");
                 KeyStore legacyStore = null;
                 using (var form = new Form {
-                    Text = "WAS A SENDER — Keygen Online",
+                    Text = "WAS A SENDER — Gerador de licenças",
                     StartPosition = FormStartPosition.CenterScreen,
-                    ClientSize = new Size(590, 304),
+                    ClientSize = new Size(590, 210),
                     FormBorderStyle = FormBorderStyle.FixedDialog,
                     MaximizeBox = false,
                     MinimizeBox = true,
                     BackColor = Color.FromArgb(27, 27, 30),
                     ForeColor = Color.White
                 })
-                using (var title = new Label { Text = "Geração de licenças", Left = 18, Top = 14, Width = 520, Height = 22, ForeColor = Color.White })
-                using (var planLabel = new Label { Text = "Plano online:", Left = 18, Top = 48, Width = 110, Height = 22, ForeColor = Color.Gainsboro })
-                using (var plans = new ComboBox { Left = 130, Top = 44, Width = 220, DropDownStyle = ComboBoxStyle.DropDownList })
-                using (var tokenLabel = new Label { Text = "Token administrativo:", Left = 18, Top = 82, Width = 155, Height = 22, ForeColor = Color.Gainsboro })
-                using (var token = new TextBox { Left = 178, Top = 78, Width = 390, UseSystemPasswordChar = true })
-                using (var output = new TextBox { Left = 18, Top = 124, Width = 550, ReadOnly = true, Font = new Font("Consolas", 10.0f, FontStyle.Regular) })
-                using (var status = new Label { Left = 18, Top = 154, Width = 550, Height = 36, ForeColor = Color.LightGray, Text = "O prazo do plano online começa na primeira ativação no aplicativo." })
-                using (var generateOnline = new Button { Left = 18, Top = 204, Width = 184, Height = 34, Text = "Gerar licença online" })
-                using (var copy = new Button { Left = 212, Top = 204, Width = 132, Height = 34, Text = "Copiar licença" })
-                using (var generateLegacy = new Button { Left = 358, Top = 204, Width = 210, Height = 34, Text = "Gerar chave legada (30 dias)" })
-                using (var footer = new Label { Left = 18, Top = 254, Width = 550, Height = 36, ForeColor = Color.Gray, Text = "Chaves online ficam registradas no Supabase. WAS1 legado permanece offline e compatível." }) {
+                using (var planLabel = new Label { Text = "Plano online:", Left = 18, Top = 18, Width = 110, Height = 22, ForeColor = Color.Gainsboro })
+                using (var plans = new ComboBox { Left = 130, Top = 14, Width = 220, DropDownStyle = ComboBoxStyle.DropDownList })
+                using (var output = new TextBox { Left = 18, Top = 54, Width = 554, Height = 32, ReadOnly = true, Font = new Font("Consolas", 10.0f, FontStyle.Regular) })
+                using (var status = new Label { Left = 18, Top = 98, Width = 554, Height = 38, ForeColor = Color.LightGray, Text = "Teste: 7 dias a partir da primeira ativação online." })
+                using (var generateOnline = new Button { Left = 18, Top = 154, Width = 160, Height = 34, Text = "Licença online" })
+                using (var generateLegacy = new Button { Left = 188, Top = 154, Width = 210, Height = 34, Text = "Licença offline (1 mês)" })
+                using (var copy = new Button { Left = 408, Top = 154, Width = 164, Height = 34, Text = "Copiar chave" }) {
                     plans.Items.AddRange(OnlineLicensePlans.Labels);
                     plans.SelectedIndex = 0;
                     generateOnline.BackColor = Color.FromArgb(140, 140, 150);
@@ -121,17 +175,23 @@ namespace WasKeygen {
                     copy.BackColor = Color.FromArgb(48, 48, 53);
                     copy.ForeColor = Color.White;
                     copy.FlatStyle = FlatStyle.Flat;
-                    title.Font = new Font("Segoe UI", 11.0f, FontStyle.Bold);
-                    footer.Font = new Font("Segoe UI", 8.0f, FontStyle.Regular);
-
                     generateOnline.Click += delegate {
                         generateOnline.Enabled = false;
                         try {
                             string selectedPlan = OnlineLicensePlans.CodeAt(plans.SelectedIndex);
+                            string adminToken = PromptAdminToken(form);
+                            if (adminToken != null) adminToken = adminToken.Trim();
+                            if (String.IsNullOrWhiteSpace(adminToken)) {
+                                status.ForeColor = Color.LightGray;
+                                status.Text = "Emissão online cancelada.";
+                                return;
+                            }
+                            if (adminToken.Length < 32) throw new InvalidOperationException("O token administrativo precisa ter pelo menos 32 caracteres.");
+                            output.Clear();
                             LicenseIssueResponse result = LicenseApiClient.Generate(
                                 AppDomain.CurrentDomain.BaseDirectory,
                                 selectedPlan,
-                                token.Text
+                                adminToken
                             );
                             if (result == null || String.IsNullOrWhiteSpace(result.Key)) throw new InvalidOperationException("O servidor não retornou uma chave.");
                             if (!String.Equals(result.PlanCode, selectedPlan, StringComparison.Ordinal) ||
@@ -141,12 +201,11 @@ namespace WasKeygen {
                             }
                             output.Text = result.Key;
                             output.SelectAll();
-                            string issued = result.IssuedUtc == DateTime.MinValue ? "" : " • " + result.IssuedUtc.ToLocalTime().ToString("dd/MM HH:mm");
                             status.ForeColor = Color.LightGreen;
-                            status.Text = "1 chave online • " + selectedPlan + " • pronta para ativar" + issued;
-                        } catch (WebException) {
+                            status.Text = "1 licença online • " + selectedPlan + " • pronta para ativação.";
+                        } catch (WebException e) {
                             status.ForeColor = Color.Salmon;
-                            status.Text = "Falha ao conectar ao serviço. Verifique a URL, a internet e tente novamente.";
+                            status.Text = OnlineError(e);
                         } catch (Exception e) {
                             status.ForeColor = Color.Salmon;
                             status.Text = e.Message;
@@ -161,7 +220,7 @@ namespace WasKeygen {
                             output.Text = legacyStore.Issue();
                             output.SelectAll();
                             status.ForeColor = Color.LightGray;
-                            status.Text = "Chave WAS1 legada • 30 dias a partir da ativação • validação offline local.";
+                            status.Text = "1 chave WAS1 offline • 30 dias a partir da ativação.";
                         } catch (Exception e) {
                             status.ForeColor = Color.Salmon;
                             status.Text = e.Message;
@@ -169,12 +228,23 @@ namespace WasKeygen {
                     };
 
                     copy.Click += delegate {
-                        if (!String.IsNullOrEmpty(output.Text)) Clipboard.SetText(output.Text);
+                        if (String.IsNullOrEmpty(output.Text)) {
+                            status.ForeColor = Color.LightGray;
+                            status.Text = "Não há chave para copiar.";
+                            return;
+                        }
+                        try {
+                            Clipboard.SetText(output.Text);
+                            status.ForeColor = Color.LightGreen;
+                            status.Text = "Chave copiada para a área de transferência.";
+                        } catch (Exception) {
+                            status.ForeColor = Color.Salmon;
+                            status.Text = "Não foi possível acessar a área de transferência.";
+                        }
                     };
 
                     form.Controls.AddRange(new Control[] {
-                        title, planLabel, plans, tokenLabel, token, output, status,
-                        generateOnline, copy, generateLegacy, footer
+                        planLabel, plans, output, status, generateOnline, generateLegacy, copy
                     });
                     Application.Run(form);
                 }
