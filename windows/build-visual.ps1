@@ -204,30 +204,39 @@ try {
       if (!$checkActivation -or $checkActivation.ReturnType.FullName -ne 'System.Void' -or !$exit) {
         throw "Hook de inicialização/licença esperado não encontrado ou possui assinatura inesperada em $name."
       }
-      # Some packaged versions never invoke CHeckForActivation during startup. Gate each
-      # non-chained main-form constructor after the base Form constructor has initialized
-      # WinForms, but before application controls or the main window can be used.
-      $constructors = @($formType.Methods | Where-Object { $_.IsConstructor -and !$_.IsStatic })
-      $patchedConstructors = 0
-      foreach ($ctor in $constructors) {
-        $firstCtorCall = $ctor.Body.Instructions | Where-Object {
-          $_.OpCode.Code -eq [Mono.Cecil.Cil.Code]::Call -and
-          $_.Operand -is [Mono.Cecil.MethodReference] -and
-          $_.Operand.Name -eq '.ctor'
-        } | Select-Object -First 1
-        if (!$firstCtorCall) { throw "Chamada de construtor ausente em $($ctor.FullName)." }
-        # Chained constructors reach a non-chained constructor, which receives the gate once.
-        if ($firstCtorCall.Operand.DeclaringType.FullName -eq $formType.FullName) { continue }
-        if (!$firstCtorCall.Next) { throw "Chamada ao construtor base sem continuação em $($ctor.FullName)." }
-        $ctorIl = $ctor.Body.GetILProcessor()
-        $continue = $firstCtorCall.Next
-        $ctorIl.InsertBefore($continue, $ctorIl.Create([Mono.Cecil.Cil.OpCodes]::Call, $module.ImportReference($ensure)))
-        $ctorIl.InsertBefore($continue, $ctorIl.Create([Mono.Cecil.Cil.OpCodes]::Brtrue, $continue))
-        $ctorIl.InsertBefore($continue, $ctorIl.Create([Mono.Cecil.Cil.OpCodes]::Ldc_I4_0))
-        $ctorIl.InsertBefore($continue, $ctorIl.Create([Mono.Cecil.Cil.OpCodes]::Call, $exit))
-        $patchedConstructors++
+      # Gate at the app's main-form creation site. This runs after WinForms initialization,
+      # before the form is constructed, and avoids gating reflection-based test harnesses that
+      # instantiate WaSenderForm directly rather than launching the application entry flow.
+      $typesToScan = New-Object System.Collections.ArrayList
+      foreach ($topLevel in $module.Types) { [void]$typesToScan.Add($topLevel) }
+      for ($typeIndex = 0; $typeIndex -lt $typesToScan.Count; $typeIndex++) {
+        foreach ($nested in $typesToScan[$typeIndex].NestedTypes) { [void]$typesToScan.Add($nested) }
       }
-      if ($patchedConstructors -eq 0) { throw "Nenhum construtor principal pôde ser protegido em $name." }
+      $startupSites = New-Object System.Collections.ArrayList
+      foreach ($type in $typesToScan) {
+        foreach ($method in $type.Methods) {
+          if (!$method.HasBody) { continue }
+          foreach ($instruction in $method.Body.Instructions) {
+            if ($instruction.OpCode.Code -eq [Mono.Cecil.Cil.Code]::Newobj -and
+                $instruction.Operand -is [Mono.Cecil.MethodReference] -and
+                $instruction.Operand.Name -eq '.ctor' -and
+                $instruction.Operand.DeclaringType.FullName -eq $formType.FullName) {
+              [void]$startupSites.Add([pscustomobject]@{ Method = $method; Instruction = $instruction })
+            }
+          }
+        }
+      }
+      if ($startupSites.Count -eq 0) { throw "Criação principal de WaSenderForm não encontrada em $name." }
+      Write-Host ("::notice title=GateStartup::$name protegido em $($startupSites.Count) ponto(s) de criação da janela principal.")
+      foreach ($site in $startupSites) {
+        $siteIl = $site.Method.Body.GetILProcessor()
+        $continue = $site.Instruction
+        $site.Method.Body.MaxStackSize++
+        $siteIl.InsertBefore($continue, $siteIl.Create([Mono.Cecil.Cil.OpCodes]::Call, $module.ImportReference($ensure)))
+        $siteIl.InsertBefore($continue, $siteIl.Create([Mono.Cecil.Cil.OpCodes]::Brtrue, $continue))
+        $siteIl.InsertBefore($continue, $siteIl.Create([Mono.Cecil.Cil.OpCodes]::Ldc_I4_0))
+        $siteIl.InsertBefore($continue, $siteIl.Create([Mono.Cecil.Cil.OpCodes]::Call, $exit))
+      }
 
       # Keep the old callback as a local-state guard without issuing a duplicate online request.
       $checkActivation.Body.ExceptionHandlers.Clear()
@@ -245,7 +254,7 @@ try {
     Move-Item -LiteralPath "$path.license" -Destination $path -Force
   }
 } finally { $gateModule.Dispose() }
-Write-Host '::notice title=LicenciamentoIntegrado::Construtores principais validam online/legado antes de criar a interface; IsProductActive e CHeckForActivation usam LicenseGate nos dois executáveis.'
+Write-Host '::notice title=LicenciamentoIntegrado::A criação da janela principal valida online/legado antes do uso; IsProductActive e CHeckForActivation usam LicenseGate nos dois executáveis.'
 
 function Insert-BeforeReturns($method, $ilCreator) {
   $body = $method.Body

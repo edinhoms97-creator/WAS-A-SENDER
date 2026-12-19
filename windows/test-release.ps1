@@ -84,7 +84,10 @@ try {
     }
     if ($null -ne $activationWindow) { break }
   }
-  if ($null -eq $activationWindow) { throw "Primeira inicialização sem licença não exigiu ativação (janelas: '$($windowNames -join '|')')." }
+  if ($null -eq $activationWindow) {
+    $stateExists = Test-Path -LiteralPath $state
+    throw "Primeira inicialização sem licença não exigiu ativação (janelas: '$($windowNames -join '|')'; license.dat=$stateExists)."
+  }
   $cancelCondition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Cancelar')
   $cancelButton = $activationWindow.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cancelCondition)
   if ($null -eq $cancelButton) { throw 'Botão Cancelar não encontrado na tela de ativação de primeira inicialização.' }
