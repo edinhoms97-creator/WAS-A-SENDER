@@ -38,11 +38,18 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $issues = @()
           foreach ($name in @('WAS_LICENSE_SUPABASE_URL','WAS_LICENSE_SUPABASE_ANON_KEY','DROPBOX_ACCESS_TOKEN','LICENSE_ADMIN_TOKEN')) {
-            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) { throw "Falta configurar a variável/secret $name." }
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) { $issues += "$name ausente" }
           }
-          if ($env:LICENSE_ADMIN_TOKEN.Length -lt 32) { throw 'WAS_LICENSE_ADMIN_TOKEN precisa ter ao menos 32 caracteres aleatórios.' }
+          if ($env:LICENSE_ADMIN_TOKEN.Length -gt 0 -and $env:LICENSE_ADMIN_TOKEN.Length -lt 32) { $issues += 'WAS_LICENSE_ADMIN_TOKEN precisa ter pelo menos 32 caracteres' }
           if ([string]::IsNullOrWhiteSpace($env:DROPBOX_KEYGEN_FOLDER)) { $env:DROPBOX_KEYGEN_FOLDER = '/' }
+          if (-not $env:DROPBOX_KEYGEN_FOLDER.StartsWith('/')) { $issues += 'DROPBOX_KEYGEN_FOLDER deve ser um caminho Dropbox absoluto iniciado por /' }
+          if ($issues.Count -gt 0) {
+            $message = $issues -join '; '
+            Write-Host ("::error title=Configuração privada::" + $message)
+            throw $message
+          }
           if (-not $env:DROPBOX_KEYGEN_FOLDER.StartsWith('/')) { throw 'DROPBOX_KEYGEN_FOLDER deve ser um caminho Dropbox absoluto começando com /.' }
           "DROPBOX_KEYGEN_FOLDER=$($env:DROPBOX_KEYGEN_FOLDER)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           Write-Host ("::add-mask::" + $env:DROPBOX_ACCESS_TOKEN)
@@ -62,7 +69,17 @@ jobs:
           python-version: '3.12'
       - name: Smoke test real no Supabase antes da entrega privada
         shell: pwsh
-        run: python supabase/scripts/smoke_test.py
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $output = @(& python supabase/scripts/smoke_test.py 2>&1)
+          $exitCode = $LASTEXITCODE
+          foreach ($line in $output) { Write-Host $line.ToString() }
+          if ($exitCode -ne 0) {
+            $detail = (@($output | ForEach-Object { $_.ToString() }) -join ' | ')
+            $detail = $detail.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Host ("::error title=Supabase smoke::" + $detail)
+            throw "Smoke test real do Supabase falhou (exit=$exitCode)."
+          }
       - name: Enviar pacote privado e checksum ao Dropbox (sem link público)
         shell: pwsh
         run: |

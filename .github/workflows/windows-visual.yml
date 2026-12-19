@@ -109,11 +109,26 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          if ([string]::IsNullOrWhiteSpace($env:LICENSE_ADMIN_TOKEN)) { throw 'WAS_LICENSE_ADMIN_TOKEN ausente; nenhum pacote será distribuído.' }
-          if ($env:LICENSE_ADMIN_TOKEN.Length -lt 32) { throw 'WAS_LICENSE_ADMIN_TOKEN deve ter ao menos 32 caracteres aleatórios.' }
+          $issues = @()
+          foreach ($name in @('WAS_LICENSE_SUPABASE_URL','WAS_LICENSE_SUPABASE_ANON_KEY','LICENSE_ADMIN_TOKEN')) {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) { $issues += "$name ausente" }
+          }
+          if ($env:LICENSE_ADMIN_TOKEN.Length -gt 0 -and $env:LICENSE_ADMIN_TOKEN.Length -lt 32) { $issues += 'WAS_LICENSE_ADMIN_TOKEN precisa ter pelo menos 32 caracteres' }
+          if ($issues.Count -gt 0) {
+            $message = $issues -join '; '
+            Write-Host ("::error title=Configuração do smoke test::" + $message)
+            throw $message
+          }
           Write-Host ("::add-mask::" + $env:LICENSE_ADMIN_TOKEN)
-          python supabase/scripts/smoke_test.py
-          if ($LASTEXITCODE -ne 0) { throw 'Smoke test real do Supabase falhou; pacote Grafite não será distribuído.' }
+          $output = @(& python supabase/scripts/smoke_test.py 2>&1)
+          $exitCode = $LASTEXITCODE
+          foreach ($line in $output) { Write-Host $line.ToString() }
+          if ($exitCode -ne 0) {
+            $detail = (@($output | ForEach-Object { $_.ToString() }) -join ' | ')
+            $detail = $detail.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Host ("::error title=Supabase smoke test::" + $detail)
+            throw "Smoke test real do Supabase falhou (exit=$exitCode); pacote Grafite bloqueado."
+          }
       - name: Empacotar ZIP somente cliente (sem Keygen.exe)
         if: vars.WAS_LICENSE_SUPABASE_URL != '' && vars.WAS_LICENSE_SUPABASE_ANON_KEY != ''
         shell: pwsh
@@ -177,7 +192,7 @@ jobs:
           if ([string]::IsNullOrWhiteSpace($folder)) { $folder = '/#01 WAS A SENDER' }
           $zip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-GRAFITE-CLIENTE.zip'
           $name = "WAS-A-SENDER-GRAFITE-CLIENTE-v3-ONLINE-LICENSE-$env:GITHUB_RUN_ID.zip"
-          & ./windows/upload-dropbox-package.ps1 -FilePath $zip -DestinationName $name -DropboxFolder $folder
+          & ./windows/upload-dropbox-package.ps1 -FilePath $zip -DestinationName $name -DropboxFolder $folder -CreateDownloadLink
       - uses: actions/setup-python@v5
         if: inputs.publish_release == true || contains(github.event.head_commit.message, '[publish-release]')
         with:
@@ -364,11 +379,26 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          if ([string]::IsNullOrWhiteSpace($env:LICENSE_ADMIN_TOKEN)) { throw 'WAS_LICENSE_ADMIN_TOKEN ausente; nenhum pacote será distribuído.' }
-          if ($env:LICENSE_ADMIN_TOKEN.Length -lt 32) { throw 'WAS_LICENSE_ADMIN_TOKEN deve ter ao menos 32 caracteres aleatórios.' }
+          $issues = @()
+          foreach ($name in @('WAS_LICENSE_SUPABASE_URL','WAS_LICENSE_SUPABASE_ANON_KEY','LICENSE_ADMIN_TOKEN')) {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) { $issues += "$name ausente" }
+          }
+          if ($env:LICENSE_ADMIN_TOKEN.Length -gt 0 -and $env:LICENSE_ADMIN_TOKEN.Length -lt 32) { $issues += 'WAS_LICENSE_ADMIN_TOKEN precisa ter pelo menos 32 caracteres' }
+          if ($issues.Count -gt 0) {
+            $message = $issues -join '; '
+            Write-Host ("::error title=Configuração do smoke test::" + $message)
+            throw $message
+          }
           Write-Host ("::add-mask::" + $env:LICENSE_ADMIN_TOKEN)
-          python supabase/scripts/smoke_test.py
-          if ($LASTEXITCODE -ne 0) { throw 'Smoke test real do Supabase falhou; pacote Cinza não será distribuído.' }
+          $output = @(& python supabase/scripts/smoke_test.py 2>&1)
+          $exitCode = $LASTEXITCODE
+          foreach ($line in $output) { Write-Host $line.ToString() }
+          if ($exitCode -ne 0) {
+            $detail = (@($output | ForEach-Object { $_.ToString() }) -join ' | ')
+            $detail = $detail.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Host ("::error title=Supabase smoke test::" + $detail)
+            throw "Smoke test real do Supabase falhou (exit=$exitCode); pacote Cinza bloqueado."
+          }
       - name: Empacotar ZIP somente cliente (sem Keygen.exe)
         if: vars.WAS_LICENSE_SUPABASE_URL != '' && vars.WAS_LICENSE_SUPABASE_ANON_KEY != ''
         shell: pwsh
@@ -429,7 +459,7 @@ jobs:
           if ([string]::IsNullOrWhiteSpace($folder)) { $folder = '/#01 WAS A SENDER' }
           $zip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-CINZA-CLIENTE.zip'
           $name = "WAS-A-SENDER-CINZA-CLIENTE-v2-ONLINE-LICENSE-$env:GITHUB_RUN_ID.zip"
-          & ./windows/upload-dropbox-package.ps1 -FilePath $zip -DestinationName $name -DropboxFolder $folder
+          & ./windows/upload-dropbox-package.ps1 -FilePath $zip -DestinationName $name -DropboxFolder $folder -CreateDownloadLink
       - uses: actions/setup-python@v5
         if: inputs.publish_release == true || contains(github.event.head_commit.message, '[publish-release]')
         with:

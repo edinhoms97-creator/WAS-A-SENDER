@@ -110,6 +110,14 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as error:
-        # Never print request payloads, keys, hashes, or request headers.
-        print(f"SUPABASE_LICENSE_SMOKE_FAILED {type(error).__name__}: {error}", file=sys.stderr)
+        # Never print request payloads, keys, hashes, request headers, or response bodies.
+        if isinstance(error, urllib.error.HTTPError):
+            detail = f"HTTP {error.code} from {error.url.rsplit('/', 1)[-1]}"
+        elif isinstance(error, urllib.error.URLError):
+            detail = f"network error: {error.reason}"
+        elif isinstance(error, (AssertionError, KeyError, ValueError)):
+            detail = str(error)
+        else:
+            detail = type(error).__name__
+        print(f"SUPABASE_LICENSE_SMOKE_FAILED {type(error).__name__}: {detail}", file=sys.stderr)
         raise SystemExit(1)
