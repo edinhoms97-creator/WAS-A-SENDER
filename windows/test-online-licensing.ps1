@@ -208,7 +208,7 @@ public static class OnlineLicenseGateTest {
       Console.WriteLine("ONLINE_LICENSE_TEST_OK plans=5 trustedWindow=verified legacyV1Migration=verified exactExpiry=verified revalidateEveryStart=verified expiredRejected=verified offlineFailClosed=verified");
       return 0;
     } catch (Exception ex) {
-      Console.Error.WriteLine("ONLINE_LICENSE_TEST_FAILED " + ex.Message);
+      Console.Error.WriteLine("ONLINE_LICENSE_TEST_FAILED " + ex.ToString());
       return 1;
     }
   }
@@ -222,8 +222,11 @@ try {
         throw 'Não foi possível compilar o teste local da API online.'
     }
     Push-Location -LiteralPath $app
-    try { & $exe $keygen; $rc = $LASTEXITCODE } finally { Pop-Location }
-    if ($rc -ne 0) { throw "Teste online falhou (exit=$rc)." }
+    try { $testOutput = & $exe $keygen 2>&1; $rc = $LASTEXITCODE } finally { Pop-Location }
+    if ($rc -ne 0) {
+        @($testOutput) | ForEach-Object { Write-Host ("::error title=Detalhe do teste online::" + $_.ToString()) }
+        throw "Teste online falhou (exit=$rc)."
+    }
 } finally {
     Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath $source -Force -ErrorAction SilentlyContinue
