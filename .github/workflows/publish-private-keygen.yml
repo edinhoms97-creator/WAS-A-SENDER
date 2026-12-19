@@ -1,0 +1,79 @@
+name: Entregar Keygen online no Dropbox privado
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  private-keygen:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      WAS_LICENSE_SUPABASE_URL: ${{ vars.WAS_LICENSE_SUPABASE_URL }}
+      WAS_LICENSE_SUPABASE_ANON_KEY: ${{ vars.WAS_LICENSE_SUPABASE_ANON_KEY }}
+      DROPBOX_ACCESS_TOKEN: ${{ secrets.DROPBOX_ACCESS_TOKEN }}
+      DROPBOX_KEYGEN_FOLDER: ${{ vars.DROPBOX_KEYGEN_FOLDER }}
+      LICENSE_ADMIN_TOKEN: ${{ secrets.WAS_LICENSE_ADMIN_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/f7f0ef3b-was-a-sender
+      - uses: actions/download-artifact@v4
+        with:
+          name: WAS-A-SENDER-MENSAGENS
+          path: ${{ runner.temp }}/base-package
+          github-token: ${{ github.token }}
+          run-id: 49673743809
+      - name: Validar configuração privada
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('WAS_LICENSE_SUPABASE_URL','WAS_LICENSE_SUPABASE_ANON_KEY','DROPBOX_ACCESS_TOKEN','LICENSE_ADMIN_TOKEN')) {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) { throw "Falta configurar a variável/secret $name." }
+          }
+          if ($env:LICENSE_ADMIN_TOKEN.Length -lt 32) { throw 'WAS_LICENSE_ADMIN_TOKEN precisa ter ao menos 32 caracteres aleatórios.' }
+          if ([string]::IsNullOrWhiteSpace($env:DROPBOX_KEYGEN_FOLDER)) { $env:DROPBOX_KEYGEN_FOLDER = '/' }
+          if (-not $env:DROPBOX_KEYGEN_FOLDER.StartsWith('/')) { throw 'DROPBOX_KEYGEN_FOLDER deve ser um caminho Dropbox absoluto começando com /.' }
+          "DROPBOX_KEYGEN_FOLDER=$($env:DROPBOX_KEYGEN_FOLDER)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host ("::add-mask::" + $env:DROPBOX_ACCESS_TOKEN)
+          Write-Host ("::add-mask::" + $env:LICENSE_ADMIN_TOKEN)
+      - name: Compilar Keygen privado e testar lote, planos e API mock
+        shell: powershell
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'base-package/WAS-A-SENDER-MENSAGENS.zip'
+          $out = Join-Path $env:RUNNER_TEMP 'keygen-private'
+          & ./windows/build-online-keygen.ps1 -BaseZip $zip -OutDir $out
+          if ($LASTEXITCODE -ne 0) { throw 'Build do Keygen privado falhou.' }
+          & ./windows/test-online-keygen.ps1 -KeygenPath (Join-Path $out 'Keygen.exe')
+          if ($LASTEXITCODE -ne 0) { throw 'Testes do Keygen privado falharam.' }
+          if (!(Test-Path -LiteralPath (Join-Path $out 'license-api.json'))) { throw 'A configuração Supabase pública não foi incluída.' }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Smoke test real no Supabase antes da entrega privada
+        shell: pwsh
+        run: python supabase/scripts/smoke_test.py
+      - name: Enviar ZIP e checksum para a pasta privada Dropbox (sem link nos logs)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = Join-Path $env:RUNNER_TEMP 'keygen-private/WAS-A-SENDER-KEYGEN-ONLINE.zip'
+          $sha = "$zip.sha256"
+          foreach ($file in @($zip,$sha)) {
+            $name = [IO.Path]::GetFileName($file)
+            $folder = $env:DROPBOX_KEYGEN_FOLDER.TrimEnd('/')
+            $dest = $folder + '/' + $name
+            $arg = @{ path = $dest; mode = 'overwrite'; autorename = $false; mute = $true; strict_conflict = $false } | ConvertTo-Json -Compress
+            $headers = @{ Authorization = "Bearer $env:DROPBOX_ACCESS_TOKEN"; 'Dropbox-API-Arg' = $arg }
+            try {
+              $response = Invoke-WebRequest -Uri 'https://content.dropboxapi.com/2/files/upload' -Method Post -Headers $headers -ContentType 'application/octet-stream' -InFile $file -UseBasicParsing
+            } catch {
+              throw "Falha ao enviar $name ao Dropbox; nenhum link foi criado. Confira o token e a pasta privada configurada."
+            }
+            if ($response.StatusCode -lt 200 -or $response.StatusCode -ge 300) { throw "Falha ao enviar $name ao Dropbox." }
+            Write-Host "::notice title=DropboxPrivado::$name enviado para $dest (nenhum link público foi criado)."
+          }
+      - name: Limpar Keygen e lote privado do runner
+        if: always()
+        shell: pwsh
+        run: Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'keygen-private'), (Join-Path $env:RUNNER_TEMP 'base-package') -Recurse -Force -ErrorAction SilentlyContinue

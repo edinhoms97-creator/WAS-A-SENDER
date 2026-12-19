@@ -45,7 +45,7 @@ jobs:
           [IO.File]::WriteAllLines($keyfile, $keys, [Text.UTF8Encoding]::new($false))
           $csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
           $dll = Join-Path $work 'WasLicensing.dll'
-          $compileResult = & $csc /nologo /target:library /out:$dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Security.dll "/resource:$manifest,WasLicensing.Manifest" (Join-Path $env:GITHUB_WORKSPACE "windows\LicenseGate.cs") 2>&1
+          $compileResult = & $csc /nologo /target:library /out:$dll /reference:System.dll /reference:System.Core.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Security.dll /reference:System.Web.Extensions.dll "/resource:$manifest,WasLicensing.Manifest" (Join-Path $env:GITHUB_WORKSPACE "windows\LicenseApiClient.cs") (Join-Path $env:GITHUB_WORKSPACE "windows\LicenseGate.cs") 2>&1
           if ($LASTEXITCODE -ne 0) { $compileResult | ForEach-Object { Write-Host ("::error title=Compilação::$_") } }
           if ($LASTEXITCODE -ne 0) { throw 'Compilação da biblioteca falhou.' }
           @'
@@ -64,9 +64,9 @@ jobs:
               t.GetField("StartUtc").SetValue(state, now);
               t.GetField("LastUtc").SetValue(state, now);
               ((HashSet<string>)t.GetField("Used").GetValue(state)).Add(hash);
-              if (!(bool)Call("Valid", state, now.AddDays(29))) return 1;
-              if ((bool)Call("Valid", state, now.AddDays(30))) return 2;
-              if ((bool)Call("Valid", state, now.AddSeconds(-1))) return 3;
+              if (!(bool)Call("ValidLegacy", state, now.AddDays(29))) return 1;
+              if ((bool)Call("ValidLegacy", state, now.AddDays(30))) return 2;
+              if ((bool)Call("ValidLegacy", state, now.AddSeconds(-1))) return 3;
               Call("Save", state);
               return LicenseGate.IsActive() ? 0 : 4;
             }
@@ -78,7 +78,7 @@ jobs:
           & $testExe $keyfile
           if ($LASTEXITCODE -ne 0) { throw "Teste de validação falhou com código $LASTEXITCODE." }
           $keygen = Join-Path $work 'Keygen.exe'
-          $compileKeygen = & $csc /nologo /target:winexe /out:$keygen /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Security.dll "/resource:$keyfile,WasKeygen.Keys" (Join-Path $env:GITHUB_WORKSPACE 'windows\Keygen.cs') 2>&1
+          $compileKeygen = & $csc /nologo /target:winexe /out:$keygen /reference:System.dll /reference:System.Core.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Security.dll /reference:System.Web.Extensions.dll "/resource:$keyfile,WasKeygen.Keys" (Join-Path $env:GITHUB_WORKSPACE 'windows\LicenseApiClient.cs') (Join-Path $env:GITHUB_WORKSPACE 'windows\Keygen.cs') 2>&1
           if ($LASTEXITCODE -ne 0) { $compileKeygen | ForEach-Object { Write-Host ("::error title=Keygen::$_") }; throw 'Compilação do gerador falhou.' }
           @'
           using System;

@@ -120,6 +120,10 @@ namespace WasVisual {
             public bool CachedLicActive;
             public bool CachedHasStart;
             public DateTime CachedStartUtc;
+            public bool CachedLicenseOnline;
+            public string CachedPlanCode = "L30";
+            public string CachedLicenseStatus = "inactive";
+            public DateTime CachedExpiresUtc;
             public string FallbackVersion = "";
             public bool Built;
         }
@@ -1393,7 +1397,7 @@ namespace WasVisual {
                     "• Clique em SALVAR (em qualquer aba ou no topo) para gravar todas as mensagens preenchidas (1 a 5) e seus anexos da seção atual em um único arquivo .wasmsg.\r\n\r\n" +
                     "• Clique em ABRIR para restaurar todas as mensagens e anexos salvos de uma só vez (modelos antigos de 1 mensagem continuam compatíveis).\r\n\r\n" +
                     "• Os anexos extraídos ao abrir um modelo ficam em %LOCALAPPDATA%\\WAS A SENDER\\Mensagens Salvas.\r\n\r\n" +
-                    "• A licença é validada localmente (offline) por 30 dias via proteção DPAPI do Windows.",
+                    "• As novas licenças por plano são validadas online a cada inicialização; chaves WAS1 antigas seguem compatíveis por 30 dias via proteção DPAPI do Windows.",
                 ForeColor = WasPalette.TextSecondary,
                 BackColor = Color.Transparent,
                 UseMnemonic = false,
@@ -1731,6 +1735,12 @@ namespace WasVisual {
                 return;
             }
             st.LastLicCheckUtc = nowUtc;
+            st.CachedHasStart = false;
+            st.CachedStartUtc = DateTime.MinValue;
+            st.CachedExpiresUtc = DateTime.MinValue;
+            st.CachedLicenseOnline = false;
+            st.CachedPlanCode = "L30";
+            st.CachedLicenseStatus = "inactive";
             try {
                 Type gate = FindLicenseGateType();
                 if (gate == null) return;
@@ -1739,16 +1749,29 @@ namespace WasVisual {
                 if (mLoad != null) {
                     object stateObj = mLoad.Invoke(null, null);
                     if (stateObj != null) {
-                        FieldInfo fStart = stateObj.GetType().GetField("StartUtc", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-                        FieldInfo fHash = stateObj.GetType().GetField("Hash", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                        Type stateType = stateObj.GetType();
+                        FieldInfo fStart = stateType.GetField("StartUtc", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                        FieldInfo fHash = stateType.GetField("Hash", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                        FieldInfo fExpires = stateType.GetField("ExpiresUtc", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                        FieldInfo fPlan = stateType.GetField("PlanCode", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                        FieldInfo fStatus = stateType.GetField("Status", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                        FieldInfo fOnline = stateType.GetField("Online", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
                         string hash = fHash != null ? (fHash.GetValue(stateObj) as string) : null;
-                        if (!string.IsNullOrEmpty(hash) && fStart != null) {
+                        if (fPlan != null) st.CachedPlanCode = fPlan.GetValue(stateObj) as string ?? "L30";
+                        if (fStatus != null) st.CachedLicenseStatus = fStatus.GetValue(stateObj) as string ?? "inactive";
+                        if (fOnline != null) st.CachedLicenseOnline = (bool)fOnline.GetValue(stateObj);
+                        if (fStart != null) {
                             DateTime su = (DateTime)fStart.GetValue(stateObj);
-                            if (su.Year >= 2020) {
+                            if (!string.IsNullOrEmpty(hash) && su.Year >= 2020) {
                                 st.CachedHasStart = true;
                                 st.CachedStartUtc = DateTime.SpecifyKind(su, DateTimeKind.Utc);
                             }
                         }
+                        if (fExpires != null) {
+                            DateTime eu = (DateTime)fExpires.GetValue(stateObj);
+                            if (!string.IsNullOrEmpty(hash) && eu.Year >= 2020) st.CachedExpiresUtc = DateTime.SpecifyKind(eu, DateTimeKind.Utc);
+                        }
+                        if (!st.CachedLicenseOnline && st.CachedHasStart) st.CachedExpiresUtc = st.CachedStartUtc.AddDays(30);
                     }
                 }
                 MethodInfo mAct = gate.GetMethod("IsActive", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
@@ -1756,6 +1779,18 @@ namespace WasVisual {
                     st.CachedLicActive = (bool)mAct.Invoke(null, null);
                 }
             } catch { }
+        }
+
+        private static string LicensePlanLabel(string planCode) {
+            switch (planCode ?? "") {
+                case "T7": return "7 dias";
+                case "M1": return "1 mês";
+                case "M3": return "3 meses";
+                case "M6": return "6 meses";
+                case "M12": return "12 meses";
+                case "L30": return "30 dias";
+                default: return "Licença";
+            }
         }
 
         private static string FormatRemainingDays(DateTime expiresLocal, DateTime refDate) {
@@ -1777,16 +1812,18 @@ namespace WasVisual {
             bool active = st.CachedLicActive;
             DateTime dispDate = GetDisplayDate(st);
             string dispStr = dispDate.ToString("dd/MM/yyyy");
-            string shortTag = active ? "30 dias ativado" : "Licença pendente";
-            string statusLine = active ? "30 dias ativado • Local" : "Licença pendente";
+            string planLabel = LicensePlanLabel(st.CachedPlanCode);
+            string shortTag = active ? planLabel + " ativado" : "Licença pendente";
+            string statusLine = active ? planLabel + " ativado • " + (st.CachedLicenseOnline ? "Online" : "Local") : "Licença pendente";
 
             StringBuilder tip = new StringBuilder();
-            tip.Append(active ? "Status: 30 dias ativado" : "Status: Licença pendente");
+            tip.Append(active ? "Status: " + planLabel + " ativado" : "Status: Licença pendente");
             if (st.CachedHasStart) {
                 DateTime startLoc = st.CachedStartUtc.ToLocalTime();
-                DateTime expLoc = st.CachedStartUtc.AddDays(30).ToLocalTime();
-                tip.Append("\nAtivação: ").Append(startLoc.ToString("dd/MM/yyyy"));
-                tip.Append(" • Validade: ").Append(expLoc.ToString("dd/MM/yyyy"));
+                DateTime expUtc = st.CachedExpiresUtc == DateTime.MinValue ? st.CachedStartUtc.AddDays(30) : st.CachedExpiresUtc;
+                DateTime expLoc = expUtc.ToLocalTime();
+                tip.Append("\nAtivação: ").Append(startLoc.ToString("dd/MM/yyyy HH:mm"));
+                tip.Append(" • Validade até: ").Append(expLoc.ToString("dd/MM/yyyy HH:mm"));
                 tip.Append("\n").Append(FormatRemainingDays(expLoc, dispDate));
             }
             tip.Append("\nData exibida: ").Append(dispStr).Append(st.UseCustomRefDate ? " (manual)" : " (atual)");
@@ -1903,7 +1940,7 @@ namespace WasVisual {
                     Bounds = new Rectangle(30, 90, dlg.ClientSize.Width - 60, 146)
                 };
                 Label lHead = new Label {
-                    Text = "Status da licença (30 dias)",
+                    Text = "Status da licença",
                     ForeColor = WasPalette.TextPrimary,
                     BackColor = WasPalette.BgCardInner,
                     AutoSize = true,
@@ -1916,7 +1953,7 @@ namespace WasVisual {
                     Variant = PillVariant.BadgeOlive,
                     CornerRadius = 999,
                     OuterBackColor = WasPalette.BgCardInner,
-                    Text = "30 dias ativado",
+                    Text = LicensePlanLabel(st.CachedPlanCode) + " ativado",
                     Size = new Size(124, 24),
                     Location = new Point(licCard.Width - 138, 10),
                     Cursor = Cursors.Default
@@ -2075,33 +2112,45 @@ namespace WasVisual {
                 MethodInvoker syncModal = delegate {
                     bool act = st.CachedLicActive;
                     DateTime refD = GetDisplayDate(st);
-                    lPill.Text = act ? "30 dias ativado" : "Licença pendente";
+                    string planLabel = LicensePlanLabel(st.CachedPlanCode);
+                    DateTime expiresUtc = st.CachedExpiresUtc == DateTime.MinValue && st.CachedHasStart
+                        ? st.CachedStartUtc.AddDays(30) : st.CachedExpiresUtc;
+                    lPill.Text = act ? planLabel + " ativado" : "Licença pendente";
                     Size psz = TextRenderer.MeasureText(lPill.Text, lPill.Font, new Size(200, 24), TextFormatFlags.NoPadding);
                     lPill.Width = Math.Max(110, psz.Width + 24);
                     lPill.Left = licCard.Width - lPill.Width - 14;
                     lPill.Invalidate();
 
                     string line1 = "Ativação: " + (st.CachedHasStart ? st.CachedStartUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "Não registrada");
-                    string line2 = "Validade (30 dias): " + (st.CachedHasStart ? st.CachedStartUtc.AddDays(30).ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "—");
+                    string line2 = "Validade (" + planLabel + "): " + (st.CachedHasStart && expiresUtc != DateTime.MinValue ? expiresUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "aguardando ativação");
                     string line3 = "Cálculo (ref. " + refD.ToString("dd/MM/yyyy") + "): " +
-                        (st.CachedHasStart ? FormatRemainingDays(st.CachedStartUtc.AddDays(30).ToLocalTime(), refD) : "Aguardando ativação por chave");
+                        (st.CachedHasStart && expiresUtc != DateTime.MinValue ? FormatRemainingDays(expiresUtc.ToLocalTime(), refD) : "Aguardando ativação por chave");
                     lInfo.Text = line1 + "\r\n" + line2 + "\r\n" + line3;
                     dMode.Text = st.UseCustomRefDate ? "Modo: data manual" : "Modo: data atual";
                     if (!st.UseCustomRefDate && !txtDate.Focused) txtDate.Text = refD.ToString("dd/MM/yyyy");
                 };
 
                 btnRefresh.Click += delegate {
+                    bool onlineCheck = false;
+                    try {
+                        Type gate = FindLicenseGateType();
+                        MethodInfo refresh = gate != null ? gate.GetMethod("RefreshOnlineStatus", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic) : null;
+                        if (refresh != null) onlineCheck = (bool)refresh.Invoke(null, null);
+                    } catch { }
                     UpdateLicenseChip(st, true);
                     syncModal();
-                    dFeedback.ForeColor = WasPalette.TextSoft;
-                    dFeedback.Text = "Status da licença atualizado agora.";
+                    dFeedback.ForeColor = onlineCheck || !st.CachedLicenseOnline ? WasPalette.TextSoft : WasPalette.CloseHoverIcon;
+                    dFeedback.Text = st.CachedLicenseOnline
+                        ? (onlineCheck ? "Status confirmado agora pelo servidor online." : "Validação online falhou; verifique a conexão e tente novamente.")
+                        : "Status da licença local atualizado.";
                 };
                 btnActivate.Click += delegate {
                     UpdateLicenseChip(st, true);
                     if (st.CachedLicActive && st.CachedHasStart) {
-                        string exp = st.CachedStartUtc.AddDays(30).ToLocalTime().ToString("dd/MM/yyyy HH:mm");
+                        DateTime activeExpiry = st.CachedExpiresUtc == DateTime.MinValue ? st.CachedStartUtc.AddDays(30) : st.CachedExpiresUtc;
+                        string exp = activeExpiry.ToLocalTime().ToString("dd/MM/yyyy HH:mm");
                         MessageBox.Show(dlg,
-                            "Sua licença de 30 dias já está ativa (válida até " + exp + ").\r\nQuando vencer, a janela de ativação solicitará automaticamente uma nova chave do Keygen.",
+                            "Sua licença de " + LicensePlanLabel(st.CachedPlanCode) + " já está ativa (válida até " + exp + ").\r\nQuando vencer, a janela de ativação solicitará uma nova chave do Keygen.",
                             "WAS A SENDER — Licença", MessageBoxButtons.OK, MessageBoxIcon.Information);
                         return;
                     }

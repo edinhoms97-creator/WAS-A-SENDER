@@ -58,10 +58,56 @@ if ($dashboardUpdated -notmatch '(?i)^\s*<!doctype\s+html>') {
 }
 [IO.File]::WriteAllText($dashboard, $dashboardUpdated, (New-Object System.Text.UTF8Encoding($false)))
 
-# 3. Guarda hashes dos binários protegidos (licenciamento intocado)
-$before = @{}
-foreach ($item in @($keygen, $gate)) {
-  $before[$item] = (Get-FileHash -LiteralPath $item -Algorithm SHA256).Hash
+# 3. Reconstrói WasLicensing.dll com validação online sem perder o lote offline legado.
+# O manifesto SHA-256 vem do DLL original pareado com o Keygen, preservando as 2.000 chaves WAS1 já emitidas.
+if (!(Test-Path -LiteralPath $keygen) -or !(Test-Path -LiteralPath $gate)) { throw 'Pacote pareado de Keygen/licenciamento incompleto.' }
+$beforeKeygen = (Get-FileHash -LiteralPath $keygen -Algorithm SHA256).Hash
+$manifest = Join-Path $env:RUNNER_TEMP 'WasLicensing.Manifest.txt'
+$gateAssembly = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($gate))
+$manifestName = @($gateAssembly.GetManifestResourceNames() | Where-Object { $_ -eq 'WasLicensing.Manifest' })
+if ($manifestName.Count -ne 1) { throw 'Manifesto legado WasLicensing.Manifest não encontrado no DLL original.' }
+$manifestStream = $gateAssembly.GetManifestResourceStream('WasLicensing.Manifest')
+try {
+  $manifestFile = [IO.File]::Create($manifest)
+  try { $manifestStream.CopyTo($manifestFile) } finally { $manifestFile.Dispose() }
+} finally { $manifestStream.Dispose() }
+$manifestLines = @(Get-Content -LiteralPath $manifest -Encoding ASCII)
+if ($manifestLines.Count -ne 2000 -or @($manifestLines | Where-Object { $_ -notmatch '^[0-9a-f]{64}$' }).Count -gt 0) {
+  throw 'Manifesto offline original inválido (esperadas 2.000 hashes SHA-256).'
+}
+if ((@($manifestLines | Select-Object -Unique)).Count -ne 2000) { throw 'Manifesto offline original contém duplicatas.' }
+$manifestSha = (Get-FileHash -LiteralPath $manifest -Algorithm SHA256).Hash
+$csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+$gateNew = "$gate.new"
+$gateSources = @(
+  (Join-Path $env:GITHUB_WORKSPACE 'windows/LicenseApiClient.cs'),
+  (Join-Path $env:GITHUB_WORKSPACE 'windows/LicenseGate.cs')
+)
+$gateResult = & $csc /nologo /target:library /utf8output /codepage:65001 /optimize+ "/out:$gateNew" `
+  /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll `
+  /reference:System.Security.dll /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll `
+  "/resource:$manifest,WasLicensing.Manifest" $gateSources 2>&1
+if ($LASTEXITCODE -ne 0) {
+  $gateResult | ForEach-Object { Write-Host ("::error title=Compilação WasLicensing::$_") }
+  throw 'Compilação do WasLicensing.dll online/legado falhou.'
+}
+Move-Item -LiteralPath $gateNew -Destination $gate -Force
+Write-Host '::notice title=WasLicensing::DLL recompilado; legado offline de 2.000 chaves preservado e novos planos Supabase habilitados.'
+
+# Configuração pública do endpoint (URL/anon key não autorizam a emissão de chaves).
+$apiUrl = $env:WAS_LICENSE_SUPABASE_URL
+$apiAnon = $env:WAS_LICENSE_SUPABASE_ANON_KEY
+if ((-not [string]::IsNullOrWhiteSpace($apiUrl)) -xor (-not [string]::IsNullOrWhiteSpace($apiAnon))) {
+  throw 'Defina WAS_LICENSE_SUPABASE_URL e WAS_LICENSE_SUPABASE_ANON_KEY juntos.'
+}
+$apiConfig = Join-Path $app 'license-api.json'
+if (-not [string]::IsNullOrWhiteSpace($apiUrl)) {
+  $apiUri = [Uri]$apiUrl
+  if ($apiUri.Scheme -ne 'https' -or $apiUri.Host -notmatch '\.supabase\.co$') { throw 'WAS_LICENSE_SUPABASE_URL deve ser a URL HTTPS do projeto Supabase.' }
+  $apiJson = @{ supabaseUrl = $apiUrl.TrimEnd('/'); anonKey = $apiAnon } | ConvertTo-Json -Compress
+  [IO.File]::WriteAllText($apiConfig, $apiJson, [Text.UTF8Encoding]::new($false))
+} else {
+  Remove-Item -LiteralPath $apiConfig -Force -ErrorAction SilentlyContinue
 }
 
 # 3b. Recompila WasSavedMessages.dll (suporte a salvar/abrir todas as mensagens preenchidas .wasmsg)
@@ -115,6 +161,65 @@ if (!(Test-Path -LiteralPath $cecil)) {
 Add-Type -Path (Join-Path $cecil 'lib/netstandard2.0/Mono.Cecil.dll')
 $rocksPath = Join-Path $cecil 'lib/netstandard2.0/Mono.Cecil.Rocks.dll'
 if (Test-Path -LiteralPath $rocksPath) { Add-Type -Path $rocksPath }
+
+# 5a. Conecta o gate novo ao caminho real de ativação da aplicação (e ao agendador).
+# A checagem de produto antiga agora consulta LicenseGate.IsActive; a inicialização chama
+# EnsureActivated, que preserva WAS1 offline e exige Supabase para os cinco planos novos.
+$gateModule = [Mono.Cecil.ModuleDefinition]::ReadModule($gate)
+try {
+  $gateType = $gateModule.Types | Where-Object { $_.FullName -eq 'WasLicensing.LicenseGate' }
+  $active = $gateType.Methods | Where-Object { $_.Name -eq 'IsActive' -and $_.Parameters.Count -eq 0 }
+  $ensure = $gateType.Methods | Where-Object { $_.Name -eq 'EnsureActivated' -and $_.Parameters.Count -eq 0 }
+  if (!$active -or !$ensure) { throw 'Métodos de validação do WasLicensing.dll não encontrados.' }
+
+  $commonPath = Join-Path $app 'ProjectCommon.dll'
+  if (!(Test-Path -LiteralPath $commonPath)) { throw 'ProjectCommon.dll não encontrado no pacote cliente.' }
+  $commonModule = [Mono.Cecil.ModuleDefinition]::ReadModule($commonPath)
+  try {
+    $configType = $commonModule.Types | Where-Object { $_.FullName -eq 'WASender.Config' }
+    $isProductActive = $configType.Methods | Where-Object { $_.Name -eq 'IsProductActive' -and $_.Parameters.Count -eq 0 }
+    if (!$isProductActive -or $isProductActive.ReturnType.FullName -ne 'System.Boolean') {
+      throw 'Método WASender.Config.IsProductActive() não encontrado; não é seguro publicar sem integrar a licença.'
+    }
+    $isProductActive.Body.ExceptionHandlers.Clear()
+    $isProductActive.Body.Instructions.Clear()
+    $isProductActive.Body.Variables.Clear()
+    $commonIl = $isProductActive.Body.GetILProcessor()
+    $commonIl.Append($commonIl.Create([Mono.Cecil.Cil.OpCodes]::Call, $commonModule.ImportReference($active)))
+    $commonIl.Append($commonIl.Create([Mono.Cecil.Cil.OpCodes]::Ret))
+    $commonModule.Write("$commonPath.license")
+  } finally { $commonModule.Dispose() }
+  Move-Item -LiteralPath "$commonPath.license" -Destination $commonPath -Force
+
+  foreach ($name in @('WAS A SENDER.exe', 'DiasSender.exe')) {
+    $path = Join-Path $app $name
+    if (!(Test-Path -LiteralPath $path)) { throw "Executável de cliente/agendador ausente: $name" }
+    $module = [Mono.Cecil.ModuleDefinition]::ReadModule($path)
+    try {
+      $formType = $module.Types | Where-Object { $_.FullName -eq 'WASender.WaSenderForm' }
+      $checkActivation = $formType.Methods | Where-Object { $_.Name -eq 'CHeckForActivation' -and $_.Parameters.Count -eq 0 }
+      $exit = $module.GetMemberReferences() | Where-Object {
+        $_.Name -eq 'Exit' -and $_.DeclaringType.FullName -eq 'System.Environment' -and $_.Parameters.Count -eq 1
+      } | Select-Object -First 1
+      if (!$checkActivation -or $checkActivation.ReturnType.FullName -ne 'System.Void' -or !$exit) {
+        throw "Hook de inicialização/licença esperado não encontrado ou possui assinatura inesperada em $name."
+      }
+      $checkActivation.Body.ExceptionHandlers.Clear()
+      $checkActivation.Body.Instructions.Clear()
+      $checkActivation.Body.Variables.Clear()
+      $il = $checkActivation.Body.GetILProcessor()
+      $ret = $il.Create([Mono.Cecil.Cil.OpCodes]::Ret)
+      $il.Append($il.Create([Mono.Cecil.Cil.OpCodes]::Call, $module.ImportReference($ensure)))
+      $il.Append($il.Create([Mono.Cecil.Cil.OpCodes]::Brtrue_S, $ret))
+      $il.Append($il.Create([Mono.Cecil.Cil.OpCodes]::Ldc_I4_0))
+      $il.Append($il.Create([Mono.Cecil.Cil.OpCodes]::Call, $exit))
+      $il.Append($ret)
+      $module.Write("$path.license")
+    } finally { $module.Dispose() }
+    Move-Item -LiteralPath "$path.license" -Destination $path -Force
+  }
+} finally { $gateModule.Dispose() }
+Write-Host '::notice title=LicenciamentoIntegrado::IsProductActive e CHeckForActivation agora usam o gate Supabase/WAS1 em ambos os executáveis.'
 
 function Insert-BeforeReturns($method, $ilCreator) {
   $body = $method.Body
@@ -292,10 +397,10 @@ foreach ($name in @('WAS A SENDER.exe', 'DiasSender.exe')) {
   if ($LASTEXITCODE -ne 0) { throw "Falha ao preservar ícone em $name." }
 }
 
-# 7. Confirma integridade SHA-256 de Keygen e WasLicensing
-foreach ($item in $before.Keys) {
-  if ((Get-FileHash -LiteralPath $item -Algorithm SHA256).Hash -ne $before[$item]) {
-    throw "Binário protegido foi alterado: $item"
-  }
+# 7. Confirma que o Keygen original não mudou e que a fonte do manifesto legado permanece íntegra.
+$afterKeygen = (Get-FileHash -LiteralPath $keygen -Algorithm SHA256).Hash
+if ($afterKeygen -ne $beforeKeygen) { throw 'O Keygen privado original foi alterado durante a compilação do cliente.' }
+if ((Get-FileHash -LiteralPath $manifest -Algorithm SHA256).Hash -ne $manifestSha) {
+  throw 'O manifesto de 2.000 chaves WAS1 foi alterado durante a reconstrução do gate.'
 }
-Write-Host ('::notice title=Compatibilidade::Keygen SHA256=' + $before[$keygen] + ' | WasLicensing preservado bit a bit.')
+Write-Host ('::notice title=Compatibilidade::Keygen original SHA256=' + $beforeKeygen + ' | manifesto WAS1 SHA256=' + $manifestSha + ' | WasLicensing.dll recompilado com fluxo online e legado.')

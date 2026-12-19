@@ -7,9 +7,9 @@
 +            public bool FittedOnce;
              public DateTime LastStyleUtc;
          }
- 
+
 @@ -154,8 +155,8 @@
- 
+
          public const string DarkPollHtmlPrefix =
              "<!DOCTYPE html><html><head><meta charset='utf-8'><meta http-equiv='x-ua-compatible' content='ie=edge'>" +
 -            "<style>html,body{margin:0;padding:4px 6px;background:#090909;color:#f3f4f4;font-family:'Segoe UI',Arial,sans-serif;font-size:11px;overflow:auto;" +
@@ -18,10 +18,10 @@
 +            "scrollbar-base-color:#161717;scrollbar-face-color:#2a2b2b;scrollbar-track-color:#161717;scrollbar-arrow-color:#909292;}" +
              "button{background:#161717;color:#f3f4f4;border:1px solid #3c3e3e;border-radius:999px;padding:4px 10px;margin:2px 4px;font-size:11px;cursor:pointer;}" +
              "button:hover{background:#242626;border-color:#c8caca;color:#f3f4f4;}</style></head><body>";
- 
+
 @@ -492,32 +493,41 @@
          }
- 
+
          private static void EnsureInternalFormFits(Form form) {
 -            if (form == null || form.IsDisposed || form.WindowState == FormWindowState.Maximized) return;
 +            if (form == null || form.IsDisposed || form.WindowState != FormWindowState.Normal) return;
@@ -79,7 +79,7 @@
                      form.ClientSize = new Size(targetW, targetH);
                      if (form.Left + form.Width > wa.Right) {
 @@ -762,7 +772,13 @@
- 
+
              TextBoxBase tb = c as TextBoxBase;
              if (tb != null) {
 -                bool insideMat = tb.Parent != null && (tb.Parent.GetType().FullName ?? "").StartsWith("MaterialSkin.", StringComparison.Ordinal);
@@ -95,7 +95,7 @@
                  if (!insideMat && tb.BorderStyle != BorderStyle.None) {
 @@ -960,7 +976,8 @@
              } catch { }
- 
+
              BtnState state;
 -            if (!HookedButtons.TryGetValue(btn, out state)) {
 +            bool isNew = !HookedButtons.TryGetValue(btn, out state);
@@ -118,17 +118,17 @@
 -            btn.Invalidate();
 +            if (changed) btn.Invalidate();
          }
- 
+
          private static void OnMaterialButtonPaint(object sender, PaintEventArgs e) {
 @@ -983,7 +1003,8 @@
              if (!HookedButtons.TryGetValue(btn, out st)) return;
- 
+
              Graphics g = e.Graphics;
 -            g.SmoothingMode = SmoothingMode.AntiAlias;
 +            g.SmoothingMode = SmoothingMode.None;
 +            g.PixelOffsetMode = PixelOffsetMode.Default;
              g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
- 
+
              Color outer = btn.Parent != null ? btn.Parent.BackColor : WasPalette.BgCard;
 @@ -991,8 +1012,9 @@
                  outer = (btn.Parent is GroupBox) ? WasPalette.BgElevated : WasPalette.BgCard;
@@ -138,7 +138,7 @@
 +                g.FillRectangle(bg, -1, -1, btn.Width + 2, btn.Height + 2);
              }
 +            g.SmoothingMode = SmoothingMode.AntiAlias;
- 
+
              Color fill, border, fg;
              if (!btn.Enabled) {
 @@ -1054,7 +1076,8 @@
@@ -174,7 +174,7 @@
 -                using (SolidBrush ob = new SolidBrush(outer)) g.FillRectangle(ob, box.ClientRectangle);
 +                using (SolidBrush ob = new SolidBrush(outer)) g.FillRectangle(ob, -1, -1, box.Width + 2, box.Height + 2);
 +                g.SmoothingMode = SmoothingMode.AntiAlias;
- 
+
                  Rectangle rect = new Rectangle(0, 0, box.Width - 1, box.Height - 1);
                  using (GraphicsPath path = WasPalette.RoundedRect(rect, 12)) {
 @@ -1239,7 +1266,7 @@
@@ -199,14 +199,14 @@
                          object dom = st.DomElement;
                          object sheet = dom.GetType().InvokeMember("styleSheet", BindingFlags.GetProperty, null, dom, null);
 @@ -1528,9 +1555,9 @@
- 
+
                  form.Paint += delegate(object s, PaintEventArgs e) {
                      Graphics g = e.Graphics;
 +                    g.Clear(WasPalette.BgCanvas);
                      g.SmoothingMode = SmoothingMode.AntiAlias;
                      g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
 -                    g.Clear(WasPalette.BgCanvas);
- 
+
                      Rectangle cardRect = new Rectangle(18, 18, cw - 36, ch - 36);
                      using (GraphicsPath cp = WasPalette.RoundedRect(cardRect, 16)) {
 @@ -1604,13 +1631,17 @@
@@ -225,7 +225,7 @@
 +            try { btn.NotifyDefault(false); } catch { }
              WasPalette.EnableDoubleBuffer(btn);
 +            if (isPrimary) HookPrimaryMaterialButton(btn, st);
- 
+
              btn.MouseEnter += delegate { st.Hover = true; btn.Invalidate(); };
              btn.MouseLeave += delegate { st.Hover = false; st.Pressed = false; btn.Invalidate(); };
 @@ -1620,11 +1651,13 @@
@@ -260,12 +260,12 @@
 +                    bg.Clear(outer);
 +                    bg.SmoothingMode = SmoothingMode.AntiAlias;
 +                    bg.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
- 
+
                      Color fill, border, fg;
                      if (!_btn.Enabled) {
 @@ -1834,7 +1868,7 @@
                      }
- 
+
                      Rectangle rect = new Rectangle(0, 0, w - 1, h - 1);
 -                    using (GraphicsPath path = WasPalette.RoundedRect(rect, 4)) {
 +                    using (GraphicsPath path = WasPalette.RoundedRect(rect, isActBtn ? 8 : 4)) {
@@ -285,7 +285,7 @@
 +++ b/windows/WasPalette.cs
 @@ -482,10 +482,13 @@
          }
- 
+
          protected override void OnPaintBackground(PaintEventArgs e) {
 -            Color outer = Parent != null ? Parent.BackColor : ParentCanvasColor;
 -            if (outer == Color.Transparent) outer = ParentCanvasColor;
@@ -299,7 +299,7 @@
 +                e.Graphics.FillRectangle(bg, -1, -1, Width + 2, Height + 2);
              }
          }
- 
+
 @@ -504,7 +507,10 @@
                      using (LinearGradientBrush lg = new LinearGradientBrush(
                          glow, Color.FromArgb(0, BottomAccentColor),
@@ -320,23 +320,23 @@
 +            e.Graphics.PixelOffsetMode = PixelOffsetMode.Default;
 +            using (SolidBrush b = new SolidBrush(outer)) e.Graphics.FillRectangle(b, -1, -1, Width + 2, Height + 2);
          }
- 
+
          protected override void OnPaint(PaintEventArgs e) {
 @@ -672,12 +680,14 @@
- 
+
          protected override void OnPaint(PaintEventArgs e) {
              Graphics g = e.Graphics;
 -            g.SmoothingMode = SmoothingMode.AntiAlias;
 +            g.SmoothingMode = SmoothingMode.None;
 +            g.PixelOffsetMode = PixelOffsetMode.Default;
              g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
- 
+
              using (SolidBrush bg = new SolidBrush(WasPalette.BgSidebar)) {
 -                g.FillRectangle(bg, ClientRectangle);
 +                g.FillRectangle(bg, -1, -1, Width + 2, Height + 2);
              }
 +            g.SmoothingMode = SmoothingMode.AntiAlias;
- 
+
              Rectangle rect = new Rectangle(0, 1, Width - 1, Height - 3);
              if (_active || _hover) {
 @@ -686,6 +696,7 @@
@@ -348,7 +348,7 @@
                          }
                          using (Pen p = new Pen(WasPalette.OliveBorderSoft, 1f)) {
 @@ -737,8 +748,10 @@
- 
+
          protected override void OnPaint(PaintEventArgs e) {
              Graphics g = e.Graphics;
 +            g.SmoothingMode = SmoothingMode.None;
@@ -356,11 +356,11 @@
 +            using (SolidBrush bg = new SolidBrush(OuterColor)) g.FillRectangle(bg, -1, -1, Width + 2, Height + 2);
              g.SmoothingMode = SmoothingMode.AntiAlias;
 -            using (SolidBrush bg = new SolidBrush(OuterColor)) g.FillRectangle(bg, ClientRectangle);
- 
+
              Rectangle rect = new Rectangle(1, 1, Width - 3, Height - 3);
              Color fill = DrawBorder ? WasPalette.BgElevated : OuterColor;
 @@ -832,9 +845,11 @@
- 
+
          protected override void OnPaint(PaintEventArgs e) {
              Graphics g = e.Graphics;
 -            g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -370,11 +370,11 @@
 -            using (SolidBrush bg = new SolidBrush(outer)) g.FillRectangle(bg, ClientRectangle);
 +            using (SolidBrush bg = new SolidBrush(outer)) g.FillRectangle(bg, -1, -1, Width + 2, Height + 2);
 +            g.SmoothingMode = SmoothingMode.AntiAlias;
- 
+
              Rectangle rect = new Rectangle(0, 0, Width - 1, Height - 1);
              using (GraphicsPath path = WasPalette.RoundedRect(rect, Height / 2)) {
 @@ -862,8 +877,10 @@
- 
+
          protected override void OnPaintBackground(PaintEventArgs e) {
              Color outer = OuterBackColor.IsEmpty ? (Parent != null ? Parent.BackColor : WasPalette.BgCard) : OuterBackColor;
 +            e.Graphics.SmoothingMode = SmoothingMode.None;
@@ -384,9 +384,9 @@
 +                e.Graphics.FillRectangle(bg, -1, -1, Width + 2, Height + 2);
              }
          }
- 
+
 @@ -922,8 +939,10 @@
- 
+
          protected override void OnPaintBackground(PaintEventArgs e) {
              Color outer = OuterBackColor.IsEmpty ? (Parent != null ? Parent.BackColor : WasPalette.BgCard) : OuterBackColor;
 +            e.Graphics.SmoothingMode = SmoothingMode.None;
@@ -396,12 +396,12 @@
 +                e.Graphics.FillRectangle(bg, -1, -1, Width + 2, Height + 2);
              }
          }
- 
+
 --- a/windows/WasShellLayout.cs
 +++ b/windows/WasShellLayout.cs
 @@ -109,6 +109,63 @@
          }
- 
+
          private static readonly ConditionalWeakTable<Form, ShellState> Shells = new ConditionalWeakTable<Form, ShellState>();
 +        private static readonly ConditionalWeakTable<Control, object> ParkedLegacy = new ConditionalWeakTable<Control, object>();
 +        private static readonly string[] LegacyTopNames = new string[] {
@@ -460,7 +460,7 @@
 +                }
 +            }
 +        }
- 
+
          public static void Attach(Form form) {
              if (form == null || form.IsDisposed) return;
 @@ -148,8 +205,7 @@
@@ -476,7 +476,7 @@
 @@ -253,17 +309,8 @@
              st.TabMain = Field<TabControl>(f, "tabMain");
              st.RealLangCombo = Field<ComboBox>(f, "comboBox1");
- 
+
 -            // Oculta controles soltos antigos no topo do WaSenderForm (mantendo-os vivos em f.Controls)
 -            string[] hideNames = new string[] {
 -                "lblSection", "label1", "comboBox1", "chkDarkMode",
@@ -490,7 +490,7 @@
 -            for (int i = 0; i < db.Length; i++) db[i].Visible = false;
 +            // Oculta controles soltos antigos no topo do WaSenderForm (mantendo-os vivos em f.Controls, mas fora da tela e bloqueados contra reexibição)
 +            HideLegacyTopControls(st);
- 
+
              // 1. Main Column (direita)
              st.MainCol = new Panel();
 @@ -303,6 +350,16 @@
@@ -507,7 +507,7 @@
 +                    } catch { }
 +                }
 +            };
- 
+
              BuildSearchIndex(st);
              UpdateLangLabel(st);
 @@ -327,6 +384,7 @@
@@ -538,3 +538,86 @@
                  using (GraphicsPath gp = WasPalette.RoundedRect(new Rectangle(0, 0, ts.CountBadge.Width - 1, ts.CountBadge.Height - 1), 11)) {
                      using (SolidBrush fb = new SolidBrush(WasPalette.OliveDeep)) e.Graphics.FillPath(fb, gp);
                      using (Pen bp = new Pen(WasPalette.OliveBorderSoft, 1f)) e.Graphics.DrawPath(bp, gp);
+--- a/windows/WasShellLayout.cs
++++ b/windows/WasShellLayout.cs
+@@ -1207,7 +1207,7 @@
+                     "• Clique em SALVAR (em qualquer aba ou no topo) para gravar todas as mensagens preenchidas (1 a 5) e seus anexos da seção atual em um único arquivo .wasmsg.\r\n\r\n" +
+                     "• Clique em ABRIR para restaurar todas as mensagens e anexos salvos de uma só vez (modelos antigos de 1 mensagem continuam compatíveis).\r\n\r\n" +
+                     "• Os anexos extraídos ao abrir um modelo ficam em %LOCALAPPDATA%\\WAS A SENDER\\Mensagens Salvas.\r\n\r\n" +
+-                    "• A licença é validada localmente (offline) por 30 dias via proteção DPAPI do Windows.",
++                    "• As novas licenças por plano são validadas online a cada inicialização; chaves WAS1 antigas seguem compatíveis por 30 dias via proteção DPAPI do Windows.",
+                 ForeColor = WasPalette.TextSecondary,
+                 BackColor = Color.Transparent,
+                 UseMnemonic = false,
+@@ -1459,8 +1459,24 @@
+             } catch { }
+         }
+
++        private static string LicensePlanLabel(string planCode) {
++            switch (planCode ?? "") {
++                case "T7": return "7 dias";
++                case "M1": return "1 mês";
++                case "M3": return "3 meses";
++                case "M6": return "6 meses";
++                case "M12": return "12 meses";
++                case "L30": return "30 dias";
++                default: return "Licença";
++            }
++        }
++
+         private static void UpdateLicenseChip(ShellState st) {
+             string status = "Sessão ativa";
++            string planCode = "L30";
++            bool online = false;
++            DateTime activatedUtc = DateTime.MinValue;
++            DateTime expiresUtc = DateTime.MinValue;
+             try {
+                 Assembly[] asms = AppDomain.CurrentDomain.GetAssemblies();
+                 Type gate = null;
+@@ -1470,24 +1486,36 @@
+                 }
+                 if (gate == null) {
+                     string dll = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "WasLicensing.dll");
+-                    if (File.Exists(dll)) {
+-                        gate = Assembly.LoadFrom(dll).GetType("WasLicensing.LicenseGate", false);
+-                    }
++                    if (File.Exists(dll)) gate = Assembly.LoadFrom(dll).GetType("WasLicensing.LicenseGate", false);
+                 }
+                 if (gate != null) {
+                     MethodInfo m = gate.GetMethod("IsActive", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+-                    if (m != null) {
+-                        bool active = (bool)m.Invoke(null, null);
+-                        status = active ? "Licença ativa • 30d" : "Licença pendente";
+-                    }
++                    MethodInfo mPlan = gate.GetMethod("CurrentPlanCode", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
++                    MethodInfo mOnline = gate.GetMethod("IsOnlineLicense", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
++                    MethodInfo mStart = gate.GetMethod("CurrentStartUtc", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
++                    MethodInfo mExpires = gate.GetMethod("CurrentExpiresUtc", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
++                    bool active = m != null && (bool)m.Invoke(null, null);
++                    if (mPlan != null) planCode = mPlan.Invoke(null, null) as string ?? "L30";
++                    if (mOnline != null) online = (bool)mOnline.Invoke(null, null);
++                    if (mStart != null) activatedUtc = (DateTime)mStart.Invoke(null, null);
++                    if (mExpires != null) expiresUtc = (DateTime)mExpires.Invoke(null, null);
++                    status = active ? "Licença ativa • " + LicensePlanLabel(planCode) : "Licença pendente";
+                 }
+             } catch { }
+-            if (st.UserSubLabel != null && st.UserSubLabel.Text != status) st.UserSubLabel.Text = status;
++            string tooltip = status;
++            if (activatedUtc.Year >= 2020) tooltip += "\nAtivação: " + activatedUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm");
++            if (expiresUtc.Year >= 2020) tooltip += "\nValidade até: " + expiresUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm");
++            tooltip += online ? "\nConfirmação online na inicialização." : "\nCompatibilidade de licença local.";
++            if (st.UserSubLabel != null) {
++                if (st.UserSubLabel.Text != status) st.UserSubLabel.Text = status;
++                st.Tips.SetToolTip(st.UserSubLabel, tooltip);
++            }
+             if (st.SupportLicenseBadge != null) {
+-                string btxt = status.StartsWith("Licença ativa") ? "Licença ativa • Local" : status;
++                st.Tips.SetToolTip(st.SupportLicenseBadge, tooltip);
++                string btxt = status.StartsWith("Licença ativa") ? status + (online ? " • Online" : " • Local") : status;
+                 if (st.SupportLicenseBadge.Text != btxt) {
+                     st.SupportLicenseBadge.Text = btxt;
+-                    Size sz = TextRenderer.MeasureText(btxt, st.SupportLicenseBadge.Font, new Size(220, 26), TextFormatFlags.NoPadding);
++                    Size sz = TextRenderer.MeasureText(btxt, st.SupportLicenseBadge.Font, new Size(250, 26), TextFormatFlags.NoPadding);
+                     st.SupportLicenseBadge.Width = Math.Max(120, sz.Width + 24);
+                     st.SupportLicenseBadge.Invalidate();
+                 }

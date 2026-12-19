@@ -8,6 +8,8 @@ on:
       - windows/DarkGreenTheme.cs
       - windows/WasShellLayout.cs
       - windows/SavedMessages.cs
+      - windows/LicenseGate.cs
+      - windows/LicenseApiClient.cs
       - windows/cinza-v3-fix.patch
       - windows/tools-dashboard.css
       - windows/tools-dashboard.js
@@ -17,7 +19,10 @@ on:
       - windows/test-visual.ps1
       - windows/test-tools-dashboard.ps1
       - windows/test-saved-messages.ps1
+      - windows/test-release.ps1
       - windows/test-stability.ps1
+      - windows/test-online-licensing.ps1
+      - supabase/scripts/smoke_test.py
   workflow_dispatch:
     inputs:
       publish_release:
@@ -27,11 +32,11 @@ on:
       release_tag_grafite:
         description: 'Tag da Release Grafite'
         type: string
-        default: 'visual-grafite-v2'
+        default: 'visual-grafite-v2-online-license-v1'
       release_tag_cinza:
         description: 'Tag da Release Cinza'
         type: string
-        default: 'visual-cinza-v3'
+        default: 'visual-cinza-v3-online-license-v1'
 permissions:
   contents: write
   actions: read
@@ -40,6 +45,9 @@ jobs:
     name: Grafite (visual-grafite-v2)
     runs-on: windows-2022
     timeout-minutes: 15
+    env:
+      WAS_LICENSE_SUPABASE_URL: ${{ vars.WAS_LICENSE_SUPABASE_URL }}
+      WAS_LICENSE_SUPABASE_ANON_KEY: ${{ vars.WAS_LICENSE_SUPABASE_ANON_KEY }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -65,6 +73,10 @@ jobs:
       - name: Testar licença e inicialização
         shell: pwsh
         run: ./windows/test-release.ps1
+      - name: Testar ativação online, validade exata e falha fechada
+        shell: powershell
+        timeout-minutes: 3
+        run: ./windows/test-online-licensing.ps1
       - name: Inspecionar botões SALVAR/ABRIR na aplicação
         shell: pwsh
         run: ./windows/test-saved-ui.ps1
@@ -85,7 +97,24 @@ jobs:
           path: ${{ runner.temp }}/shots-grafite
           if-no-files-found: ignore
           retention-days: 3
+      - uses: actions/setup-python@v5
+        if: vars.WAS_LICENSE_SUPABASE_URL != '' && vars.WAS_LICENSE_SUPABASE_ANON_KEY != ''
+        with:
+          python-version: '3.12'
+      - name: Smoke test real do Supabase antes do pacote Grafite
+        if: vars.WAS_LICENSE_SUPABASE_URL != '' && vars.WAS_LICENSE_SUPABASE_ANON_KEY != ''
+        env:
+          LICENSE_ADMIN_TOKEN: ${{ secrets.WAS_LICENSE_ADMIN_TOKEN }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:LICENSE_ADMIN_TOKEN)) { throw 'WAS_LICENSE_ADMIN_TOKEN ausente; nenhum pacote será distribuído.' }
+          if ($env:LICENSE_ADMIN_TOKEN.Length -lt 32) { throw 'WAS_LICENSE_ADMIN_TOKEN deve ter ao menos 32 caracteres aleatórios.' }
+          Write-Host ("::add-mask::" + $env:LICENSE_ADMIN_TOKEN)
+          python supabase/scripts/smoke_test.py
+          if ($LASTEXITCODE -ne 0) { throw 'Smoke test real do Supabase falhou; pacote Grafite não será distribuído.' }
       - name: Empacotar ZIP somente cliente (sem Keygen.exe)
+        if: vars.WAS_LICENSE_SUPABASE_URL != '' && vars.WAS_LICENSE_SUPABASE_ANON_KEY != ''
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -101,15 +130,15 @@ jobs:
           COMO USAR:
           1. Extraia toda a pasta "WAS A SENDER" para um diretório de sua preferência (ex.: C:\WAS A SENDER).
           2. Execute "WAS A SENDER.exe".
-          3. Na primeira execução, informe sua chave de ativação (gerada pelo seu Keygen privado original da pasta "GERADOR PRIVADO" do pacote WAS-A-SENDER-MENSAGENS.zip ou pelo app Android WAS Keygen — compatibilidade 100% preservada).
+          3. Para novas licenças, gere no Keygen privado um dos planos online (Teste 7 dias, 1, 3, 6 ou 12 meses) e ative com internet; a validade começa na primeira ativação e o app consulta o Supabase em cada inicialização. Chaves WAS1 já emitidas e o WAS Keygen Android continuam compatíveis offline por 30 dias.
           4. Para salvar ou restaurar modelos de mensagem com anexos (.wasmsg), use os botões SALVAR e ABRIR no card de Anexos (ou na aba Suporte & .wasmsg). Ao salvar, todas as mensagens preenchidas (1 a 5) e seus anexos da seção atual são gravados de uma só vez; ao abrir, todas são restauradas automaticamente (modelos antigos de 1 mensagem continuam compatíveis).
           5. Na aba Contatos, o botão "Adicionar" continua permitindo colar vários números de uma vez.
           6. Na aba Ferramentas, a grade 4x5 original foi mantida com os 20 ícones atualizados, escala padrão em 95% e controle rápido (- / 95% / +).
-          7. Na barra superior, o indicador "30 dias ativado" (e o selo em Suporte & .wasmsg / rodapé da barra lateral) abre o painel "Licença & Data", mostrando a data real de ativação, validade de 30 dias e controle para atualizar/salvar localmente a data de referência exibida (sem alterar o relógio do Windows nem a proteção WasLicensing.dll).
+          7. O indicador de licença mostra o plano ativo e a validade/expiração retornada pelo servidor. O painel "Licença & Data" mantém o controle manual apenas como referência visual; ele não altera a expiração do servidor nem o relógio do Windows.
           8. Não remova "DiasSender.exe" nem "ScheduleChecker.exe": eles garantem a execução dos envios agendados.
 
           NOTA DE SEGURANÇA:
-          Este pacote contém apenas o aplicativo cliente. O gerador de chaves privado (Keygen.exe) NÃO está incluído neste ZIP por segurança; continue utilizando o seu Keygen original.
+          Este pacote contém apenas o aplicativo cliente e a configuração pública do endpoint. O Keygen privado atualizado é entregue separadamente pelo Dropbox; nunca compartilhe o token administrativo. Chaves WAS1 continuam aceitas localmente por 30 dias.
           '@ | Set-Content -LiteralPath (Join-Path $stage 'LEIA-ME.txt') -Encoding utf8
           $outZip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-GRAFITE-CLIENTE.zip'
           if (Test-Path -LiteralPath $outZip) { Remove-Item -LiteralPath $outZip -Force }
@@ -126,6 +155,7 @@ jobs:
           "$sha  WAS-A-SENDER-GRAFITE-CLIENTE.zip" | Set-Content -LiteralPath "$outZip.sha256" -Encoding ascii
           Write-Host "::notice title=PacoteGrafite::WAS-A-SENDER-GRAFITE-CLIENTE.zip size=$size entries=$count sha256=$sha"
       - uses: actions/upload-artifact@v4
+        if: vars.WAS_LICENSE_SUPABASE_URL != '' && vars.WAS_LICENSE_SUPABASE_ANON_KEY != ''
         with:
           name: WAS-A-SENDER-GRAFITE-CLIENTE
           path: |
@@ -133,6 +163,36 @@ jobs:
             ${{ runner.temp }}/WAS-A-SENDER-GRAFITE-CLIENTE.zip.sha256
           if-no-files-found: error
           retention-days: 30
+      - uses: actions/setup-python@v5
+        if: inputs.publish_release == true || contains(github.event.head_commit.message, '[publish-release]')
+        with:
+          python-version: '3.12'
+      - name: Smoke test real no Supabase e garantir tag nova (Grafite)
+        if: inputs.publish_release == true || contains(github.event.head_commit.message, '[publish-release]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LICENSE_ADMIN_TOKEN: ${{ secrets.WAS_LICENSE_ADMIN_TOKEN }}
+          RELEASE_TAG_INPUT: ${{ inputs.release_tag_grafite }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:RELEASE_TAG_INPUT
+          if ([string]::IsNullOrWhiteSpace($tag)) { $tag = 'visual-grafite-v2-online-license-v1' }
+          if ($tag -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{2,80}$') { throw 'Tag inválida.' }
+          if ($tag -in @('interface-ui','visual-oliva-v1','visual-cinza-v1','visual-cinza-v1-prints','visual-cinza-v2','visual-grafite-v1','visual-grafite-v2','visual-cinza-v3','keygen-android-v1')) { throw "Tag protegida; não sobrescrevemos releases existentes: $tag" }
+          $null = gh release view $tag --json tagName 2>$null
+          if ($LASTEXITCODE -eq 0) { throw "A release $tag já existe; nenhuma release existente será alterada." }
+          $existingTag = git ls-remote --exit-code --tags origin "refs/tags/$tag"
+          if ($LASTEXITCODE -eq 0 -and $existingTag) { throw "A tag $tag já existe; escolha uma nova tag." }
+          if ($LASTEXITCODE -notin @(0,2)) { throw 'Não foi possível confirmar que a tag é nova; publicação bloqueada.' }
+          foreach ($name in @('WAS_LICENSE_SUPABASE_URL','WAS_LICENSE_SUPABASE_ANON_KEY','LICENSE_ADMIN_TOKEN')) {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) { throw "Falta configurar $name; publicação bloqueada." }
+          }
+          if ($env:LICENSE_ADMIN_TOKEN.Length -lt 32) { throw 'WAS_LICENSE_ADMIN_TOKEN deve ter ao menos 32 caracteres aleatórios.' }
+          Write-Host ("::add-mask::" + $env:LICENSE_ADMIN_TOKEN)
+          "RELEASE_TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          python supabase/scripts/smoke_test.py
+          if ($LASTEXITCODE -ne 0) { throw 'Smoke test real do Supabase falhou; release não será publicada.' }
       - name: Publicar Release Grafite no GitHub (somente cliente)
         if: inputs.publish_release == true || contains(github.event.head_commit.message, '[publish-release]')
         env:
@@ -140,15 +200,22 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = '${{ inputs.release_tag_grafite }}'
-          if ([string]::IsNullOrWhiteSpace($tag)) { $tag = 'visual-grafite-v2' }
-          if ($tag -in @('interface-ui', 'visual-oliva-v1', 'visual-cinza-v1', 'visual-cinza-v1-prints', 'visual-cinza-v2', 'keygen-android-v1', 'visual-grafite-v1')) { throw "Tag de release protegida: $tag" }
+          $tag = $env:RELEASE_TAG
+          if ([string]::IsNullOrWhiteSpace($tag)) { throw 'Tag de release nova não foi validada.' }
+          if ($tag -in @('interface-ui', 'visual-oliva-v1', 'visual-cinza-v1', 'visual-cinza-v1-prints', 'visual-cinza-v2', 'keygen-android-v1', 'visual-grafite-v1', 'visual-grafite-v2', 'visual-cinza-v3')) { throw "Tag de release protegida: $tag" }
           $outZip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-GRAFITE-CLIENTE.zip'
+          $apiConfig = Join-Path $env:RUNNER_TEMP 'was-release/WAS A SENDER/license-api.json'
+          if (!(Test-Path -LiteralPath $apiConfig)) { throw 'Publicação bloqueada: configure as variáveis WAS_LICENSE_SUPABASE_URL e WAS_LICENSE_SUPABASE_ANON_KEY e implante as funções Supabase antes de publicar.' }
           $shaFile = "$outZip.sha256"
           $sha = (Get-Content -LiteralPath $shaFile -Raw).Trim()
           $assets = @($outZip, $shaFile)
           $notesTemplate = @'
-          Atualização de correções da edição **Visual Grafite (Zinc / Grafite / Prata Escovado)** do **WAS A SENDER** (mantendo 100% da aparência, layout `1360x820`, **Licença & Data / 30 dias ativado**, grade 4×5 em 95%, QR `https://wa.link/kaaa1v`, `.wasmsg` v1+v2 e `WasLicensing.dll` intactos):
+          Atualização da edição **Visual Grafite (Zinc / Grafite / Prata Escovado)** do **WAS A SENDER** (preserva aparência/layout `1360x820`, grade 4×5 em 95%, QR `https://wa.link/kaaa1v` e `.wasmsg` v1+v2; adiciona novos planos online Supabase mantendo as chaves legadas `WAS1`):
+
+          ### Licenciamento online
+          - O Keygen privado emite e registra imediatamente chaves `WAS-T7`, `WAS-M1`, `WAS-M3`, `WAS-M6` e `WAS-M12` no Supabase; o prazo começa na primeira ativação (`7` dias corridos ou meses de calendário), com `activated_at`, `expires_at` e status mantidos no banco.
+          - O aplicativo consulta o servidor em toda inicialização e falha fechado sem internet para chaves novas. O `WasLicensing.dll` anterior continua sendo lido/migrado; as chaves `WAS1` e o Keygen Android existente permanecem compatíveis no fluxo local de 30 dias.
+          - O banco guarda apenas hash das novas chaves. O pacote cliente inclui somente URL/anon key pública; o token administrativo não é embutido e o Keygen continua privado, entregue separadamente pelo Dropbox.
 
           ### Correções incluídas
           - **Janelas não esticam mais para os lados (nem para baixo)**: corrigido o loop de `EnsureInternalFormFits` + `OnApplicationIdle` (que reexecutava a cada 2,5s e expandia `ClientSize` sempre que um controle acoplado ou ancorado à direita/base estava próximo da borda) ao abrir **Adicionar** (`PasteNumber`) ou qualquer ferramenta interna. O ajuste agora ignora controles acoplados/ancorados à direita/base e `MaterialDrawer`, só atua se houver recorte real e executa no máximo uma vez por janela.
@@ -159,7 +226,7 @@ jobs:
           - **Botões antigos (`CONTAS` / globo) não sobrepõem mais a barra superior**: controles legados diretos do `WaSenderForm` (`materialButton31`, `materialButton34`, `materialButton35`, `comboBox1`, `chkDarkMode`, `diasBrandingPanel` e qualquer controle avulso) ficam ocultos, estacionados fora da tela (`-20000, -20000`), atrás na ordem Z e bloqueados contra reexibição (`VisibleChanged`/`LocationChanged`/`ControlAdded` e `RefreshDynamic`), preservando 100% dos cliques reais.
           - **Fim da borda branca em campos dentro de `MaterialCard` (ex.: "Copiar e colar números")**: corrigido o filtro `insideMat` que deixava `TextBox`/`RichTextBox` em `MaterialCard` com borda nativa clara em vez da borda escura `DarkBorderWindow`.
 
-          - **Segurança**: pacote **somente cliente** — **não inclui** `GERADOR PRIVADO/Keygen.exe`, `license.dat`, chaves ou executáveis de teste. Todas as releases anteriores permanecem intactas.
+          - **Segurança**: pacote **somente cliente** — **não inclui** `GERADOR PRIVADO/Keygen.exe`, `license.dat`, chaves ou executáveis de teste. As releases e tags anteriores não foram alteradas.
 
           SHA-256:
           ```
@@ -169,18 +236,20 @@ jobs:
           $notes = $notesTemplate.Replace('__SHA__', $sha)
           $notesFile = Join-Path $env:RUNNER_TEMP 'release-notes-grafite.md'
           $notes | Set-Content -LiteralPath $notesFile -Encoding utf8
-          $title = 'WAS A SENDER — Visual Grafite v2 (Correções de Layout e Janelas)'
-          if (gh release view $tag 2>$null) {
-            gh release upload $tag @assets --clobber
-            gh release edit $tag --title $title --notes-file $notesFile --latest
-          } else {
-            gh release create $tag @assets --title $title --notes-file $notesFile --target $env:GITHUB_SHA --latest
+          $title = 'WAS A SENDER — Visual Grafite v2 (Licenciamento Online)'
+          $createOutput = & gh release create $tag @assets --title $title --notes-file $notesFile --target $env:GITHUB_SHA --latest=false 2>&1
+          if ($LASTEXITCODE -ne 0) {
+            $createOutput | ForEach-Object { Write-Host ("::error title=ReleaseGrafite::$_") }
+            throw 'Não foi possível criar a nova release Grafite; nenhuma release existente foi alterada.'
           }
 
   visual-cinza:
     name: Cinza (visual-cinza-v3)
     runs-on: windows-2022
     timeout-minutes: 15
+    env:
+      WAS_LICENSE_SUPABASE_URL: ${{ vars.WAS_LICENSE_SUPABASE_URL }}
+      WAS_LICENSE_SUPABASE_ANON_KEY: ${{ vars.WAS_LICENSE_SUPABASE_ANON_KEY }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -191,11 +260,27 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $patchTmp = Join-Path $env:RUNNER_TEMP 'cinza-v3-fix.patch'
           $stabTmp = Join-Path $env:RUNNER_TEMP 'test-stability.ps1'
+          $buildTmp = Join-Path $env:RUNNER_TEMP 'build-visual.ps1'
+          $gateTmp = Join-Path $env:RUNNER_TEMP 'LicenseGate.cs'
+          $apiTmp = Join-Path $env:RUNNER_TEMP 'LicenseApiClient.cs'
+          $onlineTestTmp = Join-Path $env:RUNNER_TEMP 'test-online-licensing.ps1'
+          $releaseTestTmp = Join-Path $env:RUNNER_TEMP 'test-release.ps1'
           Copy-Item -LiteralPath 'windows/cinza-v3-fix.patch' -Destination $patchTmp -Force
           Copy-Item -LiteralPath 'windows/test-stability.ps1' -Destination $stabTmp -Force
+          Copy-Item -LiteralPath 'windows/test-online-licensing.ps1' -Destination $onlineTestTmp -Force
+          Copy-Item -LiteralPath 'windows/test-release.ps1' -Destination $releaseTestTmp -Force
+          Copy-Item -LiteralPath 'windows/build-visual.ps1' -Destination $buildTmp -Force
+          Copy-Item -LiteralPath 'windows/LicenseGate.cs' -Destination $gateTmp -Force
+          Copy-Item -LiteralPath 'windows/LicenseApiClient.cs' -Destination $apiTmp -Force
           git checkout --detach d501e57
           git apply --ignore-whitespace --whitespace=nowarn $patchTmp
           if ($LASTEXITCODE -ne 0) { throw 'Falha ao aplicar cinza-v3-fix.patch' }
+          Copy-Item -LiteralPath $stabTmp -Destination 'windows/test-stability.ps1' -Force
+          Copy-Item -LiteralPath $onlineTestTmp -Destination 'windows/test-online-licensing.ps1' -Force
+          Copy-Item -LiteralPath $releaseTestTmp -Destination 'windows/test-release.ps1' -Force
+          Copy-Item -LiteralPath $buildTmp -Destination 'windows/build-visual.ps1' -Force
+          Copy-Item -LiteralPath $gateTmp -Destination 'windows/LicenseGate.cs' -Force
+          Copy-Item -LiteralPath $apiTmp -Destination 'windows/LicenseApiClient.cs' -Force
           git status --short
       - uses: actions/download-artifact@v4
         with:
@@ -218,6 +303,10 @@ jobs:
       - name: Testar licença e inicialização
         shell: pwsh
         run: ./windows/test-release.ps1
+      - name: Testar ativação online, validade exata e falha fechada
+        shell: powershell
+        timeout-minutes: 3
+        run: ./windows/test-online-licensing.ps1
       - name: Inspecionar botões SALVAR/ABRIR na aplicação
         shell: pwsh
         run: ./windows/test-saved-ui.ps1
@@ -239,7 +328,24 @@ jobs:
           path: ${{ runner.temp }}/shots-cinza
           if-no-files-found: ignore
           retention-days: 3
+      - uses: actions/setup-python@v5
+        if: vars.WAS_LICENSE_SUPABASE_URL != '' && vars.WAS_LICENSE_SUPABASE_ANON_KEY != ''
+        with:
+          python-version: '3.12'
+      - name: Smoke test real do Supabase antes do pacote Cinza
+        if: vars.WAS_LICENSE_SUPABASE_URL != '' && vars.WAS_LICENSE_SUPABASE_ANON_KEY != ''
+        env:
+          LICENSE_ADMIN_TOKEN: ${{ secrets.WAS_LICENSE_ADMIN_TOKEN }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:LICENSE_ADMIN_TOKEN)) { throw 'WAS_LICENSE_ADMIN_TOKEN ausente; nenhum pacote será distribuído.' }
+          if ($env:LICENSE_ADMIN_TOKEN.Length -lt 32) { throw 'WAS_LICENSE_ADMIN_TOKEN deve ter ao menos 32 caracteres aleatórios.' }
+          Write-Host ("::add-mask::" + $env:LICENSE_ADMIN_TOKEN)
+          python supabase/scripts/smoke_test.py
+          if ($LASTEXITCODE -ne 0) { throw 'Smoke test real do Supabase falhou; pacote Cinza não será distribuído.' }
       - name: Empacotar ZIP somente cliente (sem Keygen.exe)
+        if: vars.WAS_LICENSE_SUPABASE_URL != '' && vars.WAS_LICENSE_SUPABASE_ANON_KEY != ''
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -255,12 +361,12 @@ jobs:
           COMO USAR:
           1. Extraia toda a pasta "WAS A SENDER" para um diretório de sua preferência (ex.: C:\WAS A SENDER).
           2. Execute "WAS A SENDER.exe".
-          3. Na primeira execução, informe sua chave de ativação (gerada pelo seu Keygen privado original da pasta "GERADOR PRIVADO" do pacote WAS-A-SENDER-MENSAGENS.zip ou pelo app Android WAS Keygen — compatibilidade 100% preservada).
+          3. Para novas licenças, gere no Keygen privado um dos planos online (Teste 7 dias, 1, 3, 6 ou 12 meses) e ative com internet; a validade começa na primeira ativação e o app consulta o Supabase em cada inicialização. Chaves WAS1 já emitidas e o WAS Keygen Android continuam compatíveis offline por 30 dias.
           4. Para salvar ou restaurar modelos de mensagem com anexos (.wasmsg), use os botões SALVAR e ABRIR (nas abas ou no topo). Ao salvar, todas as mensagens preenchidas (1 a 5) e seus anexos da seção atual são gravados de uma só vez; ao abrir, todas são restauradas automaticamente (modelos antigos de 1 mensagem continuam compatíveis).
           5. Não remova "DiasSender.exe" nem "ScheduleChecker.exe": eles garantem a execução dos envios agendados.
 
           NOTA DE SEGURANÇA:
-          Este pacote contém apenas o aplicativo cliente. O gerador de chaves privado (Keygen.exe) NÃO está incluído neste ZIP por segurança; continue utilizando o seu Keygen original.
+          Este pacote contém apenas o aplicativo cliente e a configuração pública do endpoint. O Keygen privado atualizado é entregue separadamente pelo Dropbox; nunca compartilhe o token administrativo. Chaves WAS1 continuam aceitas localmente por 30 dias.
           '@ | Set-Content -LiteralPath (Join-Path $stage 'LEIA-ME.txt') -Encoding utf8
           $outZip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-CINZA-CLIENTE.zip'
           if (Test-Path -LiteralPath $outZip) { Remove-Item -LiteralPath $outZip -Force }
@@ -277,6 +383,7 @@ jobs:
           "$sha  WAS-A-SENDER-CINZA-CLIENTE.zip" | Set-Content -LiteralPath "$outZip.sha256" -Encoding ascii
           Write-Host "::notice title=PacoteCinza::WAS-A-SENDER-CINZA-CLIENTE.zip size=$size entries=$count sha256=$sha"
       - uses: actions/upload-artifact@v4
+        if: vars.WAS_LICENSE_SUPABASE_URL != '' && vars.WAS_LICENSE_SUPABASE_ANON_KEY != ''
         with:
           name: WAS-A-SENDER-CINZA-CLIENTE
           path: |
@@ -284,6 +391,36 @@ jobs:
             ${{ runner.temp }}/WAS-A-SENDER-CINZA-CLIENTE.zip.sha256
           if-no-files-found: error
           retention-days: 30
+      - uses: actions/setup-python@v5
+        if: inputs.publish_release == true || contains(github.event.head_commit.message, '[publish-release]')
+        with:
+          python-version: '3.12'
+      - name: Smoke test real no Supabase e garantir tag nova (Cinza)
+        if: inputs.publish_release == true || contains(github.event.head_commit.message, '[publish-release]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LICENSE_ADMIN_TOKEN: ${{ secrets.WAS_LICENSE_ADMIN_TOKEN }}
+          RELEASE_TAG_INPUT: ${{ inputs.release_tag_cinza }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:RELEASE_TAG_INPUT
+          if ([string]::IsNullOrWhiteSpace($tag)) { $tag = 'visual-cinza-v3-online-license-v1' }
+          if ($tag -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{2,80}$') { throw 'Tag inválida.' }
+          if ($tag -in @('interface-ui','visual-oliva-v1','visual-cinza-v1','visual-cinza-v1-prints','visual-cinza-v2','visual-grafite-v1','visual-grafite-v2','visual-cinza-v3','keygen-android-v1')) { throw "Tag protegida; não sobrescrevemos releases existentes: $tag" }
+          $null = gh release view $tag --json tagName 2>$null
+          if ($LASTEXITCODE -eq 0) { throw "A release $tag já existe; nenhuma release existente será alterada." }
+          $existingTag = git ls-remote --exit-code --tags origin "refs/tags/$tag"
+          if ($LASTEXITCODE -eq 0 -and $existingTag) { throw "A tag $tag já existe; escolha uma nova tag." }
+          if ($LASTEXITCODE -notin @(0,2)) { throw 'Não foi possível confirmar que a tag é nova; publicação bloqueada.' }
+          foreach ($name in @('WAS_LICENSE_SUPABASE_URL','WAS_LICENSE_SUPABASE_ANON_KEY','LICENSE_ADMIN_TOKEN')) {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) { throw "Falta configurar $name; publicação bloqueada." }
+          }
+          if ($env:LICENSE_ADMIN_TOKEN.Length -lt 32) { throw 'WAS_LICENSE_ADMIN_TOKEN deve ter ao menos 32 caracteres aleatórios.' }
+          Write-Host ("::add-mask::" + $env:LICENSE_ADMIN_TOKEN)
+          "RELEASE_TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          python supabase/scripts/smoke_test.py
+          if ($LASTEXITCODE -ne 0) { throw 'Smoke test real do Supabase falhou; release não será publicada.' }
       - name: Publicar Release Cinza no GitHub (somente cliente)
         if: inputs.publish_release == true || contains(github.event.head_commit.message, '[publish-release]')
         env:
@@ -291,15 +428,22 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = '${{ inputs.release_tag_cinza }}'
-          if ([string]::IsNullOrWhiteSpace($tag)) { $tag = 'visual-cinza-v3' }
-          if ($tag -in @('interface-ui', 'visual-oliva-v1', 'visual-cinza-v1', 'visual-cinza-v1-prints', 'visual-cinza-v2', 'keygen-android-v1', 'visual-grafite-v1')) { throw "Tag de release protegida: $tag" }
+          $tag = $env:RELEASE_TAG
+          if ([string]::IsNullOrWhiteSpace($tag)) { throw 'Tag de release nova não foi validada.' }
+          if ($tag -in @('interface-ui', 'visual-oliva-v1', 'visual-cinza-v1', 'visual-cinza-v1-prints', 'visual-cinza-v2', 'keygen-android-v1', 'visual-grafite-v1', 'visual-grafite-v2', 'visual-cinza-v3')) { throw "Tag de release protegida: $tag" }
           $outZip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-CINZA-CLIENTE.zip'
+          $apiConfig = Join-Path $env:RUNNER_TEMP 'was-release/WAS A SENDER/license-api.json'
+          if (!(Test-Path -LiteralPath $apiConfig)) { throw 'Publicação bloqueada: configure as variáveis WAS_LICENSE_SUPABASE_URL e WAS_LICENSE_SUPABASE_ANON_KEY e implante as funções Supabase antes de publicar.' }
           $shaFile = "$outZip.sha256"
           $sha = (Get-Content -LiteralPath $shaFile -Raw).Trim()
           $assets = @($outZip, $shaFile)
           $notesTemplate = @'
-          Atualização de correções da edição **Visual Cinza Claro** do **WAS A SENDER** (baseada exatamente em `visual-cinza-v2`, preservando 100% da aparência cinza, QR `https://wa.link/kaaa1v` na ativação e no suporte, `.wasmsg` v1+v2 e `WasLicensing.dll` intactos):
+          Atualização da edição **Visual Cinza Claro** do **WAS A SENDER** (baseada em `visual-cinza-v2`, preserva aparência cinza, QR `https://wa.link/kaaa1v` na ativação e suporte e `.wasmsg` v1+v2; adiciona novos planos online Supabase mantendo as chaves legadas `WAS1`):
+
+          ### Licenciamento online
+          - O Keygen privado emite e registra imediatamente chaves `WAS-T7`, `WAS-M1`, `WAS-M3`, `WAS-M6` e `WAS-M12` no Supabase; o prazo começa na primeira ativação (`7` dias corridos ou meses de calendário), com `activated_at`, `expires_at` e status mantidos no banco.
+          - O aplicativo consulta o servidor em toda inicialização e falha fechado sem internet para chaves novas. O `WasLicensing.dll` anterior continua sendo lido/migrado; as chaves `WAS1` e o Keygen Android existente permanecem compatíveis no fluxo local de 30 dias.
+          - O banco guarda apenas hash das novas chaves. O pacote cliente inclui somente URL/anon key pública; o token administrativo não é embutido e o Keygen continua privado, entregue separadamente pelo Dropbox.
 
           ### Correções incluídas
           - **Janelas não esticam mais para os lados (nem para baixo)**: corrigido o loop de `EnsureInternalFormFits` + `OnApplicationIdle` (que reexecutava a cada 2,5s e expandia `ClientSize` sempre que um controle acoplado ou ancorado à direita/base estava próximo da borda) ao abrir **Adicionar** (`PasteNumber`) ou qualquer ferramenta interna. O ajuste agora ignora controles acoplados/ancorados à direita/base e `MaterialDrawer`, só atua se houver recorte real e executa no máximo uma vez por janela.
@@ -309,7 +453,7 @@ jobs:
           - **Outros ajustes de pintura**: `SmoothingMode.None` antes de preenchimentos de fundo e bordas retas em `OnMaterialButtonPaint`, `StyleMaterialCard`, `StyleActivationDialog`, `HookActivationButtonPaint`, `DarkBorderWindow`, `RoundedCardPanel`, `OlivePillButton`, `SidebarNavButton`, `CircleIconButton`, `SearchPillBox`, `QrCodePanel`, `IconLinkLabel` e `CountBadge`; `WrapMode.TileFlipXY` nos gradientes; fundo interno de `SearchPillBox` preservado em `BgCard`; e `StyleMaterialButton` só invalida quando o estado muda.
           - **Botões antigos (`CONTAS` / globo) protegidos contra reexibição** e **borda escura aplicada em `TextBox`/`RichTextBox` dentro de `MaterialCard`** (ex.: "Copiar e colar números").
 
-          - **Segurança**: pacote **somente cliente** — **não inclui** `GERADOR PRIVADO/Keygen.exe`, `license.dat`, chaves ou executáveis de teste. Todas as releases anteriores permanecem intactas.
+          - **Segurança**: pacote **somente cliente** — **não inclui** `GERADOR PRIVADO/Keygen.exe`, `license.dat`, chaves ou executáveis de teste. As releases e tags anteriores não foram alteradas.
 
           SHA-256:
           ```
@@ -319,10 +463,9 @@ jobs:
           $notes = $notesTemplate.Replace('__SHA__', $sha)
           $notesFile = Join-Path $env:RUNNER_TEMP 'release-notes-cinza.md'
           $notes | Set-Content -LiteralPath $notesFile -Encoding utf8
-          $title = 'WAS A SENDER — Visual Cinza Claro v3 (Correções de Layout e Janelas)'
-          if (gh release view $tag 2>$null) {
-            gh release upload $tag @assets --clobber
-            gh release edit $tag --title $title --notes-file $notesFile --latest=false
-          } else {
-            gh release create $tag @assets --title $title --notes-file $notesFile --target $env:GITHUB_SHA --latest=false
+          $title = 'WAS A SENDER — Visual Cinza Claro v3 (Licenciamento Online)'
+          $createOutput = & gh release create $tag @assets --title $title --notes-file $notesFile --target $env:GITHUB_SHA --latest=false 2>&1
+          if ($LASTEXITCODE -ne 0) {
+            $createOutput | ForEach-Object { Write-Host ("::error title=ReleaseCinza::$_") }
+            throw 'Não foi possível criar a nova release Cinza; nenhuma release existente foi alterada.'
           }

@@ -1,0 +1,26 @@
+name: Testes da API de licenças Supabase
+on:
+  push:
+    branches: [arena/f7f0ef3b-was-a-sender]
+    paths:
+      - .github/workflows/online-license-tests.yml
+      - supabase/**
+  pull_request:
+    paths:
+      - .github/workflows/online-license-tests.yml
+      - supabase/**
+permissions:
+  contents: read
+jobs:
+  functions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Testar formatos, planos, hashing e tokens administrativos
+        run: deno test --allow-env supabase/functions/_shared/license_test.ts
+      - name: Verificar tipos das Edge Functions
+        run: deno check supabase/functions/license-check/index.ts supabase/functions/license-admin/index.ts

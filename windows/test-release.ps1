@@ -56,10 +56,44 @@ public static class ReleaseActivationTest {
   }
 }
 '@ | Set-Content -LiteralPath $testSource -Encoding utf8
-$compilation = & $csc /nologo /target:exe /out:$testExe /reference:$gate /reference:System.Windows.Forms.dll $testSource 2>&1
+$compilation = & $csc /nologo /target:exe /out:$testExe /reference:$gate /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll $testSource 2>&1
 if ($LASTEXITCODE -ne 0) { $compilation | ForEach-Object { Write-Host ("::error title=Compilação::$_") }; throw 'Não foi possível compilar o teste de ativação.' }
 $state = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'WAS A SENDER/license.dat'
 Remove-Item -LiteralPath $state -Force -ErrorAction SilentlyContinue
+
+# Prove the shipped application itself blocks a first launch and presents the Gate activation UI.
+Add-Type -AssemblyName UIAutomationClient
+Add-Type -AssemblyName UIAutomationTypes
+$unlicensedProcess = Start-Process -FilePath $exe -WorkingDirectory $app -PassThru
+try {
+  $activationWindow = $null
+  $windowNames = @()
+  for ($i = 0; $i -lt 30; $i++) {
+    Start-Sleep -Milliseconds 500
+    $unlicensedProcess.Refresh()
+    if ($unlicensedProcess.HasExited) { throw 'Aplicativo encerrou sem apresentar a tela de ativação inicial.' }
+    $rootElement = [System.Windows.Automation.AutomationElement]::RootElement
+    $condition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $unlicensedProcess.Id)
+    $windows = $rootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $condition)
+    $windowNames = @()
+    foreach ($window in $windows) {
+      $windowNames += $window.Current.Name
+      if ($window.Current.Name -eq 'Ativar WAS A SENDER') { $activationWindow = $window; break }
+    }
+    if ($null -ne $activationWindow) { break }
+  }
+  if ($null -eq $activationWindow) { throw "Primeira inicialização sem licença não exigiu ativação (janelas: '$($windowNames -join '|')')." }
+  $cancelCondition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Cancelar')
+  $cancelButton = $activationWindow.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cancelCondition)
+  if ($null -eq $cancelButton) { throw 'Botão Cancelar não encontrado na tela de ativação de primeira inicialização.' }
+  $cancelButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+  if (-not $unlicensedProcess.WaitForExit(15000)) { throw 'O aplicativo não encerrou após cancelar a ativação.' }
+  if ($unlicensedProcess.ExitCode -ne 0) { throw "Saída inesperada após cancelar ativação: $($unlicensedProcess.ExitCode)." }
+  Write-Host '::notice title=Gate inicial::Aplicativo sem licença exigiu ativação online/legada e encerrou ao cancelar.'
+} finally {
+  $unlicensedProcess.Refresh(); if (!$unlicensedProcess.HasExited) { Stop-Process -Id $unlicensedProcess.Id -Force }
+}
+
 $testProcess = Start-Process -FilePath $testExe -WorkingDirectory $app -ArgumentList ('"' + $keygen + '"') -PassThru
 try {
   if (-not $testProcess.WaitForExit(30000)) { throw 'Tempo excedido no teste de ativação.' }
@@ -70,9 +104,7 @@ try {
 }
 Write-Host '::notice title=Ativação::Chave do Keygen anterior ativa a licença no Windows.'
 
-# Verify a valid session starts the renamed application and exposes its main window.
-Add-Type -AssemblyName UIAutomationClient
-Add-Type -AssemblyName UIAutomationTypes
+# Verify a valid legacy session starts the renamed application and exposes its main window.
 $process = Start-Process -FilePath $exe -WorkingDirectory $app -PassThru
 try {
   $found = $false
