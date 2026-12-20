@@ -1,0 +1,86 @@
+name: Capturar telas do WAS Keygen Android
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      WAS_LICENSE_SUPABASE_URL: ${{ vars.WAS_LICENSE_SUPABASE_URL }}
+      WAS_LICENSE_SUPABASE_ANON_KEY: ${{ vars.WAS_LICENSE_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build temporário para captura QA
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in WAS_LICENSE_SUPABASE_URL WAS_LICENSE_SUPABASE_ANON_KEY; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error title=Configuração::Falta configurar a variável pública $name."
+              exit 1
+            fi
+          done
+
+          QA_ROOT="$RUNNER_TEMP/keygen-qa-src"
+          OUT_DIR="$RUNNER_TEMP/keygen-qa-apk"
+          cp -a android-keygen "$QA_ROOT"
+          python3 - "$QA_ROOT/AndroidManifest.xml" "$QA_ROOT/src/com/wasasender/keygen/MainActivity.java" <<'PY'
+          from pathlib import Path
+          import sys
+
+          manifest_path, activity_path = map(Path, sys.argv[1:])
+          manifest = manifest_path.read_text(encoding="utf-8")
+          marker = "    <application\n"
+          if marker not in manifest:
+              raise SystemExit("QA manifest patch point not found")
+          manifest_path.write_text(
+              manifest.replace(marker, marker + '        android:debuggable="true"\n', 1),
+              encoding="utf-8",
+          )
+
+          activity = activity_path.read_text(encoding="utf-8")
+          old = '''    private void applySecureFlag() {
+                  if (vault.secureScreen) {
+                      getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                  } else {
+                      getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                  }
+              }'''
+          new = '''    private void applySecureFlag() {
+                  // QA capture only: screenshots are taken from this disposable emulator.
+                  getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+              }'''
+          if old not in activity:
+              raise SystemExit("QA FLAG_SECURE patch point not found")
+          activity_path.write_text(activity.replace(old, new, 1), encoding="utf-8")
+          PY
+
+          export OUT_DIR
+          export APK_NAME="WAS-Keygen-Android-Screenshot-QA.apk"
+          bash "$QA_ROOT/build.sh"
+          echo "SCREENSHOT_APK=$OUT_DIR/$APK_NAME" >> "$GITHUB_ENV"
+      - name: Start emulator and capture six app screens
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: python3 .github/scripts/capture_android_screens.py --apk "$SCREENSHOT_APK" --out "$RUNNER_TEMP/keygen-screens"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WAS-Keygen-Android-Screenshots-QA
+          path: |
+            ${{ runner.temp }}/keygen-screens/*.png
+            ${{ runner.temp }}/keygen-screens/WAS-Keygen-Android-Screenshots.zip
+            ${{ runner.temp }}/keygen-screens/LEIA-ME.txt
+          if-no-files-found: error
+          retention-days: 30
