@@ -2466,7 +2466,7 @@ public final class MainActivity extends Activity {
                 }), UiKit.matchWrapTop(this, 8));
 
         secureCheck = new ToggleControl("Bloquear capturas de tela");
-        secureCheck.setOnToggleListener(new ToggleControl.OnToggleListener() {
+        secureCheck.setOnToggleListener(new ToggleListener() {
             @Override public void onChanged(boolean checked) {
                 if (vault.secureScreen != checked) {
                     vault.secureScreen = checked;
@@ -2479,7 +2479,7 @@ public final class MainActivity extends Activity {
                 "Recomendado", secureCheck), UiKit.matchWrapTop(this, 8));
 
         waTplCheck = new ToggleControl("Mensagem pronta no WhatsApp");
-        waTplCheck.setOnToggleListener(new ToggleControl.OnToggleListener() {
+        waTplCheck.setOnToggleListener(new ToggleListener() {
             @Override public void onChanged(boolean checked) {
                 if (vault.whatsappTemplate != checked) {
                     vault.whatsappTemplate = checked;
@@ -2574,11 +2574,11 @@ public final class MainActivity extends Activity {
         return row;
     }
 
-    private final class ToggleControl extends FrameLayout {
-        interface OnToggleListener { void onChanged(boolean checked); }
+    private interface ToggleListener { void onChanged(boolean checked); }
 
+    private final class ToggleControl extends FrameLayout {
         private boolean checked;
-        private OnToggleListener listener;
+        private ToggleListener listener;
         private final View thumb;
 
         ToggleControl(String description) {
@@ -2599,7 +2599,7 @@ public final class MainActivity extends Activity {
             updateVisuals();
         }
 
-        void setOnToggleListener(OnToggleListener next) { listener = next; }
+        void setOnToggleListener(ToggleListener next) { listener = next; }
 
         void setChecked(boolean value) {
             checked = value;
