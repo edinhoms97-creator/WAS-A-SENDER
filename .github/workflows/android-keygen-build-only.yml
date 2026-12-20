@@ -15,7 +15,6 @@ jobs:
     env:
       WAS_LICENSE_SUPABASE_URL: ${{ vars.WAS_LICENSE_SUPABASE_URL }}
       WAS_LICENSE_SUPABASE_ANON_KEY: ${{ vars.WAS_LICENSE_SUPABASE_ANON_KEY }}
-      OUT_DIR: ${{ runner.temp }}/official-keygen-apk
       APK_NAME: WAS-A-SENDER-Keygen.apk
     steps:
       - uses: actions/checkout@v4
@@ -31,6 +30,7 @@ jobs:
             echo '::error title=Configuracao::Defina as variaveis publicas WAS_LICENSE_SUPABASE_URL e WAS_LICENSE_SUPABASE_ANON_KEY para habilitar a emissao online no APK.'
             exit 1
           fi
+          export OUT_DIR="$RUNNER_TEMP/official-keygen-apk"
           bash android-keygen/build.sh
       - uses: actions/upload-artifact@v4
         with:
