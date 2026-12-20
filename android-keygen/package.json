@@ -1,0 +1,8 @@
+{
+  "name": "was-keygen-gray-preview-assets",
+  "version": "1.2.0",
+  "private": true,
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}

@@ -1,4 +1,4 @@
-name: WAS Keygen Android - online + offline
+name: WAS Keygen Android — Preview cinza
 on:
   push:
     branches: [arena/f7f0ef3b-was-a-sender]
@@ -8,169 +8,102 @@ on:
   workflow_dispatch:
     inputs:
       publish_release:
-        description: 'Publicar versão 1.1.0 do APK (sem chaves de licença/token admin, --latest=false)'
+        description: 'Publicar o APK do preview cinza como Release'
         type: boolean
         default: false
       release_tag:
-        description: 'Tag da Release do APK'
+        description: 'Tag da Release do preview cinza'
         type: string
-        default: 'keygen-android-v1.1.0'
+        default: 'keygen-android-preview-cinza-v1.2.0'
 permissions:
   contents: write
   actions: read
 jobs:
-  android:
+  android-preview:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/setup-java@v4
         with:
-          name: WAS-A-SENDER-MENSAGENS
-          path: ${{ runner.temp }}/private-verify
-          github-token: ${{ github.token }}
-          run-id: 49673743809
-      - name: Testes unitarios e validacao contra Keygen.exe real (sem expor chaves)
+          distribution: temurin
+          java-version: '17'
+      - name: Auditar preview cinza e gerar CSS local determinístico
         shell: bash
         run: |
           set -euo pipefail
-          LOG="$RUNNER_TEMP/test.log"
-          trap 'rc=$?; if [ $rc -ne 0 ] && [ -f "$LOG" ]; then tail -n 80 "$LOG" | while IFS= read -r l; do echo "::error title=KeygenTests::$l"; done; fi; rm -rf "$RUNNER_TEMP/private-verify" "$RUNNER_TEMP/keygen-test-classes"' EXIT
-          mkdir -p "$RUNNER_TEMP/keygen-test-classes"
-          javac --release 8 -encoding UTF-8 -d "$RUNNER_TEMP/keygen-test-classes" \
-            android-keygen/src/com/wasasender/keygen/PinStore.java \
-            android-keygen/src/com/wasasender/keygen/KeyParser.java \
-            android-keygen/src/com/wasasender/keygen/VaultModel.java \
-            android-keygen/src/com/wasasender/keygen/OnlineLicensePlans.java \
-            android-keygen/test/KeygenLogicTest.java >"$LOG" 2>&1
-          python3 android-keygen/test/test_generate_api_config.py >>"$LOG" 2>&1
-          python3 android-keygen/test/test_preview_assets.py >>"$LOG" 2>&1
-          echo "::notice title=KeygenTests::SUPABASE_PUBLIC_CONFIG_AND_IMAGE_ASSET_TESTS_OK"
-
-          INNER_ZIP="$RUNNER_TEMP/private-verify/WAS-A-SENDER-MENSAGENS.zip"
-          KEYGEN_EXE="$RUNNER_TEMP/private-verify/Keygen.exe"
-          unzip -q -p "$INNER_ZIP" 'GERADOR PRIVADO/Keygen.exe' > "$KEYGEN_EXE"
-
-          # Extrai o recurso CLR WasKeygen.Keys diretamente da tabela de metadados .NET
-          # e calcula apenas o SHA-256 ordenado (nenhuma chave e impressa).
-          EXPECTED_SHA="$(python3 - "$KEYGEN_EXE" <<'PY'
-          import hashlib, struct, sys
-          data = open(sys.argv[1], 'rb').read()
-          assert data[:2] == b'MZ'
-          pe_off = struct.unpack_from('<I', data, 0x3C)[0]
-          assert data[pe_off:pe_off+4] == b'PE\0\0'
-          num_sec = struct.unpack_from('<H', data, pe_off + 6)[0]
-          opt_sz = struct.unpack_from('<H', data, pe_off + 20)[0]
-          opt_off = pe_off + 24
-          magic = struct.unpack_from('<H', data, opt_off)[0]
-          dd_off = opt_off + (96 if magic == 0x10B else 112)
-          clr_rva = struct.unpack_from('<I', data, dd_off + 14 * 8)[0]
-          sec_off = opt_off + opt_sz
-          secs = []
-          for i in range(num_sec):
-              o = sec_off + i * 40
-              vsz, vrva, rsz, rptr = struct.unpack_from('<IIII', data, o + 8)
-              secs.append((vrva, max(vsz, rsz), rptr))
-          def rva_to_off(rva):
-              for vrva, sz, rptr in secs:
-                  if vrva <= rva < vrva + sz:
-                      return rptr + (rva - vrva)
-              raise ValueError(rva)
-          clr_off = rva_to_off(clr_rva)
-          res_rva, res_sz = struct.unpack_from('<II', data, clr_off + 24)
-          res_off = rva_to_off(res_rva)
-          blob_len = struct.unpack_from('<I', data, res_off)[0]
-          blob = data[res_off + 4 : res_off + 4 + blob_len]
-          if blob.startswith(b'\xef\xbb\xbf'):
-              blob = blob[3:]
-          lines = [ln.strip().upper().replace('-', '').replace(' ', '') for ln in blob.decode('utf-8').splitlines() if ln.strip()]
-          assert len(lines) == 2000, len(lines)
-          print(hashlib.sha256(('\n'.join(lines) + '\n').encode('utf-8')).hexdigest())
-          PY
-          )"
-
-          OUT="$(java -cp "$RUNNER_TEMP/keygen-test-classes" KeygenLogicTest \
-            --real-keygen "$KEYGEN_EXE" --expected-sha "$EXPECTED_SHA" \
-            --real-zip "$INNER_ZIP" --expected-sha "$EXPECTED_SHA" 2>>"$LOG")"
-          echo "$OUT" | while IFS= read -r line; do
-            echo "::notice title=KeygenTests::$line"
-          done
-          rm -rf "$RUNNER_TEMP/private-verify"
-      - name: Compilar e assinar APK (config pública; sem token admin embutido)
-        env:
-          WAS_LICENSE_SUPABASE_URL: ${{ vars.WAS_LICENSE_SUPABASE_URL }}
-          WAS_LICENSE_SUPABASE_ANON_KEY: ${{ vars.WAS_LICENSE_SUPABASE_ANON_KEY }}
+          bash -n android-keygen/build.sh
+          npm ci --prefix android-keygen --ignore-scripts --no-audit --no-fund
+          CSS_OUT="$RUNNER_TEMP/preview-tailwind.css"
+          android-keygen/node_modules/.bin/tailwindcss \
+            -i android-keygen/preview-tailwind.input.css \
+            -o "$CSS_OUT" \
+            --content android-keygen/preview.html \
+            --minify
+          cmp "$CSS_OUT" android-keygen/preview-tailwind.css
+          python3 android-keygen/test/test_preview_assets.py
+      - name: Compilar APK exclusivamente do preview HTML atual
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "${WAS_LICENSE_SUPABASE_URL:-}" || -z "${WAS_LICENSE_SUPABASE_ANON_KEY:-}" ]]; then
-            echo '::error title=Configuração::Defina as variáveis públicas WAS_LICENSE_SUPABASE_URL e WAS_LICENSE_SUPABASE_ANON_KEY para gerar o APK online.'
-            exit 1
-          fi
-          export OUT_DIR="$RUNNER_TEMP/apk-out"
-          export APK_NAME="WAS-A-SENDER-Keygen.apk"
-          BLOG="$RUNNER_TEMP/build.log"
+          export OUT_DIR="$RUNNER_TEMP/gray-preview-apk"
+          export APK_NAME="WAS-A-SENDER-Keygen-Preview-Cinza.apk"
+          BLOG="$RUNNER_TEMP/gray-preview-build.log"
           if ! bash android-keygen/build.sh >"$BLOG" 2>&1; then
-            tail -n 100 "$BLOG" | while IFS= read -r l; do echo "::error title=ApkBuild::$l"; done
+            tail -n 100 "$BLOG" | while IFS= read -r line; do
+              echo "::error title=GrayPreviewBuild::$line"
+            done
             exit 1
           fi
           cat "$BLOG"
           SIZE="$(stat -c%s "$OUT_DIR/$APK_NAME")"
           SHA="$(awk '{print $1}' "$OUT_DIR/$APK_NAME.sha256")"
-          echo "::notice title=ApkBuild::WAS-A-SENDER-Keygen.apk size=$SIZE sha256=$SHA"
+          echo "::notice title=GrayPreviewBuild::APK size=$SIZE sha256=$SHA"
       - uses: actions/upload-artifact@v4
         with:
-          name: WAS-A-SENDER-Keygen-APK
+          name: WAS-A-SENDER-Keygen-Preview-Cinza
           path: |
-            ${{ runner.temp }}/apk-out/WAS-A-SENDER-Keygen.apk
-            ${{ runner.temp }}/apk-out/WAS-A-SENDER-Keygen.apk.sha256
+            ${{ runner.temp }}/gray-preview-apk/WAS-A-SENDER-Keygen-Preview-Cinza.apk
+            ${{ runner.temp }}/gray-preview-apk/WAS-A-SENDER-Keygen-Preview-Cinza.apk.sha256
           if-no-files-found: error
           retention-days: 30
-      - name: Publicar Release do APK (sem chaves, --latest=false)
-        if: inputs.publish_release == true || contains(github.event.head_commit.message, '[publish-apk]')
+      - name: Publicar Release direta do APK do preview cinza
+        if: inputs.publish_release == true || contains(github.event.head_commit.message, '[publish-preview-apk]')
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           TAG="${{ inputs.release_tag }}"
-          if [ -z "$TAG" ]; then TAG="keygen-android-v1.1.0"; fi
+          if [ -z "$TAG" ]; then TAG="keygen-android-preview-cinza-v1.2.0"; fi
           case "$TAG" in
             interface-ui|visual-oliva-v1|visual-cinza-v1|visual-cinza-v1-prints|visual-cinza-v2)
               echo "Tag protegida: $TAG" >&2; exit 1 ;;
           esac
-          APK="$RUNNER_TEMP/apk-out/WAS-A-SENDER-Keygen.apk"
+          APK="$RUNNER_TEMP/gray-preview-apk/WAS-A-SENDER-Keygen-Preview-Cinza.apk"
           SHA_FILE="$APK.sha256"
           SHA_LINE="$(cat "$SHA_FILE")"
-          cat > "$RUNNER_TEMP/apk-notes.md" <<EOF
-          Aplicativo **Android (APK)** para emitir licenças do **WAS A SENDER** online pelo Supabase ou emitir o lote legado **WAS1** offline; nenhuma chave de licença vem embutida.
+          cat > "$RUNNER_TEMP/gray-preview-notes.md" <<EOF
+          Aplicativo Android que empacota diretamente a interface cinza de \`android-keygen/preview.html\`.
 
-          ### Segurança
-          - O APK nunca contém o token administrativo nem a chave \`service_role\`. Ele usa somente a URL e a chave pública anon/publishable configuradas na compilação.
-          - Para cada emissão online, o token administrativo é digitado em campo mascarado, enviado por HTTPS ao endpoint \`license-admin\` e apagado da tela; não é salvo no APK, nas preferências ou em arquivo.
-          - Solicita somente a permissão \`INTERNET\` para a emissão online. A emissão offline WAS1 continua sem usar a rede.
-          - Não contém \`Keygen.exe\`; lote offline importado permanece no armazenamento privado do app (criptografado com AES-256-GCM via AndroidKeyStore quando suportado) e \`allowBackup="false"\`.
-          - Protegido por tela de bloqueio por PIN, bloqueio automático ao minimizar o app e opção de bloquear capturas de tela (\`FLAG_SECURE\`).
+          - A entrada visual é o HTML atual do preview, acompanhado pelo CSS Tailwind gerado localmente a partir desse HTML e pela logo local.
+          - A compilação não usa \`MainActivity.java\`, telas nativas anteriores, CSS/CDN remoto, template ou cache de pacote.
+          - O HTML mantém a galeria das seis telas e o simulador interativo exatamente como no preview. Ações de emissão exibidas no simulador são demonstrações locais; este pacote de preview não chama o Supabase nem emite licenças reais.
+          - App ID separado: \`com.wasasender.keygen.preview\`; não substitui nem depende do APK anterior.
+          - Nenhuma permissão de rede é solicitada; HTML, CSS e imagens são carregados do APK.
 
-          ### Recursos
-          - **Online:** escolha **Teste (7 dias), 1m, 3m, 6m ou 12m**. O prazo começa na primeira ativação online; a licença é registrada no Supabase.
-          - **Offline WAS1:** importação segura do lote, emissão em ordem configurável (inclui \`#2000\` para baixo para evitar repetição com o PC), marcação de faixas já emitidas, histórico, observações, busca, backup \`.json\` / \`.txt\` e compartilhamento.
-          - **Copiar** e **enviar pelo WhatsApp** tanto as licenças online quanto as chaves offline.
+          ### Instalação
+          Baixe \`WAS-A-SENDER-Keygen-Preview-Cinza.apk\` em Android 6.0 ou superior e autorize a instalação de apps desconhecidos para o navegador/gerenciador de arquivos, se solicitado.
 
-          ### Como instalar
-          1. Baixe \`WAS-A-SENDER-Keygen.apk\` no seu celular Android (Android 6.0 ou superior).
-          2. Ao tocar no arquivo, permita **Instalar apps desconhecidos** para o navegador/gerenciador de arquivos.
-          3. Para usar online, toque em **Escolher plano e emitir online**, selecione o prazo e informe o token administrativo já configurado no Supabase. Para usar offline, importe seu \`Keygen.exe\` / \`.txt\` / \`.zip\`.
-
-          SHA-256:
+          ### SHA-256
           \`\`\`
           $SHA_LINE
           \`\`\`
           EOF
-          TITLE="WAS Keygen Android — v1.1.0 (licenças online + WAS1 offline)"
+          TITLE="WAS Keygen Android — Preview cinza v1.2.0"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" "$SHA_FILE" --clobber
-            gh release edit "$TAG" --title "$TITLE" --notes-file "$RUNNER_TEMP/apk-notes.md" --latest=false
+            gh release edit "$TAG" --title "$TITLE" --notes-file "$RUNNER_TEMP/gray-preview-notes.md" --latest=false
           else
-            gh release create "$TAG" "$APK" "$SHA_FILE" --title "$TITLE" --notes-file "$RUNNER_TEMP/apk-notes.md" --target "$GITHUB_SHA" --latest=false
+            gh release create "$TAG" "$APK" "$SHA_FILE" --title "$TITLE" --notes-file "$RUNNER_TEMP/gray-preview-notes.md" --target "$GITHUB_SHA" --latest=false
           fi

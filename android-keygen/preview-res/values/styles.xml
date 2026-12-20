@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="PreviewPackageTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#050505</item>
+        <item name="android:colorBackground">#050505</item>
+        <item name="android:statusBarColor">#050505</item>
+        <item name="android:navigationBarColor">#050505</item>
+        <item name="android:colorAccent">#C8CACA</item>
+        <item name="android:textColorPrimary">#F3F4F4</item>
+        <item name="android:textColorSecondary">#B6B8B8</item>
+        <item name="android:textColorHint">#909292</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>
