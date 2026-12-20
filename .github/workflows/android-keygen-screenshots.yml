@@ -1,5 +1,15 @@
 name: Capturar telas do WAS Keygen Android
 on:
+  push:
+    branches: [arena/f7f0ef3b-was-a-sender]
+    paths:
+      - .github/workflows/android-keygen-screenshots.yml
+      - .github/scripts/capture_android_screens.py
+      - android-keygen/src/com/wasasender/keygen/MainActivity.java
+      - android-keygen/src/com/wasasender/keygen/UiKit.java
+      - android-keygen/AndroidManifest.xml
+      - android-keygen/build.sh
+      - android-keygen/res/**
   workflow_dispatch:
 permissions:
   contents: read
