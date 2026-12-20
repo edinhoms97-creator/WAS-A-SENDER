@@ -41,14 +41,13 @@ public final class UiKit {
     public static final int ACCENT_BORDER = Color.parseColor("#56c8caca");
     public static final int ON_ACCENT = Color.parseColor("#0d0d0d");
 
-    // Status styles intentionally stay in the graphite palette; status meaning is
-    // conveyed by copy and iconography rather than introducing green or red.
-    public static final int SUCCESS = Color.parseColor("#c8caca");
-    public static final int SUCCESS_BG = Color.parseColor("#1fc8caca");
-    public static final int SUCCESS_BORDER = Color.parseColor("#47c8caca");
-    public static final int DANGER_BG = Color.parseColor("#23161616");
-    public static final int DANGER_BORDER = Color.parseColor("#6c777979");
-    public static final int DANGER_TEXT = Color.parseColor("#d2d4d4");
+    // Semantic color is reserved for status badges/actions; all other UI remains graphite.
+    public static final int SUCCESS = Color.parseColor("#3dd598");
+    public static final int SUCCESS_BG = Color.parseColor("#1f3dd598");
+    public static final int SUCCESS_BORDER = Color.parseColor("#473dd598");
+    public static final int DANGER_BG = Color.parseColor("#231a0808");
+    public static final int DANGER_BORDER = Color.parseColor("#6c642222");
+    public static final int DANGER_TEXT = Color.parseColor("#ef4444");
 
     public static final int RIPPLE_LIGHT = Color.parseColor("#33ffffff");
     public static final int RIPPLE_DARK = Color.parseColor("#33000000");

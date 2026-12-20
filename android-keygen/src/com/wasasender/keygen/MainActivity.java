@@ -122,6 +122,7 @@ public final class MainActivity extends Activity {
     private ScrollView importView;
     private ScrollView onlineView;
     private TextView onlineLastStatusTv;
+    private TextView onlineLastBadgeTv;
     private TextView onlineLastKeyTv;
     private LinearLayout onlineLastActions;
     private final LinearLayout[] onlinePlanRows = new LinearLayout[5];
@@ -170,7 +171,7 @@ public final class MainActivity extends Activity {
     private TextView historySummaryTv;
     private TextView historyEmptyTv;
     private ListView historyListView;
-    private final TextView[] historyFilterButtons = new TextView[5];
+    private final TextView[] historyFilterButtons = new TextView[4];
     private int historyFilter = 0;
     private final List<VaultModel.IssuedEntry> filteredHistory = new ArrayList<VaultModel.IssuedEntry>();
     private HistoryAdapter historyAdapter;
@@ -376,7 +377,7 @@ public final class MainActivity extends Activity {
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams rowParams = UiKit.matchWrap();
-            if (r > 0) rowParams.topMargin = UiKit.dp(this, 14);
+            if (r > 0) rowParams.topMargin = UiKit.dp(this, 10);
             padBox.addView(row, rowParams);
 
             for (int c = 0; c < 3; c++) {
@@ -462,7 +463,7 @@ public final class MainActivity extends Activity {
         footer.setGravity(Gravity.CENTER);
         footer.setSingleLine(true);
         footer.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        wrap.addView(footer, UiKit.matchWrapTop(this, 12));
+        wrap.addView(footer, UiKit.matchWrapTop(this, 4));
         scroll.addView(wrap, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return scroll;
@@ -471,10 +472,9 @@ public final class MainActivity extends Activity {
     private int pinKeyDiameterPx(int availableWidthPx) {
         float density = getResources().getDisplayMetrics().density;
         float availableWidthDp = Math.max(0f, availableWidthPx / density);
-        float maxByFitDp = (availableWidthDp - 28f) / 3f;
-        float targetDiameterDp = Math.min(64f,
-                Math.min(availableWidthDp * 0.20f, maxByFitDp));
-        return UiKit.dp(this, Math.max(1f, targetDiameterDp));
+        float maxByFitDp = Math.max(1f, (availableWidthDp - 28f) / 3f);
+        float targetDiameterDp = Math.min(56f, maxByFitDp);
+        return UiKit.dp(this, targetDiameterDp);
     }
 
     private void rebuildPinDots() {
@@ -515,7 +515,7 @@ public final class MainActivity extends Activity {
         if (rem > 0) {
             long sec = (rem + 999L) / 1000L;
             lockStatusTv.setText("Muitas tentativas. Aguarde " + sec + "s.");
-            lockStatusTv.setTextColor(UiKit.DANGER_TEXT);
+            lockStatusTv.setTextColor(UiKit.TEXT_SECONDARY);
             main.postDelayed(lockoutTick, 500L);
         } else if (!verifyingPin && lockStatusTv.getText().toString().startsWith("Muitas tentativas")) {
             lockStatusTv.setText(" ");
@@ -575,7 +575,7 @@ public final class MainActivity extends Activity {
                                 } else {
                                     int left = PinStore.MAX_FAILED_ATTEMPTS - fails;
                                     lockStatusTv.setText("PIN incorreto (" + left + " tentativa" + (left == 1 ? "" : "s") + " restante" + (left == 1 ? "" : "s") + ").");
-                                    lockStatusTv.setTextColor(UiKit.DANGER_TEXT);
+                                    lockStatusTv.setTextColor(UiKit.TEXT_SECONDARY);
                                 }
                             }
                         }
@@ -1135,7 +1135,8 @@ public final class MainActivity extends Activity {
         lastTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         lastHeader.addView(lastTitle, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        lastHeader.addView(UiKit.accentBadge(this, "ONLINE"));
+        onlineLastBadgeTv = UiKit.accentBadge(this, "ONLINE");
+        lastHeader.addView(onlineLastBadgeTv);
         lastCard.addView(lastHeader, UiKit.matchWrap());
 
         onlineLastStatusTv = UiKit.label(this, "", 10.5f,
@@ -1207,12 +1208,15 @@ public final class MainActivity extends Activity {
         if (onlineLastStatusTv == null || onlineLastKeyTv == null || onlineLastActions == null) return;
         if (lastOnlineLicenseKey == null || !OnlineLicensePlans.isSupported(lastOnlinePlanCode)) {
             onlineLastStatusTv.setText("Nenhuma licença emitida nesta sessão.");
+            if (onlineLastBadgeTv != null) onlineLastBadgeTv.setText("ONLINE");
             onlineLastKeyTv.setVisibility(View.GONE);
             onlineLastActions.setVisibility(View.GONE);
             return;
         }
-        onlineLastStatusTv.setText("Plano " + OnlineLicensePlans.labelForCode(lastOnlinePlanCode)
+        String planLabel = OnlineLicensePlans.labelForCode(lastOnlinePlanCode);
+        onlineLastStatusTv.setText("Plano " + planLabel
                 + " • validade a partir da primeira ativação");
+        if (onlineLastBadgeTv != null) onlineLastBadgeTv.setText("Plano " + planLabel);
         onlineLastKeyTv.setText(lastOnlineLicenseKey);
         onlineLastKeyTv.setVisibility(View.VISIBLE);
         onlineLastActions.setVisibility(View.VISIBLE);
@@ -1305,7 +1309,7 @@ public final class MainActivity extends Activity {
                 configProblem == null
                         ? "O token é pedido a cada emissão e nunca é persistido."
                         : configProblem,
-                10.5f, configProblem == null ? UiKit.TEXT_MUTED : UiKit.DANGER_TEXT, false);
+                10.5f, configProblem == null ? UiKit.TEXT_MUTED : UiKit.TEXT_SECONDARY, false);
         status.setLineSpacing(UiKit.dp(this, 1), 1f);
         content.addView(status, UiKit.matchWrapTop(this, 8));
 
@@ -1376,7 +1380,7 @@ public final class MainActivity extends Activity {
                     @Override public void onClick(View view) {
                         if (configProblem != null) {
                             status.setText(configProblem);
-                            status.setTextColor(UiKit.DANGER_TEXT);
+                            status.setTextColor(UiKit.TEXT_SECONDARY);
                             return;
                         }
                         int index = planSpinner == null
@@ -1386,13 +1390,15 @@ public final class MainActivity extends Activity {
                             planCode = OnlineLicensePlans.codeAt(index);
                         } catch (IllegalArgumentException e) {
                             status.setText("Selecione um plano online válido.");
-                            status.setTextColor(UiKit.DANGER_TEXT);
+                            status.setTextColor(UiKit.TEXT_SECONDARY);
                             return;
                         }
                         char[] adminToken = tokenInput.getText().toString().trim().toCharArray();
                         if (adminToken.length < 32) {
                             Arrays.fill(adminToken, '\0');
-                            tokenInput.setError("O token precisa ter pelo menos 32 caracteres.");
+                            status.setText("O token precisa ter pelo menos 32 caracteres.");
+                            status.setTextColor(UiKit.TEXT_SECONDARY);
+                            tokenInput.requestFocus();
                             return;
                         }
                         tokenInput.setText("");
@@ -1403,7 +1409,7 @@ public final class MainActivity extends Activity {
             }
         });
         renderLastOnlineLicense(status, keyOutput, actions);
-        if (configProblem != null) status.setTextColor(UiKit.DANGER_TEXT);
+        if (configProblem != null) status.setTextColor(UiKit.TEXT_SECONDARY);
         presentDialog(dialog);
     }
 
@@ -1456,7 +1462,7 @@ public final class MainActivity extends Activity {
                             if (result == null) {
                                 status.setText(error == null
                                         ? "Falha ao emitir a licença online. Tente novamente." : error);
-                                status.setTextColor(UiKit.DANGER_TEXT);
+                                status.setTextColor(UiKit.TEXT_SECONDARY);
                                 return;
                             }
                             String label = OnlineLicensePlans.labelForCode(result.planCode);
@@ -1479,7 +1485,7 @@ public final class MainActivity extends Activity {
             onlineDialog.setCanceledOnTouchOutside(true);
             if (closeButton != null) closeButton.setEnabled(true);
             status.setText("Falha ao iniciar a emissão. Tente novamente.");
-            status.setTextColor(UiKit.DANGER_TEXT);
+            status.setTextColor(UiKit.TEXT_SECONDARY);
         }
     }
 
@@ -2021,6 +2027,14 @@ public final class MainActivity extends Activity {
         updateChartSelection();
     }
 
+    private static boolean hasPositiveValue(int[] values) {
+        if (values == null) return false;
+        for (int value : values) {
+            if (value > 0) return true;
+        }
+        return false;
+    }
+
     private void selectChartPoint(int index) {
         if (chartData == null || chartData.values.length == 0) return;
         chartSelectedIndex = Math.max(0, Math.min(chartData.values.length - 1, index));
@@ -2032,10 +2046,16 @@ public final class MainActivity extends Activity {
         if (chartData == null || chartData.values.length == 0) return;
         int index = Math.max(0, Math.min(chartData.values.length - 1, chartSelectedIndex));
         if (chartInfoLabelTv != null) chartInfoLabelTv.setText(chartData.descriptions[index]);
+        boolean hasEmissions = hasPositiveValue(chartData.values);
         if (chartInfoValueTv != null) {
             chartInfoValueTv.setText(chartData.values[index] + " emissões");
         }
+        if (chartHintTv != null) {
+            chartHintTv.setVisibility(hasEmissions ? View.VISIBLE : View.GONE);
+            if (hasEmissions) chartHintTv.setText("Toque nos pontos");
+        }
         if (chartTrendTv != null) {
+            chartTrendTv.setVisibility(hasEmissions ? View.VISIBLE : View.GONE);
             String trend = "0%";
             if (index > 0) {
                 int previous = chartData.values[index - 1];
@@ -2067,6 +2087,7 @@ public final class MainActivity extends Activity {
         private final Paint pointPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint pointHaloPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint guidePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint emptyStatePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private int[] values = new int[0];
         private int selectedIndex;
 
@@ -2090,6 +2111,12 @@ public final class MainActivity extends Activity {
             guidePaint.setStrokeWidth(UiKit.dp(MainActivity.this, 1));
             guidePaint.setPathEffect(new android.graphics.DashPathEffect(
                     new float[] {UiKit.dp(MainActivity.this, 3), UiKit.dp(MainActivity.this, 3)}, 0));
+            emptyStatePaint.setColor(UiKit.TEXT_MUTED);
+            emptyStatePaint.setTextAlign(Paint.Align.CENTER);
+            emptyStatePaint.setTextSize(TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_SP, 10.5f,
+                    MainActivity.this.getResources().getDisplayMetrics()));
+            emptyStatePaint.setTypeface(Typeface.DEFAULT);
             setClickable(true);
             setContentDescription("Gráfico interativo de emissões WAS1 por período");
         }
@@ -2097,6 +2124,9 @@ public final class MainActivity extends Activity {
         void setSeries(int[] next, int selected) {
             values = next == null ? new int[0] : next.clone();
             selectedIndex = Math.max(0, Math.min(Math.max(0, values.length - 1), selected));
+            setContentDescription(hasPositiveValue(values)
+                    ? "Gráfico interativo de emissões WAS1 por período"
+                    : "Gráfico de emissões: 0 emissões no período");
             invalidate();
         }
 
@@ -2118,6 +2148,13 @@ public final class MainActivity extends Activity {
             canvas.drawLine(left, top, right, top, gridPaint);
             canvas.drawLine(left, middle, right, middle, gridPaint);
             canvas.drawLine(left, bottom, right, bottom, gridPaint);
+
+            if (!hasPositiveValue(values)) {
+                float textY = middle - (emptyStatePaint.ascent() + emptyStatePaint.descent()) / 2f;
+                canvas.drawText("0 emissões no período", (left + right) / 2f,
+                        textY, emptyStatePaint);
+                return;
+            }
 
             int max = 1;
             for (int value : values) max = Math.max(max, value);
@@ -2156,7 +2193,8 @@ public final class MainActivity extends Activity {
 
         @Override
         public boolean onTouchEvent(android.view.MotionEvent event) {
-            if (event.getAction() == android.view.MotionEvent.ACTION_UP && values.length > 0) {
+            if (event.getAction() == android.view.MotionEvent.ACTION_UP
+                    && values.length > 0 && hasPositiveValue(values)) {
                 float left = UiKit.dp(MainActivity.this, 5);
                 float right = getWidth() - UiKit.dp(MainActivity.this, 5);
                 float step = (right - left) / Math.max(1, values.length - 1);
@@ -2319,7 +2357,7 @@ public final class MainActivity extends Activity {
         filtersScroll.setFillViewport(false);
         LinearLayout filters = new LinearLayout(this);
         filters.setOrientation(LinearLayout.HORIZONTAL);
-        String[] filterLabels = {"Todas", "Recentes", "Com nota", "PC", "Manual"};
+        String[] filterLabels = {"Todas", "Recentes", "Com nota", "PC / Manual"};
         for (int i = 0; i < filterLabels.length; i++) {
             final int filterIndex = i;
             TextView filter = UiKit.pill(this, filterLabels[i], UiKit.BG_PILL,
@@ -2398,10 +2436,8 @@ public final class MainActivity extends Activity {
             } else if (historyFilter == 2) {
                 include = !entry.note.trim().isEmpty();
             } else if (historyFilter == 3) {
-                include = entry.note.toLowerCase(Locale.US).contains("pc");
-            } else if (historyFilter == 4) {
                 String note = entry.note.toLowerCase(Locale.US);
-                include = note.contains("manual") || note.contains("marcada");
+                include = note.contains("pc") || note.contains("manual") || note.contains("marcada");
             } else {
                 include = true;
             }
@@ -2428,7 +2464,13 @@ public final class MainActivity extends Activity {
             final VaultModel.IssuedEntry entry = filteredHistory.get(position);
             final String key = vault.getKey(entry.index);
 
-            LinearLayout card = UiKit.card(MainActivity.this, 12);
+            LinearLayout card = new LinearLayout(MainActivity.this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setBackground(UiKit.box(MainActivity.this, UiKit.BG_CARD,
+                    UiKit.BORDER, 1, 16));
+            card.setElevation(UiKit.dp(MainActivity.this, 1));
+            int cardPadding = UiKit.dp(MainActivity.this, 10);
+            card.setPadding(cardPadding, cardPadding, cardPadding, cardPadding);
             LinearLayout content = new LinearLayout(MainActivity.this);
             content.setOrientation(LinearLayout.HORIZONTAL);
             content.setGravity(Gravity.CENTER_VERTICAL);
@@ -2441,7 +2483,7 @@ public final class MainActivity extends Activity {
             keyIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
             keyIcon.setColorFilter(UiKit.ACCENT, PorterDuff.Mode.SRC_IN);
             iconBox.addView(keyIcon, new FrameLayout.LayoutParams(
-                    UiKit.dp(MainActivity.this, 19), UiKit.dp(MainActivity.this, 19),
+                    UiKit.dp(MainActivity.this, 16), UiKit.dp(MainActivity.this, 16),
                     Gravity.CENTER));
             content.addView(iconBox, new LinearLayout.LayoutParams(
                     UiKit.dp(MainActivity.this, 36), UiKit.dp(MainActivity.this, 36)));
@@ -2476,7 +2518,7 @@ public final class MainActivity extends Activity {
             number.setGravity(Gravity.RIGHT);
             TextView date = UiKit.label(MainActivity.this,
                     entry.issuedAtMs > 0 ? shortDateFmt.format(new Date(entry.issuedAtMs)) : "—",
-                    8.5f, UiKit.TEXT_MUTED, false);
+                    9.5f, UiKit.TEXT_MUTED, false);
             date.setGravity(Gravity.RIGHT);
             meta.addView(number);
             meta.addView(date, UiKit.matchWrapTop(MainActivity.this, 2));
@@ -2485,7 +2527,7 @@ public final class MainActivity extends Activity {
             card.addView(content, UiKit.matchWrap());
 
             card.setForeground(UiKit.rippleBox(MainActivity.this, Color.TRANSPARENT,
-                    0, 0, 20, false));
+                    0, 0, 16, false));
             card.setClickable(true);
             card.setFocusable(true);
             card.setContentDescription("Chave #" + (entry.index + 1) + ". "
