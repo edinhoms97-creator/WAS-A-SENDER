@@ -1,4 +1,4 @@
-name: WAS Keygen Android - APK (sem chaves)
+name: WAS Keygen Android - online + offline
 on:
   push:
     branches: [arena/f7f0ef3b-was-a-sender]
@@ -8,13 +8,13 @@ on:
   workflow_dispatch:
     inputs:
       publish_release:
-        description: 'Publicar Release publica do APK vazio (sem chaves, --latest=false)'
+        description: 'Publicar versão 1.1.0 do APK (sem chaves de licença/token admin, --latest=false)'
         type: boolean
         default: false
       release_tag:
         description: 'Tag da Release do APK'
         type: string
-        default: 'keygen-android-v1'
+        default: 'keygen-android-v1.1.0'
 permissions:
   contents: write
   actions: read
@@ -41,7 +41,10 @@ jobs:
             android-keygen/src/com/wasasender/keygen/PinStore.java \
             android-keygen/src/com/wasasender/keygen/KeyParser.java \
             android-keygen/src/com/wasasender/keygen/VaultModel.java \
+            android-keygen/src/com/wasasender/keygen/OnlineLicensePlans.java \
             android-keygen/test/KeygenLogicTest.java >"$LOG" 2>&1
+          python3 android-keygen/test/test_generate_api_config.py >>"$LOG" 2>&1
+          echo "::notice title=KeygenTests::SUPABASE_PUBLIC_CONFIG_TESTS_OK"
 
           INNER_ZIP="$RUNNER_TEMP/private-verify/WAS-A-SENDER-MENSAGENS.zip"
           KEYGEN_EXE="$RUNNER_TEMP/private-verify/Keygen.exe"
@@ -92,10 +95,17 @@ jobs:
             echo "::notice title=KeygenTests::$line"
           done
           rm -rf "$RUNNER_TEMP/private-verify"
-      - name: Compilar e assinar APK (zero chaves embutidas)
+      - name: Compilar e assinar APK (config pública; sem token admin embutido)
+        env:
+          WAS_LICENSE_SUPABASE_URL: ${{ vars.WAS_LICENSE_SUPABASE_URL }}
+          WAS_LICENSE_SUPABASE_ANON_KEY: ${{ vars.WAS_LICENSE_SUPABASE_ANON_KEY }}
         shell: bash
         run: |
           set -euo pipefail
+          if [[ -z "${WAS_LICENSE_SUPABASE_URL:-}" || -z "${WAS_LICENSE_SUPABASE_ANON_KEY:-}" ]]; then
+            echo '::error title=Configuração::Defina as variáveis públicas WAS_LICENSE_SUPABASE_URL e WAS_LICENSE_SUPABASE_ANON_KEY para gerar o APK online.'
+            exit 1
+          fi
           export OUT_DIR="$RUNNER_TEMP/apk-out"
           export APK_NAME="WAS-A-SENDER-Keygen.apk"
           BLOG="$RUNNER_TEMP/build.log"
@@ -123,7 +133,7 @@ jobs:
         run: |
           set -euo pipefail
           TAG="${{ inputs.release_tag }}"
-          if [ -z "$TAG" ]; then TAG="keygen-android-v1"; fi
+          if [ -z "$TAG" ]; then TAG="keygen-android-v1.1.0"; fi
           case "$TAG" in
             interface-ui|visual-oliva-v1|visual-cinza-v1|visual-cinza-v1-prints|visual-cinza-v2)
               echo "Tag protegida: $TAG" >&2; exit 1 ;;
@@ -132,31 +142,31 @@ jobs:
           SHA_FILE="$APK.sha256"
           SHA_LINE="$(cat "$SHA_FILE")"
           cat > "$RUNNER_TEMP/apk-notes.md" <<EOF
-          Aplicativo **Android (APK)** para emitir chaves do **WAS A SENDER** diretamente no celular, **100% offline** e **sem nenhuma chave embutida**.
+          Aplicativo **Android (APK)** para emitir licenças do **WAS A SENDER** online pelo Supabase ou emitir o lote legado **WAS1** offline; nenhuma chave de licença vem embutida.
 
           ### Segurança
-          - Este APK **não contém** chaves, **não contém** \`Keygen.exe\` e **não solicita nenhuma permissão** (sem acesso à internet).
-          - Na primeira abertura, importe o seu arquivo privado \`Keygen.exe\` (ou \`WAS-A-SENDER-MENSAGENS.zip\` ou um \`.txt\` com as 2.000 chaves) salvo no próprio aparelho.
-          - As chaves importadas ficam apenas no armazenamento privado do app (criptografadas com AES-256-GCM via AndroidKeyStore quando suportado) e com \`allowBackup="false"\`.
-          - Protegido por tela de bloqueio por PIN (configurado conforme solicitado; pode ser alterado em **Ajustes -> Alterar PIN**), bloqueio automático ao minimizar o app e opção de bloquear capturas de tela (\`FLAG_SECURE\`).
+          - O APK nunca contém o token administrativo nem a chave \`service_role\`. Ele usa somente a URL e a chave pública anon/publishable configuradas na compilação.
+          - Para cada emissão online, o token administrativo é digitado em campo mascarado, enviado por HTTPS ao endpoint \`license-admin\` e apagado da tela; não é salvo no APK, nas preferências ou em arquivo.
+          - Solicita somente a permissão \`INTERNET\` para a emissão online. A emissão offline WAS1 continua sem usar a rede.
+          - Não contém \`Keygen.exe\`; lote offline importado permanece no armazenamento privado do app (criptografado com AES-256-GCM via AndroidKeyStore quando suportado) e \`allowBackup="false"\`.
+          - Protegido por tela de bloqueio por PIN, bloqueio automático ao minimizar o app e opção de bloquear capturas de tela (\`FLAG_SECURE\`).
 
           ### Recursos
-          - **Evita repetição com o PC:** padrão de emissão do **\`#2000\` para baixo** (enquanto o \`Keygen.exe\` no Windows sai do \`#1\` para cima), com opção configurável (\`#1 ↑\`, \`#2000 ↓\` ou início personalizado) e marcação de faixas já emitidas no PC.
-          - **Histórico completo** com data/hora, nome/observação do cliente, busca, edição de nota e desmarcação com confirmação.
-          - **Copiar** e **enviar direto no WhatsApp** (WhatsApp / WhatsApp Business / compartilhamento do sistema).
-          - **Backup \`.json\` / \`.txt\`** apenas das chaves já emitidas (as chaves livres nunca são exportadas).
+          - **Online:** escolha **Teste (7 dias), 1m, 3m, 6m ou 12m**. O prazo começa na primeira ativação online; a licença é registrada no Supabase.
+          - **Offline WAS1:** importação segura do lote, emissão em ordem configurável (inclui \`#2000\` para baixo para evitar repetição com o PC), marcação de faixas já emitidas, histórico, observações, busca, backup \`.json\` / \`.txt\` e compartilhamento.
+          - **Copiar** e **enviar pelo WhatsApp** tanto as licenças online quanto as chaves offline.
 
           ### Como instalar
           1. Baixe \`WAS-A-SENDER-Keygen.apk\` no seu celular Android (Android 6.0 ou superior).
           2. Ao tocar no arquivo, permita **Instalar apps desconhecidos** para o navegador/gerenciador de arquivos.
-          3. Abra **WAS Keygen**, digite o PIN e toque em **Selecionar Keygen.exe / .txt / .zip** para importar o seu lote privado.
+          3. Para usar online, toque em **Escolher plano e emitir online**, selecione o prazo e informe o token administrativo já configurado no Supabase. Para usar offline, importe seu \`Keygen.exe\` / \`.txt\` / \`.zip\`.
 
           SHA-256:
           \`\`\`
           $SHA_LINE
           \`\`\`
           EOF
-          TITLE="WAS Keygen Android — v1.0.0 (APK offline, sem chaves)"
+          TITLE="WAS Keygen Android — v1.1.0 (licenças online + WAS1 offline)"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" "$SHA_FILE" --clobber
             gh release edit "$TAG" --title "$TITLE" --notes-file "$RUNNER_TEMP/apk-notes.md" --latest=false

@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.wasasender.keygen"
-    android:versionCode="1"
-    android:versionName="1.0.0">
+    android:versionCode="2"
+    android:versionName="1.1.0">
 
     <uses-sdk
         android:minSdkVersion="23"
         android:targetSdkVersion="34" />
 
-    <!-- Zero permissoes: aplicativo 100% offline, sem acesso a internet. -->
+    <!-- Somente emissão online via HTTPS Supabase; a emissão WAS1 permanece offline. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Visibilidade apenas para abrir o WhatsApp ao compartilhar uma chave emitida. -->
     <queries>
         <package android:name="com.whatsapp" />
@@ -27,6 +28,7 @@
         android:label="WAS Keygen"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="false"
+        android:usesCleartextTraffic="false"
         android:theme="@style/WasKeygenTheme">
 
         <activity

@@ -1,4 +1,5 @@
 import com.wasasender.keygen.KeyParser;
+import com.wasasender.keygen.OnlineLicensePlans;
 import com.wasasender.keygen.PinStore;
 import com.wasasender.keygen.VaultModel;
 
@@ -22,6 +23,7 @@ public final class KeygenLogicTest {
         testPinStoreVectors();
         testKeyParserSynthetic();
         testVaultModelLifecycle();
+        testOnlineLicensePlans();
         System.out.println("UNIT_TESTS_OK");
 
         for (int i = 0; i < args.length - 1; i++) {
@@ -162,6 +164,38 @@ public final class KeygenLogicTest {
         check(loose.get(0).equals(KeyParser.normalize(batch.get(5))), "loose norm 0");
         check(loose.get(1).equals(KeyParser.normalize(batch.get(12))), "loose norm 1");
         System.out.println("PARSER_TESTS_OK");
+    }
+
+    private static void testOnlineLicensePlans() {
+        String[] codes = {"T7", "M1", "M3", "M6", "M12"};
+        String[] labels = {"Teste", "1m", "3m", "6m", "12m"};
+        check(OnlineLicensePlans.count() == codes.length, "five online plans");
+        for (int i = 0; i < codes.length; i++) {
+            check(OnlineLicensePlans.codeAt(i).equals(codes[i]), "online plan code " + i);
+            check(OnlineLicensePlans.labelAt(i).equals(labels[i]), "online plan label " + i);
+            check(OnlineLicensePlans.labelForCode(codes[i]).equals(labels[i]), "online reverse label " + i);
+            check(OnlineLicensePlans.isSupported(codes[i]), "supported online code " + i);
+            check(OnlineLicensePlans.isKeyForPlan(
+                    "WAS-" + codes[i] + "-ABCDE-FGHJK-LMNPR-STUVW", codes[i]), "canonical key plan " + i);
+        }
+        check(!OnlineLicensePlans.isSupported("WAS1"), "offline code is not online plan");
+        check(!OnlineLicensePlans.isSupported(null), "null plan rejected");
+        check(!OnlineLicensePlans.isKeyForPlan("WAS-M1-ABCDE-FGHJK-LMNPR-STUVW", "M3"), "mismatched plan key rejected");
+        check(!OnlineLicensePlans.isKeyForPlan("WAS-M1-ABCDE-FGHJK-LMNPR-STUV0", "M1"), "ambiguous zero rejected");
+        check(!OnlineLicensePlans.isKeyForPlan("was-M1-ABCDE-FGHJK-LMNPR-STUVW", "M1"), "non-canonical lowercase key rejected");
+        check(!OnlineLicensePlans.isKeyForPlan("WAS-M1-ABCDE-FGHJK-LMNPR-STUVW-extra", "M1"), "extra key data rejected");
+        String[] exposedLabels = OnlineLicensePlans.labels();
+        exposedLabels[0] = "alterado";
+        check(OnlineLicensePlans.labelAt(0).equals("Teste"), "plan labels are immutable to callers");
+
+        boolean badIndex = false;
+        try {
+            OnlineLicensePlans.codeAt(OnlineLicensePlans.count());
+        } catch (IllegalArgumentException expected) {
+            badIndex = true;
+        }
+        check(badIndex, "out-of-range plan index rejected");
+        System.out.println("ONLINE_PLAN_TESTS_OK plans=5 labels=exact keyFormat=verified");
     }
 
     private static void testVaultModelLifecycle() throws Exception {

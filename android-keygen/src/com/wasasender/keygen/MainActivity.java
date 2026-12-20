@@ -31,6 +31,7 @@ import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.animation.TranslateAnimation;
 import android.widget.BaseAdapter;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
@@ -41,6 +42,7 @@ import android.widget.ListView;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -50,6 +52,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -73,6 +76,11 @@ public final class MainActivity extends Activity {
     private VaultStorage storage;
     private VaultModel vault = new VaultModel();
     private PinStore.PinRecord pinRecord;
+    private AlertDialog onlineLicenseDialog;
+    private AlertDialog adminTokenDialog;
+    private EditText adminTokenInput;
+    private String lastOnlineLicenseKey;
+    private String lastOnlinePlanCode;
 
     private boolean unlocked = false;
     private boolean suppressNextAutoLock = false;
@@ -201,6 +209,9 @@ public final class MainActivity extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         main.removeCallbacks(lockoutTick);
+        dismissOnlineDialogsForLock();
+        lastOnlineLicenseKey = null;
+        lastOnlinePlanCode = null;
         bg.shutdownNow();
     }
 
@@ -337,6 +348,7 @@ public final class MainActivity extends Activity {
     }
 
     private void showLocked() {
+        dismissOnlineDialogsForLock();
         unlocked = false;
         verifyingPin = false;
         pinBuffer.setLength(0);
@@ -463,7 +475,7 @@ public final class MainActivity extends Activity {
         LinearLayout titleCol = new LinearLayout(this);
         titleCol.setOrientation(LinearLayout.VERTICAL);
         titleCol.addView(UiKit.label(this, "WAS Keygen", 15.5f, UiKit.TEXT_PRIMARY, true));
-        titleCol.addView(UiKit.label(this, "WAS A SENDER  •  30 dias", 11.5f, UiKit.TEXT_MUTED, false));
+        titleCol.addView(UiKit.label(this, "WAS A SENDER  •  Online + offline", 11.5f, UiKit.TEXT_MUTED, false));
         header.addView(titleCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         Button lockBtn = UiKit.secondaryButton(this, "Bloquear", 36);
@@ -574,13 +586,15 @@ public final class MainActivity extends Activity {
         body.setPadding(p, p, p, p);
         sv.addView(body, UiKit.matchWrap());
 
-        LinearLayout card = UiKit.card(this, 18);
-        body.addView(card, UiKit.matchWrap());
+        body.addView(buildOnlineIssueCard(), UiKit.matchWrap());
 
-        card.addView(UiKit.label(this, "Importar lote de chaves", 17f, UiKit.TEXT_PRIMARY, true));
+        LinearLayout card = UiKit.card(this, 18);
+        body.addView(card, UiKit.matchWrapTop(this, 14));
+
+        card.addView(UiKit.label(this, "Importar lote de chaves offline", 17f, UiKit.TEXT_PRIMARY, true));
         TextView desc = UiKit.label(this,
-                "Por segurança, este APK não contém nenhuma chave embutida e não possui acesso à internet.\n\n"
-                        + "Selecione o seu arquivo privado Keygen.exe (ou WAS-A-SENDER-MENSAGENS.zip ou um .txt com as 2.000 chaves) uma única vez. "
+                "Este APK não contém chaves embutidas. A emissão WAS1 offline funciona sem internet; a emissão online exige conexão HTTPS com o Supabase.\n\n"
+                        + "Para emitir offline, selecione seu arquivo privado Keygen.exe (ou WAS-A-SENDER-MENSAGENS.zip ou um .txt com as 2.000 chaves) uma única vez. "
                         + "As chaves ficam salvas de forma privada e criptografada apenas neste aparelho.",
                 13f, UiKit.TEXT_SECONDARY, false);
         desc.setLineSpacing(UiKit.dp(this, 3), 1f);
@@ -671,6 +685,276 @@ public final class MainActivity extends Activity {
         return sv;
     }
 
+    private LinearLayout buildOnlineIssueCard() {
+        LinearLayout card = UiKit.card(this, 16);
+        card.addView(UiKit.label(this, "Licenças online", 15f, UiKit.TEXT_PRIMARY, true));
+        card.addView(UiKit.label(this,
+                "Teste, 1m, 3m, 6m ou 12m. A validade começa na primeira ativação e a licença é registrada no Supabase.",
+                12f, UiKit.TEXT_MUTED, false), UiKit.matchWrapTop(this, 4));
+        Button issueOnline = UiKit.primaryButton(this, "Escolher plano e emitir online", 46);
+        issueOnline.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { showOnlineLicenseDialog(); }
+        });
+        card.addView(issueOnline, UiKit.matchWrapTop(this, 10));
+        card.addView(UiKit.label(this,
+                "O token administrativo é solicitado a cada emissão e não é persistido no aparelho.",
+                11.5f, UiKit.TEXT_MUTED, false), UiKit.matchWrapTop(this, 6));
+        return card;
+    }
+
+    private void dismissOnlineDialogsForLock() {
+        if (adminTokenInput != null) adminTokenInput.setText("");
+        AlertDialog tokenDialog = adminTokenDialog;
+        adminTokenInput = null;
+        adminTokenDialog = null;
+        if (tokenDialog != null && tokenDialog.isShowing()) tokenDialog.dismiss();
+
+        AlertDialog issueDialog = onlineLicenseDialog;
+        onlineLicenseDialog = null;
+        if (issueDialog != null && issueDialog.isShowing()) issueDialog.dismiss();
+    }
+
+    private void renderLastOnlineLicense(TextView status, TextView keyOutput, LinearLayout actions) {
+        if (lastOnlineLicenseKey == null || !OnlineLicensePlans.isSupported(lastOnlinePlanCode)) return;
+        String label = OnlineLicensePlans.labelForCode(lastOnlinePlanCode);
+        status.setText("Última licença online emitida: " + label + ". A validade começa na primeira ativação.");
+        status.setTextColor(UiKit.TEXT_PRIMARY);
+        keyOutput.setText(lastOnlineLicenseKey);
+        keyOutput.setTag(lastOnlinePlanCode);
+        keyOutput.setVisibility(View.VISIBLE);
+        actions.setVisibility(View.VISIBLE);
+    }
+
+    private void showOnlineLicenseDialog() {
+        final String configProblem = OnlineLicenseClient.configurationProblem(
+                LicenseApiConfig.SUPABASE_URL, LicenseApiConfig.PUBLIC_API_KEY);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        int pad = UiKit.dp(this, 18);
+        content.setPadding(pad, pad, pad, pad);
+        scroll.addView(content, UiKit.matchWrap());
+
+        content.addView(UiKit.label(this, "Plano online", 13.5f, UiKit.TEXT_SECONDARY, true));
+        final Spinner planSpinner = new Spinner(this);
+        ArrayAdapter<String> planAdapter = new ArrayAdapter<String>(this,
+                android.R.layout.simple_spinner_item, OnlineLicensePlans.labels());
+        planAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        planSpinner.setAdapter(planAdapter);
+        planSpinner.setBackground(UiKit.box(this, UiKit.BG_INPUT, UiKit.BORDER_STRONG, 1, 10));
+        planSpinner.setPadding(UiKit.dp(this, 10), UiKit.dp(this, 4), UiKit.dp(this, 10), UiKit.dp(this, 4));
+        content.addView(planSpinner, UiKit.matchWrapTop(this, 6));
+
+        content.addView(UiKit.label(this,
+                "Teste = 7 dias. Os planos 1m, 3m, 6m e 12m usam meses de calendário. A validade começa na primeira ativação online.",
+                12f, UiKit.TEXT_MUTED, false), UiKit.matchWrapTop(this, 8));
+
+        final TextView status = UiKit.label(this,
+                configProblem == null
+                        ? "O token administrativo será pedido para esta emissão e não será persistido."
+                        : configProblem,
+                12f, configProblem == null ? UiKit.TEXT_MUTED : UiKit.DANGER_TEXT, false);
+        status.setLineSpacing(UiKit.dp(this, 2), 1f);
+        content.addView(status, UiKit.matchWrapTop(this, 10));
+
+        final TextView keyOutput = new TextView(this);
+        keyOutput.setTextColor(UiKit.TEXT_PRIMARY);
+        keyOutput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        keyOutput.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        keyOutput.setBackground(UiKit.box(this, UiKit.BG_INPUT, UiKit.BORDER_STRONG, 1, 10));
+        keyOutput.setPadding(UiKit.dp(this, 10), UiKit.dp(this, 13), UiKit.dp(this, 10), UiKit.dp(this, 13));
+        keyOutput.setGravity(Gravity.CENTER);
+        keyOutput.setTextIsSelectable(true);
+        keyOutput.setVisibility(View.GONE);
+        keyOutput.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                String key = keyOutput.getText().toString();
+                if (!key.isEmpty()) copyKey(key);
+            }
+        });
+        content.addView(keyOutput, UiKit.matchWrapTop(this, 12));
+
+        final LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setVisibility(View.GONE);
+        Button copy = UiKit.secondaryButton(this, "Copiar", 44);
+        copy.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                String key = keyOutput.getText().toString();
+                if (!key.isEmpty()) copyKey(key);
+            }
+        });
+        final Button share = UiKit.primaryButton(this, "WhatsApp", 44);
+        share.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                String key = keyOutput.getText().toString();
+                Object code = keyOutput.getTag();
+                if (!key.isEmpty() && code instanceof String && OnlineLicensePlans.isSupported((String) code)) {
+                    shareOnlineLicense(key, OnlineLicensePlans.labelForCode((String) code));
+                }
+            }
+        });
+        actions.addView(copy, UiKit.weightWrap(1f));
+        actions.addView(UiKit.spacer(this, 8, 1));
+        actions.addView(share, UiKit.weightWrap(1f));
+        content.addView(actions, UiKit.matchWrapTop(this, 8));
+
+        final Button issueButton = UiKit.primaryButton(this, "Emitir licença online", 48);
+        issueButton.setEnabled(configProblem == null);
+        issueButton.setAlpha(configProblem == null ? 1f : 0.5f);
+        content.addView(issueButton, UiKit.matchWrapTop(this, 14));
+
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Nova licença online")
+                .setView(scroll)
+                .setNegativeButton("Fechar", null)
+                .create();
+        onlineLicenseDialog = dialog;
+        dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override public void onDismiss(DialogInterface ignored) {
+                if (onlineLicenseDialog == dialog) onlineLicenseDialog = null;
+            }
+        });
+        renderLastOnlineLicense(status, keyOutput, actions);
+        issueButton.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                int index = planSpinner.getSelectedItemPosition();
+                final String planCode;
+                try {
+                    planCode = OnlineLicensePlans.codeAt(index);
+                } catch (IllegalArgumentException e) {
+                    status.setText("Selecione um plano online válido.");
+                    return;
+                }
+                promptAdminToken(planCode, issueButton, status, keyOutput, actions, dialog);
+            }
+        });
+        dialog.show();
+    }
+
+    private void promptAdminToken(final String planCode, final Button issueButton,
+            final TextView status, final TextView keyOutput,
+            final LinearLayout actions, final AlertDialog onlineDialog) {
+        final EditText tokenInput = UiKit.input(this, "Token administrativo do Supabase");
+        tokenInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        tokenInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(256)});
+        tokenInput.setSaveEnabled(false);
+        if (Build.VERSION.SDK_INT >= 26) tokenInput.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+
+        final AlertDialog tokenDialog = new AlertDialog.Builder(this)
+                .setTitle("Autorizar emissão online")
+                .setMessage("Digite o token administrativo. Ele será enviado somente ao Supabase por HTTPS e não será persistido em arquivo ou preferências.")
+                .setView(tokenInput)
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Emitir", null)
+                .create();
+        adminTokenDialog = tokenDialog;
+        adminTokenInput = tokenInput;
+        tokenDialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override public void onDismiss(DialogInterface ignored) {
+                tokenInput.setText("");
+                if (adminTokenInput == tokenInput) adminTokenInput = null;
+                if (adminTokenDialog == tokenDialog) adminTokenDialog = null;
+            }
+        });
+        tokenDialog.setOnShowListener(new DialogInterface.OnShowListener() {
+            @Override public void onShow(DialogInterface ignored) {
+                tokenDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        char[] adminToken = tokenInput.getText().toString().trim().toCharArray();
+                        if (adminToken.length < 32) {
+                            Arrays.fill(adminToken, '\0');
+                            tokenInput.setError("O token precisa ter pelo menos 32 caracteres.");
+                            return;
+                        }
+                        tokenInput.setText("");
+                        tokenDialog.dismiss();
+                        startOnlineIssue(planCode, adminToken, issueButton,
+                                status, keyOutput, actions, onlineDialog);
+                    }
+                });
+            }
+        });
+        tokenDialog.show();
+    }
+
+    private void startOnlineIssue(final String planCode, final char[] adminToken,
+            final Button issueButton, final TextView status,
+            final TextView keyOutput, final LinearLayout actions, final AlertDialog onlineDialog) {
+        status.setText("Conectando ao Supabase e registrando a licença…");
+        status.setTextColor(UiKit.TEXT_MUTED);
+        keyOutput.setText("");
+        keyOutput.setTag(null);
+        keyOutput.setVisibility(View.GONE);
+        actions.setVisibility(View.GONE);
+        issueButton.setEnabled(false);
+        issueButton.setText("Emitindo…");
+        onlineDialog.setCancelable(false);
+        onlineDialog.setCanceledOnTouchOutside(false);
+        final Button closeButton = onlineDialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+        if (closeButton != null) closeButton.setEnabled(false);
+
+        try {
+            bg.execute(new Runnable() {
+                @Override public void run() {
+                    OnlineLicenseClient.IssuedLicense issued = null;
+                    String failure = null;
+                    try {
+                        issued = OnlineLicenseClient.issue(LicenseApiConfig.SUPABASE_URL,
+                                LicenseApiConfig.PUBLIC_API_KEY, adminToken, planCode);
+                    } catch (OnlineLicenseClient.LicenseException e) {
+                        failure = e.getMessage();
+                    } catch (RuntimeException e) {
+                        failure = "Falha ao emitir a licença online. Tente novamente.";
+                    } finally {
+                        Arrays.fill(adminToken, '\0');
+                    }
+                    final OnlineLicenseClient.IssuedLicense result = issued;
+                    final String error = failure;
+                    main.post(new Runnable() {
+                        @Override public void run() {
+                            if (result != null) {
+                                lastOnlineLicenseKey = result.key;
+                                lastOnlinePlanCode = result.planCode;
+                            }
+                            if (isFinishing() || !onlineDialog.isShowing()) return;
+                            issueButton.setEnabled(true);
+                            issueButton.setText("Emitir licença online");
+                            onlineDialog.setCancelable(true);
+                            onlineDialog.setCanceledOnTouchOutside(true);
+                            if (closeButton != null) closeButton.setEnabled(true);
+                            if (result == null) {
+                                status.setText(error == null
+                                        ? "Falha ao emitir a licença online. Tente novamente." : error);
+                                status.setTextColor(UiKit.DANGER_TEXT);
+                                return;
+                            }
+                            String label = OnlineLicensePlans.labelForCode(result.planCode);
+                            status.setText("Licença " + label + " emitida e registrada no Supabase. "
+                                    + "A validade começa na primeira ativação online.");
+                            status.setTextColor(UiKit.TEXT_PRIMARY);
+                            keyOutput.setText(result.key);
+                            keyOutput.setTag(result.planCode);
+                            keyOutput.setVisibility(View.VISIBLE);
+                            actions.setVisibility(View.VISIBLE);
+                        }
+                    });
+                }
+            });
+        } catch (RuntimeException e) {
+            Arrays.fill(adminToken, '\0');
+            issueButton.setEnabled(true);
+            issueButton.setText("Emitir licença online");
+            onlineDialog.setCancelable(true);
+            onlineDialog.setCanceledOnTouchOutside(true);
+            if (closeButton != null) closeButton.setEnabled(true);
+            status.setText("Falha ao iniciar a emissão. Tente novamente.");
+            status.setTextColor(UiKit.DANGER_TEXT);
+        }
+    }
+
     private RadioButton makeRadio(String text) {
         RadioButton rb = new RadioButton(this);
         rb.setText(text);
@@ -734,7 +1018,10 @@ public final class MainActivity extends Activity {
         vlp.topMargin = UiKit.dp(this, 8);
         statsCard.addView(verifiedPillTv, vlp);
 
-        // Card de emissao
+        // Emissao online (Supabase) e lote offline permanecem fluxos separados.
+        body.addView(buildOnlineIssueCard(), UiKit.matchWrapTop(this, 14));
+
+        // Card de emissao offline
         LinearLayout issueCard = UiKit.card(this, 16);
         body.addView(issueCard, UiKit.matchWrapTop(this, 14));
 
@@ -1203,7 +1490,7 @@ public final class MainActivity extends Activity {
         });
         batchCard.addView(wipeBtn, UiKit.matchWrapTop(this, 8));
 
-        TextView ver = UiKit.label(this, "WAS Keygen v1.0.0  •  100% offline  •  sem chaves embutidas", 11.5f, UiKit.TEXT_MUTED, false);
+        TextView ver = UiKit.label(this, "WAS Keygen v1.1.0  •  online + offline  •  sem token embutido", 11.5f, UiKit.TEXT_MUTED, false);
         ver.setGravity(Gravity.CENTER);
         body.addView(ver, UiKit.matchWrapTop(this, 14));
 
@@ -1619,7 +1906,16 @@ public final class MainActivity extends Activity {
     }
 
     private void shareWhatsApp(String key) {
-        String text = vault.buildShareMessage(key);
+        shareText(vault.buildShareMessage(key), "Enviar chave");
+    }
+
+    private void shareOnlineLicense(String key, String planLabel) {
+        String text = "Sua licença WAS A SENDER (" + planLabel + "): \n\n" + key
+                + "\n\nA validade começa na primeira ativação online.";
+        shareText(text, "Enviar licença online");
+    }
+
+    private void shareText(String text, String chooserTitle) {
         suppressNextAutoLock = true;
         String[] pkgs = new String[]{"com.whatsapp", "com.whatsapp.w4b"};
         for (int i = 0; i < pkgs.length; i++) {
@@ -1637,7 +1933,7 @@ public final class MainActivity extends Activity {
         Intent fallback = new Intent(Intent.ACTION_SEND);
         fallback.setType("text/plain");
         fallback.putExtra(Intent.EXTRA_TEXT, text);
-        startActivity(Intent.createChooser(fallback, "Enviar chave"));
+        startActivity(Intent.createChooser(fallback, chooserTitle));
     }
 
     private boolean persistVault() {
