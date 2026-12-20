@@ -352,7 +352,7 @@ public final class MainActivity extends Activity {
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams rowParams = UiKit.matchWrap();
-            if (r > 0) rowParams.topMargin = UiKit.dp(this, 10);
+            if (r > 0) rowParams.topMargin = UiKit.dp(this, 14);
             padBox.addView(row, rowParams);
 
             for (int c = 0; c < 3; c++) {
@@ -595,7 +595,7 @@ public final class MainActivity extends Activity {
         navParams.leftMargin = UiKit.dp(this, 12);
         navParams.rightMargin = UiKit.dp(this, 12);
         navParams.topMargin = UiKit.dp(this, 7);
-        navParams.bottomMargin = UiKit.dp(this, 9);
+        navParams.bottomMargin = UiKit.dp(this, 10);
         root.addView(tabBar, navParams);
         return root;
     }
@@ -891,7 +891,7 @@ public final class MainActivity extends Activity {
             @Override public void onClick(View view) { showOnlineLicenseDialog(); }
         });
         LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, UiKit.dp(this, 32));
+                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 32));
         buttonParams.topMargin = UiKit.dp(this, 8);
         card.addView(issueOnline, buttonParams);
         card.addView(UiKit.label(this,
@@ -1689,7 +1689,7 @@ public final class MainActivity extends Activity {
             @Override public void onClick(View view) { selectTab(TAB_ONLINE); }
         });
         LinearLayout.LayoutParams onlineButtonParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, UiKit.dp(this, 32));
+                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 32));
         onlineButtonParams.topMargin = UiKit.dp(this, 8);
         onlineCard.addView(onlineButton, onlineButtonParams);
 
@@ -2236,7 +2236,7 @@ public final class MainActivity extends Activity {
             final VaultModel.IssuedEntry entry = filteredHistory.get(position);
             final String key = vault.getKey(entry.index);
 
-            LinearLayout card = UiKit.card(MainActivity.this, 11);
+            LinearLayout card = UiKit.card(MainActivity.this, 12);
             LinearLayout content = new LinearLayout(MainActivity.this);
             content.setOrientation(LinearLayout.HORIZONTAL);
             content.setGravity(Gravity.CENTER_VERTICAL);

@@ -40,12 +40,12 @@ public final class UiKit {
     public static final int ACCENT_DEEP = Color.parseColor("#242626");
     public static final int ON_ACCENT = Color.parseColor("#0d0d0d");
 
-    public static final int SUCCESS = Color.parseColor("#3dd598");
-    public static final int SUCCESS_BG = Color.parseColor("#1f3dd598");
-    public static final int SUCCESS_BORDER = Color.parseColor("#473dd598");
-    public static final int DANGER_BG = Color.parseColor("#231616");
-    public static final int DANGER_BORDER = Color.parseColor("#6c3b3b");
-    public static final int DANGER_TEXT = Color.parseColor("#f28b8b");
+    public static final int SUCCESS = Color.parseColor("#b6b8b8");
+    public static final int SUCCESS_BG = Color.parseColor("#1f909292");
+    public static final int SUCCESS_BORDER = Color.parseColor("#473c3e3e");
+    public static final int DANGER_BG = Color.parseColor("#231c1d1d");
+    public static final int DANGER_BORDER = Color.parseColor("#6c555757");
+    public static final int DANGER_TEXT = Color.parseColor("#f3f4f4");
 
     public static final int RIPPLE_LIGHT = Color.parseColor("#33ffffff");
     public static final int RIPPLE_DARK = Color.parseColor("#33000000");
