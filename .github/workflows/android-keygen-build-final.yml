@@ -5,6 +5,8 @@ on:
       - arena/f7f0ef3b-was-a-sender
     paths:
       - .github/workflows/android-keygen-build-final.yml
+      - android-keygen/**
+  workflow_dispatch:
 permissions:
   contents: read
   actions: read

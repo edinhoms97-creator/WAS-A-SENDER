@@ -123,6 +123,7 @@ public final class MainActivity extends Activity {
     private ScrollView onlineView;
     private TextView onlineLastStatusTv;
     private TextView onlineLastBadgeTv;
+    private TextView onlineSelectedPlanTv;
     private TextView onlineLastEmptyTitleTv;
     private ImageView onlineLastEmptyIcon;
     private TextView onlineLastKeyTv;

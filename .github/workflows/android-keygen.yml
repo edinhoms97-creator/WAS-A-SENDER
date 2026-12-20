@@ -3,8 +3,7 @@ on:
   push:
     branches: [arena/f7f0ef3b-was-a-sender]
     paths:
-      - .github/workflows/android-keygen.yml
-      - android-keygen/**
+      - android-keygen/build.sh
   workflow_dispatch:
 permissions:
   contents: read
