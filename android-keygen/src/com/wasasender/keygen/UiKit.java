@@ -21,7 +21,7 @@ import android.widget.TextView;
  * (preto, cinza escuro e cinza claro — zero verde).
  */
 public final class UiKit {
-    public static final int BG_CANVAS = Color.parseColor("#050505");
+    public static final int BG_CANVAS = Color.parseColor("#090909");
     public static final int BG_SURFACE = Color.parseColor("#090909");
     public static final int BG_CARD = Color.parseColor("#0f0f10");
     public static final int BG_ELEVATED = Color.parseColor("#161717");

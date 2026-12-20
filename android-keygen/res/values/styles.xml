@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="WasKeygenTheme" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#050505</item>
-        <item name="android:colorBackground">#050505</item>
-        <item name="android:statusBarColor">#050505</item>
-        <item name="android:navigationBarColor">#050505</item>
+        <item name="android:windowBackground">#090909</item>
+        <item name="android:colorBackground">#090909</item>
+        <item name="android:statusBarColor">#090909</item>
+        <item name="android:navigationBarColor">#090909</item>
         <item name="android:colorPrimary">#0f0f10</item>
-        <item name="android:colorPrimaryDark">#050505</item>
+        <item name="android:colorPrimaryDark">#090909</item>
         <item name="android:colorAccent">#c8caca</item>
         <item name="android:textColorPrimary">#f3f4f4</item>
         <item name="android:textColorSecondary">#b6b8b8</item>

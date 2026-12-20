@@ -3,64 +3,64 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 OUT_DIR="${OUT_DIR:-$ROOT/build}"
-APK_NAME="${APK_NAME:-WAS-A-SENDER-Keygen-Preview-Cinza.apk}"
+APK_NAME="${APK_NAME:-WAS-A-SENDER-Keygen.apk}"
+VERSION_CODE="${VERSION_CODE:-3}"
+VERSION_NAME="${VERSION_NAME:-1.2.1}"
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
 
-if [ -z "$SDK" ] || [ ! -d "$SDK" ]; then
+if [[ -z "$SDK" || ! -d "$SDK" ]]; then
   echo "ERROR: ANDROID_SDK_ROOT / ANDROID_HOME nao encontrado." >&2
   exit 1
 fi
+if [[ ! -d "$SDK/build-tools" || ! -d "$SDK/platforms" ]]; then
+  echo "ERROR: Android SDK sem build-tools ou platforms: $SDK" >&2
+  exit 1
+fi
 
-BUILD_TOOLS_VER="$(ls -1 "$SDK/build-tools" | sort -V | tail -n 1)"
+BUILD_TOOLS_VER="$(find "$SDK/build-tools" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -V | tail -n 1)"
+if [[ -z "$BUILD_TOOLS_VER" ]]; then
+  echo "ERROR: nenhuma versao de Android build-tools encontrada em $SDK/build-tools" >&2
+  exit 1
+fi
 BT="$SDK/build-tools/$BUILD_TOOLS_VER"
 PLATFORM_DIR=""
 for api in 35 34 36; do
-  if [ -f "$SDK/platforms/android-$api/android.jar" ]; then
+  if [[ -f "$SDK/platforms/android-$api/android.jar" ]]; then
     PLATFORM_DIR="$SDK/platforms/android-$api"
     break
   fi
 done
-if [ -z "$PLATFORM_DIR" ]; then
-  PLATFORM_DIR="$(ls -1d "$SDK/platforms"/android-* | sort -V | tail -n 1)"
+if [[ -z "$PLATFORM_DIR" ]]; then
+  PLATFORM_DIR="$(find "$SDK/platforms" -mindepth 1 -maxdepth 1 -type d -name 'android-*' -print | sort -V | tail -n 1)"
+fi
+if [[ -z "$PLATFORM_DIR" || ! -f "$PLATFORM_DIR/android.jar" ]]; then
+  echo "ERROR: nenhuma plataforma Android com android.jar encontrada em $SDK/platforms" >&2
+  exit 1
 fi
 ANDROID_JAR="$PLATFORM_DIR/android.jar"
-PREVIEW_ACTIVITY="$ROOT/src/com/wasasender/keygen/preview/PreviewPackageActivity.java"
-
-for required in "$BT/aapt2" "$BT/d8" "$BT/zipalign" "$BT/apksigner" "$ANDROID_JAR" "$PREVIEW_ACTIVITY"; do
-  if [ ! -e "$required" ]; then
-    echo "ERROR: recurso de build ausente: $required" >&2
+for tool in aapt2 d8 zipalign apksigner; do
+  if [[ ! -x "$BT/$tool" ]]; then
+    echo "ERROR: ferramenta Android ausente: $BT/$tool" >&2
     exit 1
   fi
 done
-for required in "$ROOT/preview.html" "$ROOT/preview-tailwind.css" \
-                "$ROOT/res/drawable-nodpi/was_logo.png" "$ROOT/preview-res/values/styles.xml"; do
-  if [ ! -f "$required" ]; then
-    echo "ERROR: fonte do preview cinza ausente: $required" >&2
+for tool in javac keytool python3 zip sha256sum; do
+  if ! command -v "$tool" >/dev/null 2>&1; then
+    echo "ERROR: ferramenta necessaria ausente no PATH: $tool" >&2
     exit 1
   fi
 done
 
-echo "Preview source: $ROOT/preview.html"
-echo "Using build-tools=$BUILD_TOOLS_VER platform=$(basename "$PLATFORM_DIR")"
+echo "Android SDK: build-tools=$BUILD_TOOLS_VER platform=$(basename "$PLATFORM_DIR")"
+echo "Target app: com.wasasender.keygen / version $VERSION_NAME ($VERSION_CODE)"
 
-# Clean output first; the APK is rebuilt only from the current gray preview and its local assets.
 rm -rf "$OUT_DIR"
-mkdir -p "$OUT_DIR/package-res/drawable-nodpi" "$OUT_DIR/package-res/values" \
-         "$OUT_DIR/assets/res/drawable-nodpi" "$OUT_DIR/gen" "$OUT_DIR/obj" "$OUT_DIR/dex"
-cp "$ROOT/preview.html" "$OUT_DIR/assets/preview.html"
-cp "$ROOT/preview-tailwind.css" "$OUT_DIR/assets/preview-tailwind.css"
-cp "$ROOT/res/drawable-nodpi/was_logo.png" \
-  "$OUT_DIR/assets/res/drawable-nodpi/was_logo.png"
-cp "$ROOT/res/drawable-nodpi/was_logo.png" \
-  "$OUT_DIR/package-res/drawable-nodpi/was_logo.png"
-cp "$ROOT/preview-res/values/styles.xml" "$OUT_DIR/package-res/values/styles.xml"
-cmp -s "$ROOT/preview.html" "$OUT_DIR/assets/preview.html"
-cmp -s "$ROOT/preview-tailwind.css" "$OUT_DIR/assets/preview-tailwind.css"
+mkdir -p "$OUT_DIR/gen" "$OUT_DIR/obj" "$OUT_DIR/dex"
 
-# 1. Compile only the minimal resources used by the preview WebView shell.
-"$BT/aapt2" compile --dir "$OUT_DIR/package-res" -o "$OUT_DIR/res.zip"
+# 1. Compilar exclusivamente os recursos nativos do app oficial.
+"$BT/aapt2" compile --dir "$ROOT/res" -o "$OUT_DIR/res.zip"
 
-# 2. Link the manifest and create R.java. No legacy native app resources are staged.
+# 2. Gerar o APK base com o manifest nativo e a versao do app.
 "$BT/aapt2" link \
   -o "$OUT_DIR/base.apk" \
   -I "$ANDROID_JAR" \
@@ -68,14 +68,22 @@ cmp -s "$ROOT/preview-tailwind.css" "$OUT_DIR/assets/preview-tailwind.css"
   --java "$OUT_DIR/gen" \
   --min-sdk-version 23 \
   --target-sdk-version 34 \
-  --version-code 1 \
-  --version-name "1.2.0" \
+  --version-code "$VERSION_CODE" \
+  --version-name "$VERSION_NAME" \
   --auto-add-overlay \
   "$OUT_DIR/res.zip"
 
-# 3. Compile the preview WebView entry only; MainActivity and legacy Java screens are excluded.
-printf '%s\n' "$PREVIEW_ACTIVITY" > "$OUT_DIR/sources.txt"
-find "$OUT_DIR/gen" -name '*.java' -print >> "$OUT_DIR/sources.txt"
+# 3. Gerar somente a configuracao publica do Supabase (nunca token admin/service_role).
+mkdir -p "$OUT_DIR/gen/com/wasasender/keygen"
+python3 "$ROOT/generate_api_config.py" "$OUT_DIR/gen/com/wasasender/keygen/LicenseApiConfig.java"
+
+# 4. Compilar as classes nativas do app. O subpacote preview e deliberadamente excluido.
+find "$ROOT/src/com/wasasender/keygen" -maxdepth 1 -type f -name '*.java' -print | sort > "$OUT_DIR/sources.txt"
+find "$OUT_DIR/gen" -type f -name '*.java' -print | sort >> "$OUT_DIR/sources.txt"
+if grep -q '/preview/' "$OUT_DIR/sources.txt"; then
+  echo "ERROR: fonte de preview foi incluida na compilacao nativa." >&2
+  exit 1
+fi
 javac \
   -source 8 -target 8 -Xlint:-options \
   -encoding UTF-8 \
@@ -83,9 +91,13 @@ javac \
   -d "$OUT_DIR/obj" \
   @"$OUT_DIR/sources.txt"
 
-# 4. Convert the preview host to DEX.
-find "$OUT_DIR/obj" -name '*.class' -print > "$OUT_DIR/classes.txt"
+# 5. Converter bytecode nativo para DEX.
+find "$OUT_DIR/obj" -type f -name '*.class' -print | sort > "$OUT_DIR/classes.txt"
 mapfile -t CLASSES < "$OUT_DIR/classes.txt"
+if [[ ${#CLASSES[@]} -eq 0 ]]; then
+  echo "ERROR: nenhuma classe Java foi compilada." >&2
+  exit 1
+fi
 "$BT/d8" \
   --release \
   --min-api 23 \
@@ -93,17 +105,16 @@ mapfile -t CLASSES < "$OUT_DIR/classes.txt"
   --output "$OUT_DIR/dex" \
   "${CLASSES[@]}"
 
-# 5. Package the compiled HTML, CSS and logo at the same relative paths as the preview.
+# 6. Empacotar apenas o APK de recursos e as classes dex nativas (sem assets HTML/preview).
 cp "$OUT_DIR/base.apk" "$OUT_DIR/unaligned.apk"
 (cd "$OUT_DIR/dex" && zip -q -j "$OUT_DIR/unaligned.apk" classes*.dex)
-(cd "$OUT_DIR" && zip -q -r "$OUT_DIR/unaligned.apk" assets)
 
-# 6. Align and sign the APK.
+# 7. Alinhar e assinar o APK.
 "$BT/zipalign" -p -f 4 "$OUT_DIR/unaligned.apk" "$OUT_DIR/aligned.apk"
 KS="${KEYSTORE_PATH:-$OUT_DIR/ephemeral-release.p12}"
-KS_PASS="${KEYSTORE_PASS:-was-preview-sign-$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')}"
-KS_ALIAS="${KEYSTORE_ALIAS:-waspreview}"
-if [ ! -f "$KS" ]; then
+KS_PASS="${KEYSTORE_PASS:-was-keygen-sign-$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')}"
+KS_ALIAS="${KEYSTORE_ALIAS:-waskeygen}"
+if [[ ! -f "$KS" ]]; then
   keytool -genkeypair -noprompt \
     -keystore "$KS" \
     -storetype PKCS12 \
@@ -113,8 +124,9 @@ if [ ! -f "$KS" ]; then
     -keyalg RSA \
     -keysize 2048 \
     -validity 10000 \
-    -dname "CN=WAS Keygen Gray Preview, OU=Mobile, O=WAS A SENDER, L=Sao Paulo, S=SP, C=BR" >/dev/null 2>&1
+    -dname "CN=WAS Keygen, OU=Mobile, O=WAS A SENDER, L=Sao Paulo, S=SP, C=BR" >/dev/null 2>&1
 fi
+
 FINAL_APK="$OUT_DIR/$APK_NAME"
 "$BT/apksigner" sign \
   --ks "$KS" \
@@ -127,45 +139,76 @@ FINAL_APK="$OUT_DIR/$APK_NAME"
   "$OUT_DIR/aligned.apk"
 "$BT/apksigner" verify --print-certs "$FINAL_APK"
 
-# 7. This preview is fully local and requires no runtime permissions.
-PERMS="$("$BT/aapt2" dump permissions "$FINAL_APK" | grep -Eo 'android\.permission\.[A-Z_]+' | sort -u || true)"
-if [ -n "$PERMS" ]; then
-  echo "ERROR: preview APK must request no runtime permissions: $PERMS" >&2
+# 8. Inspecionar o manifest binario do APK: deve abrir diretamente na MainActivity oficial.
+BADGING="$("$BT/aapt2" dump badging "$FINAL_APK")"
+if ! grep -Eq "^package: name='com\\.wasasender\\.keygen'([[:space:]]|$)" <<< "$BADGING"; then
+  echo "ERROR: applicationId do APK nao e com.wasasender.keygen." >&2
+  printf '%s\n' "$BADGING" >&2
   exit 1
 fi
-echo "PERMISSIONS_CHECK_OK (no runtime permissions)"
+LAUNCHER_LINE="$(grep '^launchable-activity:' <<< "$BADGING" || true)"
+if ! grep -Fq "launchable-activity: name='com.wasasender.keygen.MainActivity'" <<< "$BADGING"; then
+  echo "ERROR: o launcher do APK nao e com.wasasender.keygen.MainActivity." >&2
+  printf '%s\n' "$BADGING" >&2
+  exit 1
+fi
+printf 'APK_IDENTITY_OK applicationId=com.wasasender.keygen launcher=com.wasasender.keygen.MainActivity\n'
+printf '%s\n' "$LAUNCHER_LINE"
 
-# 8. Verify no previous native activity or remote UI fallback was packaged.
-python3 - "$FINAL_APK" "$ROOT/preview.html" "$ROOT/preview-tailwind.css" \
-  "$ROOT/res/drawable-nodpi/was_logo.png" <<'PY'
-import re, sys, zipfile
-apk, html_path, css_path, logo_path = sys.argv[1:]
-pat = re.compile(rb'WAS1(?:[- ]?[0-9A-Fa-f]){32}')
-raw = open(apk, 'rb').read()
-assert not pat.search(raw), 'ERRO: chave WAS1 real encontrada no APK bruto!'
-for marker in (b'WAS_LICENSE_ADMIN_TOKEN', b'SUPABASE_SERVICE_ROLE_KEY', b'LICENSE_ADMIN_TOKEN='):
-    assert marker not in raw, 'ERRO: marcador de segredo administrativo no APK!'
-with zipfile.ZipFile(apk) as zf:
-    names = set(zf.namelist())
-    for path in ('assets/preview.html', 'assets/preview-tailwind.css',
-                 'assets/res/drawable-nodpi/was_logo.png', 'classes.dex'):
-        assert path in names, f'ERRO: recurso do preview nao empacotado: {path}'
-    assert zf.read('assets/preview.html') == open(html_path, 'rb').read(), \
-        'ERRO: o HTML empacotado nao corresponde ao preview atual'
-    assert zf.read('assets/preview-tailwind.css') == open(css_path, 'rb').read(), \
-        'ERRO: o CSS empacotado nao corresponde ao CSS local do preview'
-    assert zf.read('assets/res/drawable-nodpi/was_logo.png') == open(logo_path, 'rb').read(), 'ERRO: logo do preview divergente'
-    dex = zf.read('classes.dex')
-    assert b'PreviewPackageActivity' in dex, 'ERRO: entrada WebView do preview ausente'
-    assert b'MainActivity' not in dex, 'ERRO: atividade nativa anterior incluída no APK'
-    for info in zf.infolist():
-        low = info.filename.lower()
-        assert 'keygen.exe' not in low and 'license.dat' not in low and 'issued.dat' not in low, low
-        data = zf.read(info.filename)
-        assert not pat.search(data), f'ERRO: chave WAS1 encontrada em {info.filename}!'
-print('PREVIEW_PACKAGE_OK (exact preview HTML, local CSS/logo, no legacy activity, no network permission)')
+PERMS="$("$BT/aapt2" dump permissions "$FINAL_APK" | grep -Eo 'android\.permission\.[A-Z_]+' | sort -u || true)"
+if [[ "$PERMS" != "android.permission.INTERNET" ]]; then
+  echo "ERROR: APK deve solicitar somente android.permission.INTERNET: ${PERMS:-nenhuma}" >&2
+  exit 1
+fi
+echo "PERMISSIONS_CHECK_OK (only INTERNET)"
+
+# 9. Garantir que o APK e nativo, sem telas/assets do preview ou dados privados de licenca.
+python3 - "$FINAL_APK" <<'PY'
+import re
+import sys
+import zipfile
+
+apk = sys.argv[1]
+raw = open(apk, "rb").read()
+key_pattern = re.compile(rb"WAS1(?:[- ]?[0-9A-Fa-f]){32}")
+assert not key_pattern.search(raw), "ERRO DE SEGURANCA: chave encontrada no APK bruto!"
+for marker in (
+    b"WAS_LICENSE_ADMIN_TOKEN",
+    b"SUPABASE_SERVICE_ROLE_KEY",
+    b"LICENSE_ADMIN_TOKEN=",
+):
+    assert marker not in raw, f"ERRO DE SEGURANCA: marcador administrativo no APK: {marker!r}"
+
+preview_markers = (
+    b"PreviewPackageActivity",
+    b"Preview das Telas",
+    "Galeria (Todas)".encode("utf-8"),
+    "Simulador Interativo".encode("utf-8"),
+    b"preview.html",
+    b"preview-tailwind.css",
+)
+with zipfile.ZipFile(apk) as bundle:
+    names = set(bundle.namelist())
+    forbidden_names = [name for name in names if "preview" in name.lower()]
+    assert not forbidden_names, f"Telas/arquivos de preview empacotados: {forbidden_names}"
+    dex_entries = [name for name in names if re.fullmatch(r"classes(?:[0-9]+)?\.dex", name)]
+    assert dex_entries, "APK sem classes DEX"
+    dex = b"".join(bundle.read(name) for name in dex_entries)
+    assert b"Lcom/wasasender/keygen/MainActivity;" in dex, "MainActivity nativa ausente do DEX"
+    assert b"PreviewPackageActivity" not in dex, "atividade WebView do preview incluida no DEX"
+    assert b"Lcom/wasasender/keygen/preview/" not in dex, "subpacote preview incluido no DEX"
+    for marker in preview_markers:
+        assert marker not in raw, f"Conteudo de preview no APK bruto: {marker!r}"
+    for info in bundle.infolist():
+        name = info.filename.lower()
+        assert "keygen.exe" not in name and "license.dat" not in name and "issued.dat" not in name, name
+        data = bundle.read(info.filename)
+        assert not key_pattern.search(data), f"ERRO DE SEGURANCA: chave em {info.filename}!"
+        for marker in preview_markers:
+            assert marker not in data, f"Conteudo de preview em {info.filename}: {marker!r}"
+print("OFFICIAL_NATIVE_APK_OK (official MainActivity; no preview/gallery/simulator assets; zero embedded license keys)")
 PY
 
-sha256sum "$FINAL_APK" | awk -v n="$APK_NAME" '{print toupper($1) "  " n}' > "$FINAL_APK.sha256"
+sha256sum "$FINAL_APK" | awk -v name="$APK_NAME" '{print toupper($1) "  " name}' > "$FINAL_APK.sha256"
 ls -lh "$FINAL_APK" "$FINAL_APK.sha256"
 cat "$FINAL_APK.sha256"
