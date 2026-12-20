@@ -753,6 +753,7 @@ public final class MainActivity extends Activity {
     private ScrollView buildImportView() {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         int padding = UiKit.dp(this, 16);
@@ -1007,6 +1008,7 @@ public final class MainActivity extends Activity {
     private ScrollView buildOnlineView() {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
         scroll.setBackgroundColor(Color.TRANSPARENT);
         scroll.setClipToPadding(false);
         LinearLayout body = new LinearLayout(this);
@@ -1196,8 +1198,7 @@ public final class MainActivity extends Activity {
             onlinePlanCodes[i].setTextColor(selected ? UiKit.ACCENT : UiKit.TEXT_MUTED);
         }
         if (onlineAuthorizeButton != null) {
-            onlineAuthorizeButton.setText("Autorizar emissão ("
-                    + OnlineLicensePlans.labelAt(selectedOnlinePlan) + ")");
+            onlineAuthorizeButton.setText("Autorizar emissão");
         }
     }
 
@@ -1252,6 +1253,7 @@ public final class MainActivity extends Activity {
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
         scroll.setClipToPadding(false);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -1509,6 +1511,7 @@ public final class MainActivity extends Activity {
     private ScrollView buildGenerateView() {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
         scroll.setBackgroundColor(Color.TRANSPARENT);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -1565,7 +1568,8 @@ public final class MainActivity extends Activity {
         onlineMode.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View view) { selectTab(TAB_ONLINE); }
         });
-        LinearLayout.LayoutParams modeParams = UiKit.matchWrap();
+        LinearLayout.LayoutParams modeParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         modeParams.leftMargin = UiKit.dp(this, 6);
         modeRow.addView(onlineMode, modeParams);
         TextView batchMode = UiKit.pill(this, "Lote", UiKit.BG_PILL,
@@ -1573,15 +1577,16 @@ public final class MainActivity extends Activity {
         batchMode.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View view) { openBatchPicker(); }
         });
-        LinearLayout.LayoutParams batchParams = UiKit.matchWrap();
+        LinearLayout.LayoutParams batchParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         batchParams.leftMargin = UiKit.dp(this, 6);
         modeRow.addView(batchMode, batchParams);
-        View modeSpacer = new View(this);
-        modeRow.addView(modeSpacer, new LinearLayout.LayoutParams(0,
-                UiKit.dp(this, 1), 1f));
         verifiedPillTv = UiKit.successBadge(this, "SHA-256");
         verifiedPillTv.setMaxWidth(UiKit.dp(this, 92));
-        modeRow.addView(verifiedPillTv, UiKit.matchWrap());
+        LinearLayout.LayoutParams verifiedParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        verifiedParams.leftMargin = UiKit.dp(this, 6);
+        modeRow.addView(verifiedPillTv, verifiedParams);
         body.addView(modeRow, UiKit.matchWrapTop(this, 12));
 
         LinearLayout statsCard = UiKit.glowCard(this, 14);
@@ -1661,13 +1666,13 @@ public final class MainActivity extends Activity {
 
         noteInput = UiKit.input(this, "Cliente / observação (ex.: Pix)");
         noteInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(120)});
-        issueCard.addView(noteInput, UiKit.matchWrapTop(this, 9));
+        issueCard.addView(noteInput, UiKit.matchWrapTop(this, 8));
 
-        generateBtn = UiKit.primaryButton(this, "Gerar próxima chave", 40);
+        generateBtn = UiKit.primaryButton(this, "Gerar próxima chave", 36);
         generateBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View view) { onGenerateClick(); }
         });
-        issueCard.addView(generateBtn, UiKit.matchWrapTop(this, 9));
+        issueCard.addView(generateBtn, UiKit.matchWrapTop(this, 8));
 
         resultCard = UiKit.highlightGlowCard(this, 12);
         body.addView(resultCard, UiKit.matchWrapTop(this, 12));
@@ -1845,7 +1850,9 @@ public final class MainActivity extends Activity {
         onlineButton.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View view) { selectTab(TAB_ONLINE); }
         });
-        LinearLayout.LayoutParams onlineButtonParams = UiKit.matchWrapTop(this, 8);
+        LinearLayout.LayoutParams onlineButtonParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, UiKit.dp(this, 32));
+        onlineButtonParams.topMargin = UiKit.dp(this, 8);
         onlineCard.addView(onlineButton, onlineButtonParams);
 
         return scroll;
@@ -2308,6 +2315,7 @@ public final class MainActivity extends Activity {
 
         android.widget.HorizontalScrollView filtersScroll = new android.widget.HorizontalScrollView(this);
         filtersScroll.setHorizontalScrollBarEnabled(false);
+        filtersScroll.setVerticalScrollBarEnabled(false);
         filtersScroll.setFillViewport(false);
         LinearLayout filters = new LinearLayout(this);
         filters.setOrientation(LinearLayout.HORIZONTAL);
@@ -2347,6 +2355,7 @@ public final class MainActivity extends Activity {
 
         historyListView = new ListView(this);
         historyListView.setBackgroundColor(Color.TRANSPARENT);
+        historyListView.setVerticalScrollBarEnabled(false);
         historyListView.setCacheColorHint(Color.TRANSPARENT);
         historyListView.setDivider(new ColorDrawable(Color.TRANSPARENT));
         historyListView.setDividerHeight(UiKit.dp(this, 8));
@@ -2562,6 +2571,7 @@ public final class MainActivity extends Activity {
     private ScrollView buildSettingsView() {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
         scroll.setBackgroundColor(Color.TRANSPARENT);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -2575,7 +2585,7 @@ public final class MainActivity extends Activity {
                 UiKit.TEXT_SECONDARY, false), UiKit.matchWrapTop(this, 3));
 
         LinearLayout orderCard = UiKit.card(this, 12);
-        body.addView(orderCard, UiKit.matchWrapTop(this, 12));
+        body.addView(orderCard, UiKit.matchWrapTop(this, 10));
         orderCard.addView(UiKit.label(this, "Ordem de emissão & PC", 12.5f,
                 UiKit.TEXT_PRIMARY, true));
         settingsOrderSummaryTv = UiKit.label(this, "", 10f,
@@ -2598,7 +2608,7 @@ public final class MainActivity extends Activity {
                 }), UiKit.matchWrapTop(this, 7));
 
         LinearLayout backupCard = UiKit.card(this, 12);
-        body.addView(backupCard, UiKit.matchWrapTop(this, 12));
+        body.addView(backupCard, UiKit.matchWrapTop(this, 10));
         LinearLayout backupHeader = new LinearLayout(this);
         backupHeader.setOrientation(LinearLayout.HORIZONTAL);
         backupHeader.setGravity(Gravity.CENTER_VERTICAL);
@@ -2644,7 +2654,7 @@ public final class MainActivity extends Activity {
                 }), UiKit.matchWrapTop(this, 7));
 
         LinearLayout securityCard = UiKit.card(this, 12);
-        body.addView(securityCard, UiKit.matchWrapTop(this, 12));
+        body.addView(securityCard, UiKit.matchWrapTop(this, 10));
         securityCard.addView(UiKit.label(this, "Segurança", 12.5f,
                 UiKit.TEXT_PRIMARY, true));
         securityCard.addView(settingsActionRow("Alterar PIN de acesso",
@@ -2681,13 +2691,13 @@ public final class MainActivity extends Activity {
                 "Ação irreversível; uma confirmação será solicitada", true,
                 new View.OnClickListener() {
                     @Override public void onClick(View view) { confirmWipe(); }
-                }), UiKit.matchWrapTop(this, 12));
+                }), UiKit.matchWrapTop(this, 10));
 
         TextView version = UiKit.label(this,
                 "WAS Keygen v1.2.1 • online + offline • sem token embutido",
                 9.5f, UiKit.TEXT_MUTED, false);
         version.setGravity(Gravity.CENTER);
-        body.addView(version, UiKit.matchWrapTop(this, 12));
+        body.addView(version, UiKit.matchWrapTop(this, 10));
         return scroll;
     }
 
@@ -3073,6 +3083,8 @@ public final class MainActivity extends Activity {
     }
 
     private void styleDialog(AlertDialog dialog) {
+        ListView dialogList = dialog.getListView();
+        if (dialogList != null) dialogList.setVerticalScrollBarEnabled(false);
         android.view.Window window = dialog.getWindow();
         if (window != null) {
             int available = getResources().getDisplayMetrics().widthPixels - UiKit.dp(this, 32);
