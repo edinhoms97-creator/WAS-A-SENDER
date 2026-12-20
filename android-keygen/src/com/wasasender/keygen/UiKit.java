@@ -27,25 +27,26 @@ public final class UiKit {
     public static final int BG_INPUT = Color.parseColor("#101010");
     public static final int BG_PILL = Color.parseColor("#121313");
 
-    public static final int BORDER = Color.parseColor("#2a2b2b");
-    public static final int BORDER_STRONG = Color.parseColor("#3c3e3e");
-    public static final int TEXT_MUTED = Color.parseColor("#909292");
+    public static final int BORDER = Color.parseColor("#2c2e2e");
+    public static final int BORDER_STRONG = Color.parseColor("#3d4040");
+    public static final int TEXT_MUTED = Color.parseColor("#9ea2a2");
     public static final int TEXT_SECONDARY = Color.parseColor("#b6b8b8");
-    public static final int TEXT_PRIMARY = Color.parseColor("#f3f4f4");
+    public static final int TEXT_PRIMARY = Color.parseColor("#f4f5f5");
 
     public static final int ACCENT = Color.parseColor("#c8caca");
     public static final int ACCENT_MID = Color.parseColor("#b6b8b8");
-    public static final int ACCENT_DARK = Color.parseColor("#909292");
+    public static final int ACCENT_DARK = Color.parseColor("#9ea2a2");
     public static final int ACCENT_HOVER = Color.parseColor("#dcdddd");
     public static final int ACCENT_DEEP = Color.parseColor("#242626");
+    public static final int ACCENT_BORDER = Color.parseColor("#56c8caca");
     public static final int ON_ACCENT = Color.parseColor("#0d0d0d");
 
-    public static final int SUCCESS = Color.parseColor("#b6b8b8");
-    public static final int SUCCESS_BG = Color.parseColor("#1f909292");
-    public static final int SUCCESS_BORDER = Color.parseColor("#473c3e3e");
-    public static final int DANGER_BG = Color.parseColor("#231c1d1d");
-    public static final int DANGER_BORDER = Color.parseColor("#6c555757");
-    public static final int DANGER_TEXT = Color.parseColor("#f3f4f4");
+    public static final int SUCCESS = Color.parseColor("#3dd598");
+    public static final int SUCCESS_BG = Color.parseColor("#1f3dd598");
+    public static final int SUCCESS_BORDER = Color.parseColor("#473dd598");
+    public static final int DANGER_BG = Color.parseColor("#23161616");
+    public static final int DANGER_BORDER = Color.parseColor("#6c6d3438");
+    public static final int DANGER_TEXT = Color.parseColor("#f28b8b");
 
     public static final int RIPPLE_LIGHT = Color.parseColor("#33ffffff");
     public static final int RIPPLE_DARK = Color.parseColor("#33000000");
@@ -73,6 +74,25 @@ public final class UiKit {
         glow.setGradientRadius(dp(ctx, radiusDp));
         glow.setColors(new int[] {color, Color.TRANSPARENT});
         return glow;
+    }
+
+    public static Drawable radialGlowCircle(Context ctx) {
+        GradientDrawable base = new GradientDrawable();
+        base.setShape(GradientDrawable.OVAL);
+        base.setColor(BG_ELEVATED);
+        base.setStroke(dp(ctx, 1), ACCENT_BORDER);
+
+        GradientDrawable glow = new GradientDrawable();
+        glow.setShape(GradientDrawable.OVAL);
+        glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        glow.setGradientCenter(0.5f, 0.46f);
+        glow.setGradientRadius(dp(ctx, 36));
+        glow.setColors(new int[] {
+                Color.parseColor("#56c8caca"),
+                Color.parseColor("#1b3d4040"),
+                Color.TRANSPARENT
+        });
+        return new LayerDrawable(new Drawable[] {base, glow});
     }
 
     public static GradientDrawable box(Context ctx, int fill, int stroke, float strokeDp, float radiusDp) {
@@ -121,7 +141,7 @@ public final class UiKit {
         }
         base.setShape(GradientDrawable.RECTANGLE);
         base.setCornerRadius(dp(ctx, feature ? 22 : 20));
-        base.setStroke(dp(ctx, 1), feature ? Color.parseColor("#56c8caca") : stroke);
+        base.setStroke(dp(ctx, 1), feature ? ACCENT_BORDER : stroke);
         if (!glow) return base;
 
         GradientDrawable highlight = new GradientDrawable();
@@ -140,15 +160,19 @@ public final class UiKit {
         return new LayerDrawable(new Drawable[] {base, highlight});
     }
 
-    private static LinearLayout card(Context ctx, int padDp, boolean glow, boolean feature) {
+    private static LinearLayout card(Context ctx, int padDp, boolean glow, boolean feature,
+            int strokeColor) {
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(cardBackground(ctx,
-                glow ? BORDER_STRONG : BORDER, glow, feature));
+        card.setBackground(cardBackground(ctx, strokeColor, glow, feature));
         card.setElevation(dp(ctx, glow ? 3 : 1));
         int padding = dp(ctx, padDp);
         card.setPadding(padding, padding, padding, padding);
         return card;
+    }
+
+    private static LinearLayout card(Context ctx, int padDp, boolean glow, boolean feature) {
+        return card(ctx, padDp, glow, feature, glow ? BORDER_STRONG : BORDER);
     }
 
     public static LinearLayout card(Context ctx, int padDp) {
@@ -157,6 +181,10 @@ public final class UiKit {
 
     public static LinearLayout glowCard(Context ctx, int padDp) {
         return card(ctx, padDp, true, false);
+    }
+
+    public static LinearLayout highlightGlowCard(Context ctx, int padDp) {
+        return card(ctx, padDp, true, false, ACCENT_BORDER);
     }
 
     public static LinearLayout featureCard(Context ctx, int padDp) {
@@ -173,9 +201,11 @@ public final class UiKit {
     }
 
     public static TextView badgeW(Context ctx, int sizeDp, float textSp, float radiusDp) {
-        TextView view = new TextView(ctx);
+        TextView view = label(ctx, "W", textSp > 0f ? textSp : 14f, ON_ACCENT, true);
         view.setGravity(Gravity.CENTER);
-        view.setBackgroundResource(R.drawable.was_logo);
+        view.setIncludeFontPadding(false);
+        view.setBackground(gradientBox(ctx, new int[] {ACCENT_HOVER, ACCENT_DARK},
+                ACCENT_BORDER, 1, radiusDp > 0f ? radiusDp : 12f));
         int size = dp(ctx, sizeDp);
         view.setLayoutParams(new LinearLayout.LayoutParams(size, size));
         return view;
@@ -186,6 +216,7 @@ public final class UiKit {
         view.setBackground(rippleBox(ctx, fill, stroke, 1, 99, false));
         view.setPadding(dp(ctx, 12), dp(ctx, 4), dp(ctx, 12), dp(ctx, 4));
         view.setSingleLine(true);
+        view.setEllipsize(android.text.TextUtils.TruncateAt.END);
         view.setClickable(true);
         view.setFocusable(true);
         return view;
@@ -198,6 +229,7 @@ public final class UiKit {
                 Color.parseColor("#a6a8a8"), 1, 99));
         view.setPadding(dp(ctx, 12), dp(ctx, 4), dp(ctx, 12), dp(ctx, 4));
         view.setSingleLine(true);
+        view.setEllipsize(android.text.TextUtils.TruncateAt.END);
         return view;
     }
 
@@ -206,6 +238,7 @@ public final class UiKit {
         view.setBackground(box(ctx, SUCCESS_BG, SUCCESS_BORDER, 1, 99));
         view.setPadding(dp(ctx, 8), dp(ctx, 2), dp(ctx, 8), dp(ctx, 2));
         view.setSingleLine(true);
+        view.setEllipsize(android.text.TextUtils.TruncateAt.END);
         return view;
     }
 
@@ -214,6 +247,7 @@ public final class UiKit {
         view.setBackground(box(ctx, Color.parseColor("#2e909292"), Color.parseColor("#56c8caca"), 1, 99));
         view.setPadding(dp(ctx, 10), dp(ctx, 2), dp(ctx, 10), dp(ctx, 2));
         view.setSingleLine(true);
+        view.setEllipsize(android.text.TextUtils.TruncateAt.END);
         return view;
     }
 
@@ -251,6 +285,8 @@ public final class UiKit {
         button.setText(text);
         button.setAllCaps(false);
         button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        button.setSingleLine(true);
+        button.setEllipsize(android.text.TextUtils.TruncateAt.END);
         button.setTextColor(ON_ACCENT);
         button.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         button.setStateListAnimator(null);
@@ -272,6 +308,8 @@ public final class UiKit {
         button.setText(text);
         button.setAllCaps(false);
         button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        button.setSingleLine(true);
+        button.setEllipsize(android.text.TextUtils.TruncateAt.END);
         button.setTextColor(TEXT_PRIMARY);
         button.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         button.setStateListAnimator(null);
