@@ -102,7 +102,7 @@ public final class MainActivity extends Activity {
     private FrameLayout rootFrame;
 
     // Tela PIN
-    private ScrollView lockView;
+    private LinearLayout lockView;
     private LinearLayout dotsRow;
     private TextView lockStatusTv;
     private final Runnable lockoutTick = new Runnable() {
@@ -123,6 +123,8 @@ public final class MainActivity extends Activity {
     private ScrollView onlineView;
     private TextView onlineLastStatusTv;
     private TextView onlineLastBadgeTv;
+    private TextView onlineLastEmptyTitleTv;
+    private ImageView onlineLastEmptyIcon;
     private TextView onlineLastKeyTv;
     private LinearLayout onlineLastActions;
     private final LinearLayout[] onlinePlanRows = new LinearLayout[5];
@@ -135,6 +137,10 @@ public final class MainActivity extends Activity {
 
     // Aba Gerar
     private ScrollView generateView;
+    private LinearLayout offlineHomeView;
+    private LinearLayout onlineHomeModeView;
+    private final Button[] homeModeButtons = new Button[2];
+    private int homeEmissionMode = 0;
     private TextView statIssuedTv;
     private TextView statRemainTv;
     private TextView statTotalTv;
@@ -155,10 +161,13 @@ public final class MainActivity extends Activity {
     private IssuedChartView issuedChartView;
     private TextView chartInfoLabelTv;
     private TextView chartInfoValueTv;
+    private TextView chartCountTv;
+    private LinearLayout chartInfoRow;
+    private TextView chartAxisStartTv;
+    private TextView chartAxisEndTv;
     private TextView chartTrendTv;
     private TextView chartHintTv;
     private LinearLayout chartLabelsRow;
-    private final List<TextView> chartLabelViews = new ArrayList<TextView>();
     private final TextView[] chartRangeButtons = new TextView[4];
     private ChartData chartData;
     private int chartSelectedIndex = 0;
@@ -169,7 +178,9 @@ public final class MainActivity extends Activity {
     private EditText historySearchEt;
     private TextView historyCountTv;
     private TextView historySummaryTv;
+    private TextView historyEmptyTitleTv;
     private TextView historyEmptyTv;
+    private LinearLayout historyEmptyView;
     private ListView historyListView;
     private final TextView[] historyFilterButtons = new TextView[4];
     private int historyFilter = 0;
@@ -281,118 +292,199 @@ public final class MainActivity extends Activity {
     // TELA DE BLOQUEIO (PIN)
     // =========================================================================
 
-    private ScrollView buildLockView() {
+    private LinearLayout buildBrandHeader(boolean showLockAction) {
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        float screenWidthDp = getResources().getDisplayMetrics().widthPixels
+                / getResources().getDisplayMetrics().density;
+        boolean compact = screenWidthDp <= 340f;
+        int headerSide = UiKit.dp(this, compact ? 14 : 22);
+        header.setPadding(headerSide, UiKit.dp(this, 18),
+                headerSide, UiKit.dp(this, 17));
+
+        FrameLayout mark = new FrameLayout(this);
+        mark.setBackground(UiKit.box(this, UiKit.BG_CARD, UiKit.BORDER_STRONG, 1, 12));
+        ImageView keyIcon = new ImageView(this);
+        keyIcon.setImageResource(R.drawable.ic_key);
+        keyIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        keyIcon.setColorFilter(UiKit.TEXT_PRIMARY, PorterDuff.Mode.SRC_IN);
+        int markSize = UiKit.dp(this, compact ? 36 : 39);
+        int markIconSize = UiKit.dp(this, compact ? 21 : 23);
+        mark.addView(keyIcon, new FrameLayout.LayoutParams(
+                markIconSize, markIconSize, Gravity.CENTER));
+        header.addView(mark, new LinearLayout.LayoutParams(markSize, markSize));
+        header.addView(UiKit.spacer(this, compact ? 8 : 11, 1));
+
+        LinearLayout brandText = new LinearLayout(this);
+        brandText.setOrientation(LinearLayout.VERTICAL);
+        TextView title = UiKit.label(this, "WAS Keygen", 17f, UiKit.TEXT_PRIMARY, true);
+        title.setSingleLine(true);
+        title.setLetterSpacing(-0.025f);
+        brandText.addView(title);
+        TextView subtitle = UiKit.label(this, "CONTROLE DE LICENÇAS", 10f,
+                UiKit.TEXT_MUTED, false);
+        subtitle.setSingleLine(true);
+        subtitle.setLetterSpacing(0.11f);
+        brandText.addView(subtitle, UiKit.matchWrapTop(this, 3));
+        header.addView(brandText, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        if (showLockAction) {
+            Button lockAction = new Button(this);
+            lockAction.setText("Bloquear");
+            lockAction.setAllCaps(false);
+            lockAction.setTextSize(TypedValue.COMPLEX_UNIT_SP, compact ? 10f : 11f);
+            lockAction.setTextColor(UiKit.TEXT_PRIMARY);
+            lockAction.setTypeface(Typeface.DEFAULT, Typeface.NORMAL);
+            lockAction.setGravity(Gravity.CENTER);
+            lockAction.setIncludeFontPadding(false);
+            lockAction.setMinWidth(0);
+            lockAction.setMinimumWidth(0);
+            lockAction.setStateListAnimator(null);
+            int lockPad = UiKit.dp(this, compact ? 7 : 10);
+            lockAction.setPadding(lockPad, 0, lockPad, 0);
+            lockAction.setCompoundDrawablePadding(UiKit.dp(this, compact ? 4 : 6));
+            Drawable lockIcon = getDrawable(R.drawable.ic_lock).mutate();
+            int lockIconSize = UiKit.dp(this, compact ? 13 : 14);
+            lockIcon.setBounds(0, 0, lockIconSize, lockIconSize);
+            lockIcon.setColorFilter(UiKit.TEXT_SECONDARY, PorterDuff.Mode.SRC_IN);
+            lockAction.setCompoundDrawablesRelative(lockIcon, null, null, null);
+            lockAction.setBackground(UiKit.rippleBox(this, Color.TRANSPARENT,
+                    UiKit.BORDER_STRONG, 1, 9, false));
+            lockAction.setContentDescription("Bloquear cofre");
+            lockAction.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View view) { showLocked(); }
+            });
+            header.addView(lockAction, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, UiKit.dp(this, 36)));
+        }
+        return header;
+    }
+
+    private View headerDivider() {
+        View divider = new View(this);
+        divider.setBackgroundColor(UiKit.BORDER);
+        return divider;
+    }
+
+    private LinearLayout buildLockView() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackground(UiKit.screenBackground(this));
+        root.addView(buildBrandHeader(false), UiKit.matchWrap());
+        root.addView(headerDivider(), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 1)));
+
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        scroll.setBackground(UiKit.screenBackground(this));
+        scroll.setBackgroundColor(Color.TRANSPARENT);
+        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        root.addView(scroll, scrollParams);
 
-        LinearLayout wrap = new LinearLayout(this);
-        wrap.setOrientation(LinearLayout.VERTICAL);
-        wrap.setBackgroundColor(Color.TRANSPARENT);
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setGravity(Gravity.CENTER);
         int horizontal = UiKit.dp(this, 20);
-        wrap.setPadding(horizontal, UiKit.dp(this, 14), horizontal, UiKit.dp(this, 14));
+        body.setPadding(horizontal, UiKit.dp(this, 12), horizontal, UiKit.dp(this, 16));
+        scroll.addView(body, UiKit.matchWrap());
 
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView badge = UiKit.badgeW(this, 32, 0f, 12f);
-        badge.setContentDescription("WAS A SENDER");
-        header.addView(badge);
-        header.addView(UiKit.spacer(this, 9, 1));
+        LinearLayout pinPage = new LinearLayout(this);
+        pinPage.setOrientation(LinearLayout.VERTICAL);
+        pinPage.setGravity(Gravity.CENTER_HORIZONTAL);
+        float density = getResources().getDisplayMetrics().density;
+        int availableWidth = getResources().getDisplayMetrics().widthPixels - UiKit.dp(this, 40);
+        int pageWidth = Math.max(UiKit.dp(this, 1), Math.min(UiKit.dp(this, 310), availableWidth));
+        body.addView(pinPage, new LinearLayout.LayoutParams(pageWidth,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        LinearLayout identity = new LinearLayout(this);
-        identity.setOrientation(LinearLayout.VERTICAL);
-        TextView brand = UiKit.label(this, "WAS Keygen", 14f, UiKit.TEXT_PRIMARY, true);
-        brand.setSingleLine(true);
-        brand.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        identity.addView(brand);
-        header.addView(identity, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        header.addView(UiKit.accentBadge(this, "Cofre AES-256"));
-        wrap.addView(header, UiKit.matchWrap());
-
-        wrap.addView(new View(this), new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-
-        LinearLayout center = new LinearLayout(this);
-        center.setOrientation(LinearLayout.VERTICAL);
-        center.setGravity(Gravity.CENTER_HORIZONTAL);
-
-        FrameLayout lockBadge = new FrameLayout(this);
-        lockBadge.setBackground(UiKit.radialGlowCircle(this));
+        FrameLayout pinIcon = new FrameLayout(this);
+        pinIcon.setBackground(UiKit.box(this, UiKit.BG_CARD, UiKit.BORDER_STRONG, 1, 20));
         ImageView lockIcon = new ImageView(this);
         lockIcon.setImageResource(R.drawable.ic_lock);
         lockIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        lockIcon.setColorFilter(UiKit.ACCENT, PorterDuff.Mode.SRC_IN);
-        FrameLayout.LayoutParams iconParams = new FrameLayout.LayoutParams(
-                UiKit.dp(this, 26), UiKit.dp(this, 26), Gravity.CENTER);
-        lockBadge.addView(lockIcon, iconParams);
-        center.addView(lockBadge, new LinearLayout.LayoutParams(
-                UiKit.dp(this, 56), UiKit.dp(this, 56)));
+        lockIcon.setColorFilter(UiKit.TEXT_SECONDARY, PorterDuff.Mode.SRC_IN);
+        pinIcon.addView(lockIcon, new FrameLayout.LayoutParams(
+                UiKit.dp(this, 27), UiKit.dp(this, 27), Gravity.CENTER));
+        pinPage.addView(pinIcon, new LinearLayout.LayoutParams(
+                UiKit.dp(this, 64), UiKit.dp(this, 64)));
 
-        TextView prompt = UiKit.label(this, "Digite o PIN de acesso", 18f, UiKit.TEXT_PRIMARY, true);
+        TextView eyebrow = UiKit.label(this, "SEU ACESSO, PROTEGIDO", 10f,
+                UiKit.TEXT_MUTED, false);
+        eyebrow.setGravity(Gravity.CENTER);
+        eyebrow.setLetterSpacing(0.14f);
+        pinPage.addView(eyebrow, UiKit.matchWrapTop(this, 20));
+
+        TextView title = UiKit.label(this, "Desbloquear cofre", 25f,
+                UiKit.TEXT_PRIMARY, true);
+        title.setGravity(Gravity.CENTER);
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        title.setLetterSpacing(-0.035f);
+        pinPage.addView(title, UiKit.matchWrapTop(this, 8));
+
+        TextView prompt = UiKit.label(this,
+                "Digite seu PIN para acessar suas licenças.", 12f,
+                UiKit.TEXT_MUTED, false);
         prompt.setGravity(Gravity.CENTER);
         prompt.setMaxLines(2);
         prompt.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        center.addView(prompt, UiKit.matchWrapTop(this, 13));
-
-        TextView security = UiKit.label(this, "Protegido por PBKDF2-HMAC-SHA256", 11f,
-                UiKit.TEXT_SECONDARY, false);
-        security.setGravity(Gravity.CENTER);
-        security.setSingleLine(true);
-        security.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        center.addView(security, UiKit.matchWrapTop(this, 3));
+        pinPage.addView(prompt, UiKit.matchWrapTop(this, 6));
 
         dotsRow = new LinearLayout(this);
         dotsRow.setOrientation(LinearLayout.HORIZONTAL);
         dotsRow.setGravity(Gravity.CENTER);
-        center.addView(dotsRow, UiKit.matchWrapTop(this, 18));
+        pinPage.addView(dotsRow, UiKit.matchWrapTop(this, 22));
 
-        lockStatusTv = UiKit.label(this, " ", 11f, UiKit.TEXT_MUTED, false);
+        lockStatusTv = UiKit.label(this, " ", 10f, UiKit.TEXT_MUTED, false);
         lockStatusTv.setGravity(Gravity.CENTER);
         lockStatusTv.setMaxLines(2);
+        lockStatusTv.setMinHeight(UiKit.dp(this, 18));
         lockStatusTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        center.addView(lockStatusTv, UiKit.matchWrapTop(this, 5));
-        wrap.addView(center, UiKit.matchWrap());
+        pinPage.addView(lockStatusTv, UiKit.matchWrapTop(this, 4));
 
-        wrap.addView(new View(this), new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-
+        float screenHeightDp = getResources().getDisplayMetrics().heightPixels / density;
+        boolean compact = screenHeightDp <= 620f;
+        final int keyHeight = UiKit.dp(this, compact ? 43 : 53);
+        final int keyGap = UiKit.dp(this, compact ? 6 : 9);
         String[][] rows = new String[][] {
                 {"1", "2", "3"},
                 {"4", "5", "6"},
                 {"7", "8", "9"},
                 {"", "0", PIN_BACKSPACE}
         };
-        LinearLayout padBox = new LinearLayout(this);
-        padBox.setOrientation(LinearLayout.VERTICAL);
-        padBox.setClipChildren(false);
-        final int keyGap = UiKit.dp(this, 14);
-        final int initialKeySize = pinKeyDiameterPx(
-                getResources().getDisplayMetrics().widthPixels - 2 * horizontal);
-        for (int r = 0; r < rows.length; r++) {
+        LinearLayout keypad = new LinearLayout(this);
+        keypad.setOrientation(LinearLayout.VERTICAL);
+        keypad.setClipChildren(false);
+        LinearLayout.LayoutParams keypadParams = UiKit.matchWrapTop(this, compact ? 14 : 22);
+        pinPage.addView(keypad, keypadParams);
+
+        for (int rowIndex = 0; rowIndex < rows.length; rowIndex++) {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams rowParams = UiKit.matchWrap();
-            if (r > 0) rowParams.topMargin = UiKit.dp(this, 10);
-            padBox.addView(row, rowParams);
-
-            for (int c = 0; c < 3; c++) {
-                final String key = rows[r][c];
-                LinearLayout.LayoutParams keyParams = new LinearLayout.LayoutParams(
-                        initialKeySize, initialKeySize);
-                if (c > 0) keyParams.leftMargin = keyGap;
+            if (rowIndex > 0) rowParams.topMargin = keyGap;
+            keypad.addView(row, rowParams);
+            for (int column = 0; column < 3; column++) {
+                final String key = rows[rowIndex][column];
+                LinearLayout.LayoutParams keyParams = new LinearLayout.LayoutParams(0,
+                        keyHeight, 1f);
+                if (column > 0) keyParams.leftMargin = keyGap;
                 if (key.isEmpty()) {
-                    row.addView(new View(this), keyParams);
+                    View spacer = new View(this);
+                    spacer.setVisibility(View.INVISIBLE);
+                    spacer.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                    row.addView(spacer, keyParams);
                     continue;
                 }
                 if (PIN_BACKSPACE.equals(key)) {
                     FrameLayout deleteButton = new FrameLayout(this);
-                    deleteButton.setBackground(UiKit.rippleBox(this, UiKit.BG_INPUT,
-                            UiKit.BORDER_STRONG, 1, 99, false));
+                    deleteButton.setBackground(UiKit.rippleBox(this, UiKit.BG_CARD,
+                            UiKit.BORDER, 1, 12, false));
                     deleteButton.setClickable(true);
                     deleteButton.setFocusable(true);
                     deleteButton.setContentDescription("Apagar último dígito");
@@ -401,7 +493,7 @@ public final class MainActivity extends Activity {
                     deleteIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
                     deleteIcon.setColorFilter(UiKit.TEXT_SECONDARY, PorterDuff.Mode.SRC_IN);
                     deleteButton.addView(deleteIcon, new FrameLayout.LayoutParams(
-                            UiKit.dp(this, 20), UiKit.dp(this, 20), Gravity.CENTER));
+                            UiKit.dp(this, 22), UiKit.dp(this, 22), Gravity.CENTER));
                     deleteButton.setOnClickListener(new View.OnClickListener() {
                         @Override public void onClick(View view) { onPinKey(key); }
                     });
@@ -417,70 +509,27 @@ public final class MainActivity extends Activity {
                 keyButton.setMinHeight(0);
                 keyButton.setMinimumHeight(0);
                 keyButton.setPadding(0, 0, 0, 0);
-                boolean digit = key.length() == 1 && key.charAt(0) >= '0' && key.charAt(0) <= '9';
-                keyButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, digit ? 18f : 15f);
-                keyButton.setTextColor(digit ? UiKit.TEXT_PRIMARY : UiKit.TEXT_SECONDARY);
-                keyButton.setTypeface(Typeface.DEFAULT, digit ? Typeface.BOLD : Typeface.NORMAL);
-                keyButton.setBackground(UiKit.rippleBox(this,
-                        digit ? UiKit.BG_CARD : UiKit.BG_INPUT,
-                        digit ? UiKit.BORDER : UiKit.BORDER_STRONG,
-                        1, 99, false));
+                keyButton.setIncludeFontPadding(false);
+                keyButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 23f);
+                keyButton.setTextColor(UiKit.TEXT_PRIMARY);
+                keyButton.setTypeface(Typeface.DEFAULT, Typeface.NORMAL);
+                keyButton.setBackground(UiKit.rippleBox(this, UiKit.BG_CARD,
+                        UiKit.BORDER, 1, 12, false));
                 keyButton.setGravity(Gravity.CENTER);
+                keyButton.setContentDescription("PIN " + key);
                 keyButton.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View view) { onPinKey(key); }
                 });
                 row.addView(keyButton, keyParams);
             }
         }
-        padBox.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
-            @Override
-            public void onLayoutChange(View view, int left, int top, int right, int bottom,
-                    int oldLeft, int oldTop, int oldRight, int oldBottom) {
-                int diameter = pinKeyDiameterPx(view.getWidth());
-                for (int rowIndex = 0; rowIndex < padBox.getChildCount(); rowIndex++) {
-                    ViewGroup row = (ViewGroup) padBox.getChildAt(rowIndex);
-                    for (int column = 0; column < row.getChildCount(); column++) {
-                        View keyView = row.getChildAt(column);
-                        LinearLayout.LayoutParams params =
-                                (LinearLayout.LayoutParams) keyView.getLayoutParams();
-                        int margin = column == 0 ? 0 : keyGap;
-                        if (params.width != diameter || params.height != diameter
-                                || params.leftMargin != margin) {
-                            params.width = diameter;
-                            params.height = diameter;
-                            params.leftMargin = margin;
-                            keyView.setLayoutParams(params);
-                        }
-                    }
-                }
-            }
-        });
-        wrap.addView(padBox, UiKit.matchWrap());
-
-        TextView footer = UiKit.label(this,
-                "WAS Keygen v1.2.1  •  online + offline  •  sem token embutido",
-                9.5f, UiKit.TEXT_MUTED, false);
-        footer.setGravity(Gravity.CENTER);
-        footer.setSingleLine(true);
-        footer.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        wrap.addView(footer, UiKit.matchWrapTop(this, 4));
-        scroll.addView(wrap, new ScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return scroll;
-    }
-
-    private int pinKeyDiameterPx(int availableWidthPx) {
-        float density = getResources().getDisplayMetrics().density;
-        float availableWidthDp = Math.max(0f, availableWidthPx / density);
-        float maxByFitDp = Math.max(1f, (availableWidthDp - 28f) / 3f);
-        float targetDiameterDp = Math.min(56f, maxByFitDp);
-        return UiKit.dp(this, targetDiameterDp);
+        return root;
     }
 
     private void rebuildPinDots() {
         dotsRow.removeAllViews();
         int len = Math.max(PinStore.MIN_PIN_LENGTH, Math.min(PinStore.MAX_PIN_LENGTH, pinRecord.length));
-        int sz = UiKit.dp(this, 14);
+        int sz = UiKit.dp(this, 10);
         int gap = UiKit.dp(this, 14);
         for (int i = 0; i < len; i++) {
             View dot = new View(this);
@@ -608,6 +657,9 @@ public final class MainActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackground(UiKit.screenBackground(this));
+        root.addView(buildBrandHeader(true), UiKit.matchWrap());
+        root.addView(headerDivider(), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 1)));
 
         contentFrame = new FrameLayout(this);
         root.addView(contentFrame, new LinearLayout.LayoutParams(
@@ -627,12 +679,18 @@ public final class MainActivity extends Activity {
         contentFrame.addView(historyView, contentParams);
         contentFrame.addView(settingsView, contentParams);
 
+        root.addView(headerDivider(), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 1)));
         tabBar = new LinearLayout(this);
         tabBar.setOrientation(LinearLayout.HORIZONTAL);
         tabBar.setGravity(Gravity.CENTER);
         tabBar.setBackground(UiKit.navContainerBackground(this));
-        int navHorizontalPad = UiKit.dp(this, 5);
-        tabBar.setPadding(navHorizontalPad, 0, navHorizontalPad, 0);
+        float screenWidthDp = getResources().getDisplayMetrics().widthPixels
+                / getResources().getDisplayMetrics().density;
+        boolean compactNavigation = screenWidthDp <= 340f;
+        int navSidePadding = UiKit.dp(this, compactNavigation ? 7 : 12);
+        tabBar.setPadding(navSidePadding, UiKit.dp(this, 6),
+                navSidePadding, UiKit.dp(this, 6));
         int[] tabIcons = new int[] {
                 R.drawable.ic_nav_home,
                 R.drawable.ic_nav_online,
@@ -644,24 +702,29 @@ public final class MainActivity extends Activity {
             final int index = i;
             boolean selected = i == activeTab;
             Button button = new Button(this);
-            button.setText(selected ? tabLabels[i] : "");
+            button.setText(tabLabels[i]);
             button.setAllCaps(false);
-            button.setMaxLines(1);
+            button.setSingleLine(true);
             button.setEllipsize(android.text.TextUtils.TruncateAt.END);
             button.setMinWidth(0);
             button.setMinimumWidth(0);
+            button.setMinHeight(0);
+            button.setMinimumHeight(0);
             button.setStateListAnimator(null);
-            button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f);
-            button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            button.setTextSize(TypedValue.COMPLEX_UNIT_SP, compactNavigation ? 8.5f : 10f);
+            button.setTypeface(Typeface.DEFAULT, selected ? Typeface.BOLD : Typeface.NORMAL);
             button.setTextColor(selected ? UiKit.TEXT_PRIMARY : UiKit.TEXT_MUTED);
             button.setGravity(Gravity.CENTER);
             button.setIncludeFontPadding(false);
-            button.setPadding(UiKit.dp(this, 2), 0, UiKit.dp(this, 2), 0);
-            button.setCompoundDrawablePadding(UiKit.dp(this, selected ? 3 : 0));
+            button.setPadding(UiKit.dp(this, 2), UiKit.dp(this, 3),
+                    UiKit.dp(this, 2), UiKit.dp(this, 2));
+            button.setCompoundDrawablePadding(UiKit.dp(this, compactNavigation ? 3 : 4));
             Drawable icon = getDrawable(tabIcons[i]).mutate();
-            icon.setBounds(0, 0, UiKit.dp(this, 16), UiKit.dp(this, 16));
-            icon.setColorFilter(selected ? UiKit.ACCENT : UiKit.TEXT_MUTED, PorterDuff.Mode.SRC_IN);
-            button.setCompoundDrawablesRelative(icon, null, null, null);
+            int navIconSize = UiKit.dp(this, compactNavigation ? 18 : 20);
+            icon.setBounds(0, 0, navIconSize, navIconSize);
+            icon.setColorFilter(selected ? UiKit.TEXT_PRIMARY : UiKit.TEXT_MUTED,
+                    PorterDuff.Mode.SRC_IN);
+            button.setCompoundDrawablesRelative(null, icon, null, null);
             button.setBackground(selected
                     ? UiKit.navSelectedBackground(this) : UiKit.navIdleBackground(this));
             button.setContentDescription(tabLabels[i]);
@@ -669,17 +732,13 @@ public final class MainActivity extends Activity {
                 @Override public void onClick(View view) { selectTab(index); }
             });
             LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
-                    0, UiKit.dp(this, 36), 1f);
-            if (i > 0) buttonParams.leftMargin = UiKit.dp(this, 3);
+                    0, UiKit.dp(this, 50), 1f);
+            if (i > 0) buttonParams.leftMargin = UiKit.dp(this, compactNavigation ? 3 : 5);
             tabButtons[i] = button;
             tabBar.addView(button, buttonParams);
         }
         LinearLayout.LayoutParams navParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 56));
-        navParams.leftMargin = UiKit.dp(this, 12);
-        navParams.rightMargin = UiKit.dp(this, 12);
-        navParams.topMargin = UiKit.dp(this, 7);
-        navParams.bottomMargin = UiKit.dp(this, 10);
+                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 62));
         root.addView(tabBar, navParams);
         return root;
     }
@@ -687,7 +746,7 @@ public final class MainActivity extends Activity {
     private FrameLayout iconActionButton(int iconRes, String description,
             View.OnClickListener listener) {
         FrameLayout button = new FrameLayout(this);
-        button.setBackground(UiKit.rippleBox(this, UiKit.BG_CARD, UiKit.BORDER, 1, 99, false));
+        button.setBackground(UiKit.rippleBox(this, UiKit.BG_CARD, UiKit.BORDER, 1, 9, false));
         button.setClickable(true);
         button.setFocusable(true);
         button.setContentDescription(description);
@@ -723,16 +782,19 @@ public final class MainActivity extends Activity {
             boolean sel = (i == tab);
             Button button = tabButtons[i];
             String[] labels = new String[] {"Início", "Online", "Histórico", "Ajustes"};
-            button.setText(sel ? labels[i] : "");
+            button.setText(labels[i]);
             button.setTextColor(sel ? UiKit.TEXT_PRIMARY : UiKit.TEXT_MUTED);
+            button.setTypeface(Typeface.DEFAULT, sel ? Typeface.BOLD : Typeface.NORMAL);
             button.setMinimumWidth(0);
-            button.setPadding(UiKit.dp(this, 2), 0, UiKit.dp(this, 2), 0);
+            button.setPadding(UiKit.dp(this, 2), UiKit.dp(this, 3),
+                    UiKit.dp(this, 2), UiKit.dp(this, 2));
             button.setBackground(sel
                     ? UiKit.navSelectedBackground(this) : UiKit.navIdleBackground(this));
-            button.setCompoundDrawablePadding(sel ? UiKit.dp(this, 3) : 0);
-            Drawable icon = button.getCompoundDrawablesRelative()[0];
+            button.setCompoundDrawablePadding(UiKit.dp(this, 4));
+            Drawable icon = button.getCompoundDrawablesRelative()[1];
             if (icon != null) {
-                icon.mutate().setColorFilter(sel ? UiKit.ACCENT : UiKit.TEXT_MUTED, PorterDuff.Mode.SRC_IN);
+                icon.mutate().setColorFilter(sel ? UiKit.TEXT_PRIMARY : UiKit.TEXT_MUTED,
+                        PorterDuff.Mode.SRC_IN);
             }
         }
         generateView.setVisibility(tab == TAB_GENERATE ? View.VISIBLE : View.GONE);
@@ -791,8 +853,8 @@ public final class MainActivity extends Activity {
         securityHeader.setOrientation(LinearLayout.HORIZONTAL);
         securityHeader.setGravity(Gravity.CENTER_VERTICAL);
         FrameLayout securityIcon = new FrameLayout(this);
-        securityIcon.setBackground(UiKit.box(this, Color.parseColor("#2e909292"),
-                UiKit.ACCENT_BORDER, 1, 12));
+        securityIcon.setBackground(UiKit.box(this, UiKit.BG_CARD,
+                UiKit.BORDER_STRONG, 1, 12));
         ImageView shield = new ImageView(this);
         shield.setImageResource(R.drawable.ic_shield);
         shield.setColorFilter(UiKit.ACCENT, PorterDuff.Mode.SRC_IN);
@@ -959,9 +1021,9 @@ public final class MainActivity extends Activity {
         for (int i = 0; i < rows.length; i++) {
             boolean checked = i == selected;
             rows[i].setBackground(UiKit.rippleBox(this,
-                    checked ? Color.parseColor("#2e909292") : UiKit.BG_INPUT,
-                    checked ? Color.parseColor("#56c8caca") : UiKit.BORDER,
-                    1, 12, false));
+                    checked ? UiKit.BG_CARD : UiKit.BG_INPUT,
+                    checked ? UiKit.ACCENT : UiKit.BORDER,
+                    1, 9, false));
             indicators[i].removeAllViews();
             indicators[i].setBackground(UiKit.box(this, Color.TRANSPARENT,
                     checked ? UiKit.ACCENT : UiKit.TEXT_MUTED, 1.5f, 99));
@@ -1006,144 +1068,188 @@ public final class MainActivity extends Activity {
     }
 
     private ScrollView buildOnlineView() {
+        float screenWidthDp = getResources().getDisplayMetrics().widthPixels
+                / getResources().getDisplayMetrics().density;
+        boolean compactPlans = screenWidthDp <= 340f;
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setVerticalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         scroll.setBackgroundColor(Color.TRANSPARENT);
         scroll.setClipToPadding(false);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        int padding = UiKit.dp(this, 16);
-        body.setPadding(padding, UiKit.dp(this, 8), padding, UiKit.dp(this, 20));
+        int padding = UiKit.dp(this, 20);
+        body.setPadding(padding, UiKit.dp(this, 22), padding, UiKit.dp(this, 26));
         scroll.addView(body, UiKit.matchWrap());
 
-        body.addView(UiKit.label(this, "Licenças Online", 18f, UiKit.TEXT_PRIMARY, true));
+        TextView eyebrow = UiKit.label(this, "EMISSÃO SEGURA", 10f,
+                UiKit.TEXT_MUTED, false);
+        eyebrow.setLetterSpacing(0.16f);
+        body.addView(eyebrow, UiKit.matchWrap());
+        TextView title = UiKit.label(this, "Licenças Online", 27f,
+                UiKit.TEXT_PRIMARY, true);
+        title.setLetterSpacing(-0.04f);
+        body.addView(title, UiKit.matchWrapTop(this, 8));
         TextView subtitle = UiKit.label(this,
-                "Emissão direta via Supabase HTTPS",
-                10.5f, UiKit.TEXT_SECONDARY, false);
-        body.addView(subtitle, UiKit.matchWrapTop(this, 2));
+                "Escolha o plano. Emita com segurança.", 12f,
+                UiKit.TEXT_MUTED, false);
+        body.addView(subtitle, UiKit.matchWrapTop(this, 3));
 
-        LinearLayout endpointCard = UiKit.glowCard(this, 12);
-        body.addView(endpointCard, UiKit.matchWrapTop(this, 12));
+        LinearLayout endpointCard = UiKit.card(this, 18);
+        body.addView(endpointCard, UiKit.matchWrapTop(this, 18));
         LinearLayout endpointHeader = new LinearLayout(this);
         endpointHeader.setOrientation(LinearLayout.HORIZONTAL);
         endpointHeader.setGravity(Gravity.CENTER_VERTICAL);
-        TextView endpointTitle = UiKit.label(this, "Endpoint Supabase", 12f,
+        TextView endpointTitle = UiKit.label(this, "Conexão Supabase", 15f,
                 UiKit.TEXT_PRIMARY, true);
-        endpointTitle.setSingleLine(true);
-        endpointTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         endpointHeader.addView(endpointTitle, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        endpointHeader.addView(UiKit.successBadge(this, "HTTPS OK"));
+        endpointHeader.addView(UiKit.accentBadge(this, "HTTPS"));
         endpointCard.addView(endpointHeader, UiKit.matchWrap());
 
-        TextView endpointPath = UiKit.label(this, "/functions/v1/license-admin", 10f,
+        TextView endpointLabel = UiKit.label(this, "Endpoint do serviço de emissão", 11f,
                 UiKit.TEXT_MUTED, false);
+        endpointCard.addView(endpointLabel, UiKit.matchWrapTop(this, 13));
+        TextView endpointPath = UiKit.label(this, "/functions/v1/license-admin", 11f,
+                UiKit.TEXT_SECONDARY, false);
         endpointPath.setTypeface(Typeface.MONOSPACE, Typeface.NORMAL);
-        endpointPath.setSingleLine(true);
-        endpointPath.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        endpointCard.addView(endpointPath, UiKit.matchWrapTop(this, 6));
+        endpointPath.setLineSpacing(UiKit.dp(this, 1), 1f);
+        endpointPath.setPadding(UiKit.dp(this, 11), UiKit.dp(this, 10),
+                UiKit.dp(this, 11), UiKit.dp(this, 10));
+        endpointPath.setBackground(UiKit.box(this, UiKit.BG_INPUT,
+                UiKit.BORDER, 1, 8));
+        endpointCard.addView(endpointPath, UiKit.matchWrapTop(this, 7));
 
+        LinearLayout notice = new LinearLayout(this);
+        notice.setOrientation(LinearLayout.HORIZONTAL);
+        notice.setGravity(Gravity.TOP);
+        notice.setPadding(UiKit.dp(this, 12), UiKit.dp(this, 11),
+                UiKit.dp(this, 12), UiKit.dp(this, 11));
+        notice.setBackground(UiKit.box(this, UiKit.BG_CARD, UiKit.BORDER, 1, 9));
+        ImageView shield = new ImageView(this);
+        shield.setImageResource(R.drawable.ic_shield);
+        shield.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        shield.setColorFilter(UiKit.TEXT_SECONDARY, PorterDuff.Mode.SRC_IN);
+        LinearLayout.LayoutParams shieldParams = new LinearLayout.LayoutParams(
+                UiKit.dp(this, 16), UiKit.dp(this, 16));
+        shieldParams.topMargin = UiKit.dp(this, 1);
+        notice.addView(shield, shieldParams);
         TextView tokenCopy = UiKit.label(this,
-                "O token administrativo é solicitado a cada emissão e nunca é salvo no celular.",
-                10f, UiKit.TEXT_SECONDARY, false);
-        tokenCopy.setLineSpacing(UiKit.dp(this, 1), 1f);
-        tokenCopy.setMaxLines(2);
-        tokenCopy.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        endpointCard.addView(tokenCopy, UiKit.matchWrapTop(this, 5));
+                "Token efêmero: solicitado a cada emissão, usado somente durante a sessão e nunca salvo no aparelho.",
+                11f, UiKit.TEXT_MUTED, false);
+        tokenCopy.setLineSpacing(UiKit.dp(this, 2), 1f);
+        LinearLayout.LayoutParams tokenCopyParams = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tokenCopyParams.leftMargin = UiKit.dp(this, 10);
+        notice.addView(tokenCopy, tokenCopyParams);
+        endpointCard.addView(notice, UiKit.matchWrapTop(this, 13));
 
-        LinearLayout plansCard = UiKit.card(this, 12);
-        body.addView(plansCard, UiKit.matchWrapTop(this, 12));
-        plansCard.addView(UiKit.label(this, "Selecione o plano", 12.5f,
-                UiKit.TEXT_PRIMARY, true));
-        final String[] badges = {"7D", "1M", "3M", "6M", "1A"};
-        final String[] details = {
-                "7 dias a partir da primeira ativação",
-                "1 mês de calendário",
-                "3 meses de calendário",
-                "6 meses de calendário",
-                "12 meses de calendário"
-        };
+        LinearLayout plansCard = UiKit.card(this, compactPlans ? 12 : 18);
+        body.addView(plansCard, UiKit.matchWrapTop(this, 14));
+        LinearLayout plansHeader = new LinearLayout(this);
+        plansHeader.setOrientation(LinearLayout.HORIZONTAL);
+        plansHeader.setGravity(Gravity.CENTER_VERTICAL);
+        TextView plansTitle = UiKit.label(this, "Plano da licença", 15f,
+                UiKit.TEXT_PRIMARY, true);
+        plansHeader.addView(plansTitle, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        onlineSelectedPlanTv = UiKit.accentBadge(this,
+                OnlineLicensePlans.labelAt(selectedOnlinePlan).toUpperCase(Locale.US));
+        plansHeader.addView(onlineSelectedPlanTv);
+        plansCard.addView(plansHeader, UiKit.matchWrap());
+
+        LinearLayout plansRow = new LinearLayout(this);
+        plansRow.setOrientation(LinearLayout.HORIZONTAL);
+        String[] planDetails = {"Trial", "1 mês", "3 meses", "6 meses", "12 meses"};
         for (int i = 0; i < OnlineLicensePlans.count(); i++) {
             final int planIndex = i;
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(UiKit.dp(this, 10), UiKit.dp(this, 8),
-                    UiKit.dp(this, 10), UiKit.dp(this, 8));
-            row.setClickable(true);
-            row.setFocusable(true);
-
-            TextView badge = UiKit.label(this, badges[i], 10f, UiKit.ACCENT, true);
-            badge.setGravity(Gravity.CENTER);
-            badge.setSingleLine(true);
-            badge.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            row.addView(badge, new LinearLayout.LayoutParams(
-                    UiKit.dp(this, 38), UiKit.dp(this, 32)));
-
-            LinearLayout description = new LinearLayout(this);
-            description.setOrientation(LinearLayout.VERTICAL);
-            description.setPadding(UiKit.dp(this, 9), 0, UiKit.dp(this, 5), 0);
-            TextView planTitle = UiKit.label(this,
-                    "Plano " + OnlineLicensePlans.labelAt(i), 11.5f,
-                    UiKit.TEXT_PRIMARY, true);
-            planTitle.setSingleLine(true);
-            planTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            TextView planDetail = UiKit.label(this, details[i], 9.5f,
+            LinearLayout tile = new LinearLayout(this);
+            tile.setOrientation(LinearLayout.VERTICAL);
+            tile.setGravity(Gravity.CENTER);
+            tile.setPadding(UiKit.dp(this, 2), UiKit.dp(this, 7),
+                    UiKit.dp(this, 2), UiKit.dp(this, 7));
+            tile.setClickable(true);
+            tile.setFocusable(true);
+            tile.setContentDescription("Plano " + OnlineLicensePlans.labelAt(i)
+                    + ", " + planDetails[i]);
+            TextView planLabel = UiKit.label(this, OnlineLicensePlans.labelAt(i),
+                    compactPlans ? 9.5f : 10.5f, UiKit.TEXT_PRIMARY, true);
+            planLabel.setSingleLine(true);
+            planLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            planLabel.setGravity(Gravity.CENTER);
+            TextView detailLabel = UiKit.label(this, planDetails[i],
+                    compactPlans ? 8f : 8.5f,
                     UiKit.TEXT_MUTED, false);
-            planDetail.setMaxLines(2);
-            planDetail.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            description.addView(planTitle);
-            description.addView(planDetail, UiKit.matchWrapTop(this, 2));
-            row.addView(description, new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-            TextView code = UiKit.label(this, OnlineLicensePlans.codeAt(i), 10f,
-                    UiKit.TEXT_MUTED, false);
-            code.setTypeface(Typeface.MONOSPACE, Typeface.NORMAL);
-            code.setSingleLine(true);
-            code.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            row.addView(code);
-            onlinePlanRows[i] = row;
-            onlinePlanBadges[i] = badge;
-            onlinePlanCodes[i] = code;
-            row.setOnClickListener(new View.OnClickListener() {
+            detailLabel.setSingleLine(true);
+            detailLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            detailLabel.setGravity(Gravity.CENTER);
+            tile.addView(planLabel);
+            tile.addView(detailLabel, UiKit.matchWrapTop(this, 5));
+            onlinePlanRows[i] = tile;
+            onlinePlanBadges[i] = planLabel;
+            onlinePlanCodes[i] = detailLabel;
+            tile.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View view) {
                     selectedOnlinePlan = planIndex;
                     refreshOnlinePlanStyles();
                 }
             });
-            plansCard.addView(row, UiKit.matchWrapTop(this, i == 0 ? 9 : 6));
+            LinearLayout.LayoutParams planParams = new LinearLayout.LayoutParams(0,
+                    UiKit.dp(this, compactPlans ? 60 : 62), 1f);
+            if (i > 0) planParams.leftMargin = UiKit.dp(this, compactPlans ? 3 : 5);
+            plansRow.addView(tile, planParams);
         }
-        refreshOnlinePlanStyles();
-        onlineAuthorizeButton = UiKit.primaryButton(this, "Autorizar emissão", 40);
+        plansCard.addView(plansRow, UiKit.matchWrapTop(this, 15));
+        onlineAuthorizeButton = UiKit.primaryButton(this, "Emitir licença online", 43);
         onlineAuthorizeButton.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View view) {
                 showOnlineLicenseDialog(selectedOnlinePlan);
             }
         });
-        plansCard.addView(onlineAuthorizeButton, UiKit.matchWrapTop(this, 10));
+        plansCard.addView(onlineAuthorizeButton, UiKit.matchWrapTop(this, 14));
+        TextView authorizeHint = UiKit.label(this,
+                "A validade começa na primeira ativação online.", 10f,
+                UiKit.TEXT_MUTED, false);
+        plansCard.addView(authorizeHint, UiKit.matchWrapTop(this, 9));
+        refreshOnlinePlanStyles();
 
-        LinearLayout lastCard = UiKit.highlightGlowCard(this, 12);
-        body.addView(lastCard, UiKit.matchWrapTop(this, 12));
+        LinearLayout lastCard = UiKit.card(this, 18);
+        body.addView(lastCard, UiKit.matchWrapTop(this, 14));
         LinearLayout lastHeader = new LinearLayout(this);
         lastHeader.setOrientation(LinearLayout.HORIZONTAL);
         lastHeader.setGravity(Gravity.CENTER_VERTICAL);
-        TextView lastTitle = UiKit.label(this, "ÚLTIMA LICENÇA ONLINE", 10.5f,
+        TextView lastTitle = UiKit.label(this, "Última licença da sessão", 15f,
                 UiKit.TEXT_PRIMARY, true);
         lastTitle.setSingleLine(true);
         lastTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         lastHeader.addView(lastTitle, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        onlineLastBadgeTv = UiKit.accentBadge(this, "ONLINE");
+        onlineLastBadgeTv = UiKit.accentBadge(this, "SESSÃO");
         lastHeader.addView(onlineLastBadgeTv);
         lastCard.addView(lastHeader, UiKit.matchWrap());
 
-        onlineLastStatusTv = UiKit.label(this, "", 10.5f,
-                UiKit.TEXT_SECONDARY, false);
-        onlineLastStatusTv.setMaxLines(2);
+        onlineLastEmptyIcon = new ImageView(this);
+        onlineLastEmptyIcon.setImageResource(R.drawable.ic_key);
+        onlineLastEmptyIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        onlineLastEmptyIcon.setColorFilter(UiKit.TEXT_SECONDARY, PorterDuff.Mode.SRC_IN);
+        LinearLayout.LayoutParams emptyIconParams = new LinearLayout.LayoutParams(
+                UiKit.dp(this, 26), UiKit.dp(this, 26));
+        emptyIconParams.gravity = Gravity.CENTER_HORIZONTAL;
+        emptyIconParams.topMargin = UiKit.dp(this, 17);
+        lastCard.addView(onlineLastEmptyIcon, emptyIconParams);
+        onlineLastEmptyTitleTv = UiKit.label(this, "Nenhuma licença emitida", 13f,
+                UiKit.TEXT_PRIMARY, true);
+        onlineLastEmptyTitleTv.setGravity(Gravity.CENTER);
+        lastCard.addView(onlineLastEmptyTitleTv, UiKit.matchWrapTop(this, 10));
+        onlineLastStatusTv = UiKit.label(this, "", 11f,
+                UiKit.TEXT_MUTED, false);
+        onlineLastStatusTv.setGravity(Gravity.CENTER);
+        onlineLastStatusTv.setMaxLines(3);
         onlineLastStatusTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        onlineLastStatusTv.setPadding(0, UiKit.dp(this, 5), 0, UiKit.dp(this, 8));
         lastCard.addView(onlineLastStatusTv, UiKit.matchWrapTop(this, 4));
+
         onlineLastKeyTv = new TextView(this);
         onlineLastKeyTv.setSingleLine(true);
         onlineLastKeyTv.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
@@ -1153,20 +1259,20 @@ public final class MainActivity extends Activity {
         onlineLastKeyTv.setTextIsSelectable(true);
         onlineLastKeyTv.setGravity(Gravity.CENTER);
         onlineLastKeyTv.setBackground(UiKit.box(this, UiKit.BG_INPUT,
-                UiKit.BORDER_STRONG, 1, 12));
-        onlineLastKeyTv.setPadding(UiKit.dp(this, 10), UiKit.dp(this, 8),
-                UiKit.dp(this, 10), UiKit.dp(this, 8));
-        lastCard.addView(onlineLastKeyTv, UiKit.matchWrapTop(this, 8));
+                UiKit.BORDER_STRONG, 1, 9));
+        onlineLastKeyTv.setPadding(UiKit.dp(this, 10), UiKit.dp(this, 10),
+                UiKit.dp(this, 10), UiKit.dp(this, 10));
+        lastCard.addView(onlineLastKeyTv, UiKit.matchWrapTop(this, 4));
 
         onlineLastActions = new LinearLayout(this);
         onlineLastActions.setOrientation(LinearLayout.HORIZONTAL);
-        Button copyOnline = UiKit.secondaryButton(this, "Copiar", 34);
+        Button copyOnline = UiKit.secondaryButton(this, "Copiar", 40);
         copyOnline.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View view) {
                 if (onlineLastKeyTv != null) copyKey(onlineLastKeyTv.getText().toString());
             }
         });
-        Button shareOnline = UiKit.successButton(this, "WhatsApp", 34);
+        Button shareOnline = UiKit.successButton(this, "WhatsApp", 40);
         shareOnline.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View view) {
                 if (lastOnlineLicenseKey != null && OnlineLicensePlans.isSupported(lastOnlinePlanCode)) {
@@ -1178,7 +1284,7 @@ public final class MainActivity extends Activity {
         onlineLastActions.addView(copyOnline, UiKit.weightWrap(1f));
         onlineLastActions.addView(UiKit.spacer(this, 8, 1));
         onlineLastActions.addView(shareOnline, UiKit.weightWrap(1f));
-        lastCard.addView(onlineLastActions, UiKit.matchWrapTop(this, 8));
+        lastCard.addView(onlineLastActions, UiKit.matchWrapTop(this, 10));
         refreshOnlineSummary();
         return scroll;
     }
@@ -1187,19 +1293,20 @@ public final class MainActivity extends Activity {
         for (int i = 0; i < onlinePlanRows.length; i++) {
             if (onlinePlanRows[i] == null) continue;
             boolean selected = i == selectedOnlinePlan;
-            onlinePlanRows[i].setBackground(UiKit.rippleBox(this,
-                    selected ? Color.parseColor("#2e909292") : UiKit.BG_INPUT,
-                    selected ? Color.parseColor("#56c8caca") : UiKit.BORDER,
-                    1, 12, false));
-            onlinePlanBadges[i].setTextColor(selected ? UiKit.ACCENT : UiKit.TEXT_SECONDARY);
-            onlinePlanBadges[i].setBackground(UiKit.box(this,
-                    selected ? Color.parseColor("#47c8caca") : UiKit.BG_ELEVATED,
-                    selected ? Color.parseColor("#56c8caca") : UiKit.BORDER_STRONG,
-                    1, 8));
-            onlinePlanCodes[i].setTextColor(selected ? UiKit.ACCENT : UiKit.TEXT_MUTED);
+            onlinePlanRows[i].setBackground(selected
+                    ? UiKit.box(this, UiKit.ACCENT, UiKit.ACCENT, 0, 9)
+                    : UiKit.rippleBox(this, UiKit.BG_INPUT,
+                            UiKit.BORDER_STRONG, 1, 9, false));
+            onlinePlanBadges[i].setTextColor(selected ? UiKit.ON_ACCENT : UiKit.TEXT_PRIMARY);
+            onlinePlanCodes[i].setTextColor(selected ? UiKit.ON_ACCENT : UiKit.TEXT_MUTED);
+        }
+        if (onlineSelectedPlanTv != null && selectedOnlinePlan >= 0
+                && selectedOnlinePlan < OnlineLicensePlans.count()) {
+            onlineSelectedPlanTv.setText(
+                    OnlineLicensePlans.labelAt(selectedOnlinePlan).toUpperCase(Locale.US));
         }
         if (onlineAuthorizeButton != null) {
-            onlineAuthorizeButton.setText("Autorizar emissão");
+            onlineAuthorizeButton.setText("Emitir licença online");
         }
     }
 
@@ -1207,8 +1314,16 @@ public final class MainActivity extends Activity {
         refreshOnlinePlanStyles();
         if (onlineLastStatusTv == null || onlineLastKeyTv == null || onlineLastActions == null) return;
         if (lastOnlineLicenseKey == null || !OnlineLicensePlans.isSupported(lastOnlinePlanCode)) {
-            onlineLastStatusTv.setText("Nenhuma licença emitida nesta sessão.");
-            if (onlineLastBadgeTv != null) onlineLastBadgeTv.setText("ONLINE");
+            onlineLastStatusTv.setText("A última emissão ficará disponível aqui para copiar ou compartilhar.");
+            onlineLastStatusTv.setGravity(Gravity.CENTER);
+            if (onlineLastEmptyIcon != null) onlineLastEmptyIcon.setVisibility(View.VISIBLE);
+            if (onlineLastEmptyTitleTv != null) onlineLastEmptyTitleTv.setVisibility(View.VISIBLE);
+            if (onlineLastBadgeTv != null) {
+                onlineLastBadgeTv.setText("SESSÃO");
+                onlineLastBadgeTv.setTextColor(UiKit.TEXT_SECONDARY);
+                onlineLastBadgeTv.setBackground(UiKit.box(this, UiKit.BG_CARD,
+                        UiKit.BORDER_STRONG, 1, 5));
+            }
             onlineLastKeyTv.setVisibility(View.GONE);
             onlineLastActions.setVisibility(View.GONE);
             return;
@@ -1216,7 +1331,15 @@ public final class MainActivity extends Activity {
         String planLabel = OnlineLicensePlans.labelForCode(lastOnlinePlanCode);
         onlineLastStatusTv.setText("Plano " + planLabel
                 + " • validade a partir da primeira ativação");
-        if (onlineLastBadgeTv != null) onlineLastBadgeTv.setText("Plano " + planLabel);
+        onlineLastStatusTv.setGravity(Gravity.LEFT);
+        if (onlineLastEmptyIcon != null) onlineLastEmptyIcon.setVisibility(View.GONE);
+        if (onlineLastEmptyTitleTv != null) onlineLastEmptyTitleTv.setVisibility(View.GONE);
+        if (onlineLastBadgeTv != null) {
+            onlineLastBadgeTv.setText("EMITIDA");
+            onlineLastBadgeTv.setTextColor(UiKit.SUCCESS);
+            onlineLastBadgeTv.setBackground(UiKit.box(this, UiKit.SUCCESS_BG,
+                    UiKit.SUCCESS_BORDER, 1, 5));
+        }
         onlineLastKeyTv.setText(lastOnlineLicenseKey);
         onlineLastKeyTv.setVisibility(View.VISIBLE);
         onlineLastActions.setVisibility(View.VISIBLE);
@@ -1276,7 +1399,7 @@ public final class MainActivity extends Activity {
             planSpinner.setAdapter(planAdapter);
             planSpinner.setSelection(defaultPlanIndex);
             planSpinner.setBackground(UiKit.box(this, UiKit.BG_INPUT,
-                    UiKit.BORDER_STRONG, 1, 99));
+                    UiKit.BORDER_STRONG, 1, 9));
             planSpinner.setPadding(UiKit.dp(this, 12), UiKit.dp(this, 4),
                     UiKit.dp(this, 12), UiKit.dp(this, 4));
             content.addView(planSpinner, UiKit.matchWrapTop(this, 6));
@@ -1521,143 +1644,168 @@ public final class MainActivity extends Activity {
         scroll.setBackgroundColor(Color.TRANSPARENT);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        int padding = UiKit.dp(this, 16);
-        body.setPadding(padding, UiKit.dp(this, 8), padding, UiKit.dp(this, 20));
+        int padding = UiKit.dp(this, 20);
+        body.setPadding(padding, UiKit.dp(this, 22), padding, UiKit.dp(this, 26));
         scroll.addView(body, UiKit.matchWrap());
 
-        LinearLayout homeHeader = new LinearLayout(this);
-        homeHeader.setOrientation(LinearLayout.HORIZONTAL);
-        homeHeader.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout homeTitle = new LinearLayout(this);
-        homeTitle.setOrientation(LinearLayout.VERTICAL);
-        TextView homeBrand = UiKit.label(this, "WAS Keygen", 18f, UiKit.TEXT_PRIMARY, true);
-        homeBrand.setSingleLine(true);
-        homeBrand.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        android.text.SpannableString brand = new android.text.SpannableString("WAS Keygen");
-        brand.setSpan(new android.text.style.ForegroundColorSpan(UiKit.TEXT_SECONDARY),
-                4, brand.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        homeBrand.setText(brand);
-        homeTitle.addView(homeBrand);
+        TextView homeEyebrow = UiKit.label(this, "VISÃO GERAL", 10f,
+                UiKit.TEXT_MUTED, false);
+        homeEyebrow.setLetterSpacing(0.16f);
+        body.addView(homeEyebrow, UiKit.matchWrap());
+        TextView homeTitle = UiKit.label(this, "Suas licenças, em dia.", 27f,
+                UiKit.TEXT_PRIMARY, true);
+        homeTitle.setLetterSpacing(-0.04f);
+        body.addView(homeTitle, UiKit.matchWrapTop(this, 8));
         TextView homeSubtitle = UiKit.label(this,
-                "Online + offline  •  Cofre AES-256", 10.5f, UiKit.TEXT_SECONDARY, false);
-        homeSubtitle.setSingleLine(true);
-        homeSubtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        homeTitle.addView(homeSubtitle, UiKit.matchWrapTop(this, 1));
-        homeHeader.addView(homeTitle, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        LinearLayout homeActions = new LinearLayout(this);
-        homeActions.setOrientation(LinearLayout.HORIZONTAL);
-        homeActions.setGravity(Gravity.CENTER_VERTICAL);
-        FrameLayout settingsAction = iconActionButton(R.drawable.ic_nav_settings,
-                "Abrir ajustes", new View.OnClickListener() {
-                    @Override public void onClick(View view) { selectTab(TAB_SETTINGS); }
-                });
-        FrameLayout lockAction = iconActionButton(R.drawable.ic_lock,
-                "Bloquear cofre", new View.OnClickListener() {
-                    @Override public void onClick(View view) { showLocked(); }
-                });
-        homeActions.addView(settingsAction, new LinearLayout.LayoutParams(
-                UiKit.dp(this, 32), UiKit.dp(this, 32)));
-        LinearLayout.LayoutParams lockParams = new LinearLayout.LayoutParams(
-                UiKit.dp(this, 32), UiKit.dp(this, 32));
-        lockParams.leftMargin = UiKit.dp(this, 6);
-        homeActions.addView(lockAction, lockParams);
-        homeHeader.addView(homeActions, UiKit.matchWrap());
-        body.addView(homeHeader, UiKit.matchWrap());
+                "Gerencie emissões com clareza e controle.", 12f,
+                UiKit.TEXT_MUTED, false);
+        homeSubtitle.setLineSpacing(UiKit.dp(this, 1), 1f);
+        body.addView(homeSubtitle, UiKit.matchWrapTop(this, 3));
 
         LinearLayout modeRow = new LinearLayout(this);
         modeRow.setOrientation(LinearLayout.HORIZONTAL);
-        modeRow.setGravity(Gravity.CENTER_VERTICAL);
-        modeRow.addView(UiKit.activePill(this, "Offline"));
-        TextView onlineMode = UiKit.pill(this, "Online", UiKit.BG_PILL,
-                UiKit.BORDER, UiKit.TEXT_SECONDARY);
-        onlineMode.setOnClickListener(new View.OnClickListener() {
+        modeRow.setPadding(UiKit.dp(this, 4), UiKit.dp(this, 4),
+                UiKit.dp(this, 4), UiKit.dp(this, 4));
+        modeRow.setBackground(UiKit.box(this, UiKit.BG_CARD, UiKit.BORDER, 1, 11));
+        String[] modeLabels = {"Offline", "Online"};
+        int[] modeIcons = {R.drawable.ic_key, R.drawable.ic_nav_online};
+        for (int i = 0; i < modeLabels.length; i++) {
+            final int mode = i;
+            Button modeButton = new Button(this);
+            modeButton.setText(modeLabels[i]);
+            modeButton.setAllCaps(false);
+            modeButton.setSingleLine(true);
+            modeButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            modeButton.setTypeface(Typeface.DEFAULT, Typeface.NORMAL);
+            modeButton.setTextColor(UiKit.TEXT_MUTED);
+            modeButton.setMinWidth(0);
+            modeButton.setMinimumWidth(0);
+            modeButton.setMinHeight(0);
+            modeButton.setMinimumHeight(0);
+            modeButton.setStateListAnimator(null);
+            modeButton.setIncludeFontPadding(false);
+            modeButton.setGravity(Gravity.CENTER);
+            modeButton.setPadding(UiKit.dp(this, 5), 0, UiKit.dp(this, 5), 0);
+            modeButton.setCompoundDrawablePadding(UiKit.dp(this, 5));
+            Drawable modeIcon = getDrawable(modeIcons[i]).mutate();
+            modeIcon.setBounds(0, 0, UiKit.dp(this, 14), UiKit.dp(this, 14));
+            modeIcon.setColorFilter(UiKit.TEXT_MUTED, PorterDuff.Mode.SRC_IN);
+            modeButton.setCompoundDrawablesRelative(modeIcon, null, null, null);
+            modeButton.setBackground(UiKit.navIdleBackground(this));
+            modeButton.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View view) { selectHomeMode(mode); }
+            });
+            homeModeButtons[i] = modeButton;
+            LinearLayout.LayoutParams modeParams = new LinearLayout.LayoutParams(0,
+                    UiKit.dp(this, 38), 1f);
+            if (i > 0) modeParams.leftMargin = UiKit.dp(this, 4);
+            modeRow.addView(modeButton, modeParams);
+        }
+        body.addView(modeRow, UiKit.matchWrapTop(this, 18));
+
+        offlineHomeView = new LinearLayout(this);
+        offlineHomeView.setOrientation(LinearLayout.VERTICAL);
+        body.addView(offlineHomeView, UiKit.matchWrapTop(this, 12));
+
+        onlineHomeModeView = new LinearLayout(this);
+        onlineHomeModeView.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout onlineModeCard = UiKit.card(this, 18);
+        LinearLayout onlineModeHeading = new LinearLayout(this);
+        onlineModeHeading.setOrientation(LinearLayout.HORIZONTAL);
+        onlineModeHeading.setGravity(Gravity.CENTER_VERTICAL);
+        onlineModeHeading.addView(UiKit.label(this, "Emissão online", 15f,
+                UiKit.TEXT_PRIMARY, true), new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        onlineModeHeading.addView(UiKit.accentBadge(this, "HTTPS"));
+        onlineModeCard.addView(onlineModeHeading, UiKit.matchWrap());
+        TextView onlineModeDescription = UiKit.label(this,
+                "Selecione um plano e configure sua conexão na tela de licenças online.",
+                12f, UiKit.TEXT_MUTED, false);
+        onlineModeDescription.setLineSpacing(UiKit.dp(this, 2), 1f);
+        onlineModeCard.addView(onlineModeDescription, UiKit.matchWrapTop(this, 8));
+        Button onlineModeAction = UiKit.primaryButton(this, "Abrir Licenças Online", 43);
+        onlineModeAction.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View view) { selectTab(TAB_ONLINE); }
         });
-        LinearLayout.LayoutParams modeParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        modeParams.leftMargin = UiKit.dp(this, 6);
-        modeRow.addView(onlineMode, modeParams);
-        TextView batchMode = UiKit.pill(this, "Lote", UiKit.BG_PILL,
-                UiKit.BORDER, UiKit.TEXT_SECONDARY);
-        batchMode.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View view) { openBatchPicker(); }
-        });
-        LinearLayout.LayoutParams batchParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        batchParams.leftMargin = UiKit.dp(this, 6);
-        modeRow.addView(batchMode, batchParams);
-        verifiedPillTv = UiKit.successBadge(this, "SHA-256");
-        verifiedPillTv.setMaxWidth(UiKit.dp(this, 92));
-        LinearLayout.LayoutParams verifiedParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        verifiedParams.leftMargin = UiKit.dp(this, 6);
-        modeRow.addView(verifiedPillTv, verifiedParams);
-        body.addView(modeRow, UiKit.matchWrapTop(this, 12));
+        onlineModeCard.addView(onlineModeAction, UiKit.matchWrapTop(this, 12));
+        onlineHomeModeView.addView(onlineModeCard, UiKit.matchWrap());
+        body.addView(onlineHomeModeView, UiKit.matchWrapTop(this, 12));
+        selectHomeMode(homeEmissionMode);
 
-        LinearLayout statsCard = UiKit.glowCard(this, 14);
-        body.addView(statsCard, UiKit.matchWrapTop(this, 12));
+        LinearLayout statsCard = UiKit.card(this, 18);
+        offlineHomeView.addView(statsCard, UiKit.matchWrap());
 
-        LinearLayout remainingHeader = new LinearLayout(this);
-        remainingHeader.setOrientation(LinearLayout.HORIZONTAL);
-        remainingHeader.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout summaryTop = new LinearLayout(this);
+        summaryTop.setOrientation(LinearLayout.HORIZONTAL);
+        summaryTop.setGravity(Gravity.CENTER_VERTICAL);
+
+        LinearLayout remainColumn = new LinearLayout(this);
+        remainColumn.setOrientation(LinearLayout.VERTICAL);
         TextView remainingLabel = UiKit.label(this, "Chaves restantes", 11f,
-                UiKit.TEXT_SECONDARY, false);
+                UiKit.TEXT_MUTED, false);
         remainingLabel.setSingleLine(true);
         remainingLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        remainingHeader.addView(remainingLabel, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        nextPillTv = UiKit.activePill(this, "Próx. #2000 ↓");
-        nextPillTv.setMaxWidth(UiKit.dp(this, 110));
-        remainingHeader.addView(nextPillTv);
-        statsCard.addView(remainingHeader, UiKit.matchWrap());
-
-        statRemainTv = UiKit.label(this, "0", 28f, UiKit.TEXT_PRIMARY, true);
+        remainColumn.addView(remainingLabel);
+        statRemainTv = UiKit.label(this, "0", 43f, UiKit.TEXT_PRIMARY, true);
         statRemainTv.setIncludeFontPadding(false);
         statRemainTv.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        statsCard.addView(statRemainTv, UiKit.matchWrapTop(this, 5));
+        statRemainTv.setLetterSpacing(-0.045f);
+        remainColumn.addView(statRemainTv, UiKit.matchWrapTop(this, 5));
+        summaryTop.addView(remainColumn, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        LinearLayout nextColumn = new LinearLayout(this);
+        nextColumn.setOrientation(LinearLayout.VERTICAL);
+        nextColumn.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        TextView nextLabel = UiKit.label(this, "Próxima chave", 11f,
+                UiKit.TEXT_MUTED, false);
+        nextLabel.setGravity(Gravity.RIGHT);
+        nextColumn.addView(nextLabel);
+        nextPillTv = UiKit.label(this, "#2000 ↓", 16f, UiKit.TEXT_PRIMARY, true);
+        nextPillTv.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        nextPillTv.setSingleLine(true);
+        nextPillTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        nextColumn.addView(nextPillTv, UiKit.matchWrapTop(this, 7));
+        summaryTop.addView(nextColumn, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        statsCard.addView(summaryTop, UiKit.matchWrap());
 
         FrameLayout progressTrack = new FrameLayout(this);
-        progressTrack.setBackground(UiKit.box(this, UiKit.ACCENT_DEEP, 0, 0, 99));
+        progressTrack.setBackground(UiKit.box(this, UiKit.BORDER, 0, 0, 3));
         LinearLayout.LayoutParams trackParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 6));
-        trackParams.topMargin = UiKit.dp(this, 10);
+                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 4));
+        trackParams.topMargin = UiKit.dp(this, 19);
         statsCard.addView(progressTrack, trackParams);
 
         progressFill = new View(this);
-        progressFill.setBackground(UiKit.gradientBox(this,
-                new int[] {UiKit.ACCENT_DARK, UiKit.ACCENT}, 0, 0, 99));
+        progressFill.setBackground(UiKit.box(this, UiKit.ACCENT, 0, 0, 3));
         progressTrack.addView(progressFill, new FrameLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.MATCH_PARENT));
 
         LinearLayout metrics = new LinearLayout(this);
         metrics.setOrientation(LinearLayout.HORIZONTAL);
-        statsCard.addView(metrics, UiKit.matchWrapTop(this, 10));
-        statTotalTv = addKpi(metrics, "Total");
-        LinearLayout.LayoutParams metricGap = UiKit.matchWrap();
-        metricGap.width = UiKit.dp(this, 6);
-        metrics.addView(new View(this), metricGap);
+        statsCard.addView(metrics, UiKit.matchWrapTop(this, 16));
+        statTotalTv = addKpi(metrics, "Total do lote");
         statIssuedTv = addKpi(metrics, "Emitidas");
-        LinearLayout.LayoutParams secondGap = UiKit.matchWrap();
-        secondGap.width = UiKit.dp(this, 6);
-        metrics.addView(new View(this), secondGap);
+        orderPillTv = addKpi(metrics, "Ordem de emissão");
 
-        LinearLayout orderMetric = new LinearLayout(this);
-        orderMetric.setOrientation(LinearLayout.VERTICAL);
-        orderMetric.setGravity(Gravity.CENTER);
-        orderMetric.setBackground(UiKit.box(this, UiKit.BG_INPUT, UiKit.BORDER, 1, 12));
-        orderMetric.setPadding(UiKit.dp(this, 7), UiKit.dp(this, 7),
-                UiKit.dp(this, 7), UiKit.dp(this, 7));
-        orderMetric.addView(UiKit.label(this, "Ordem", 9.5f, UiKit.TEXT_MUTED, false));
-        orderPillTv = UiKit.label(this, "#2000 ↓", 11.5f, UiKit.TEXT_PRIMARY, true);
-        orderPillTv.setGravity(Gravity.CENTER);
-        orderPillTv.setSingleLine(true);
-        orderPillTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        orderMetric.addView(orderPillTv, UiKit.matchWrapTop(this, 2));
-        metrics.addView(orderMetric, UiKit.weightWrap(1f));
+        LinearLayout batchStatusRow = new LinearLayout(this);
+        batchStatusRow.setOrientation(LinearLayout.HORIZONTAL);
+        batchStatusRow.setGravity(Gravity.CENTER_VERTICAL);
+        verifiedPillTv = UiKit.accentBadge(this, "Lote importado");
+        batchStatusRow.addView(verifiedPillTv, UiKit.matchWrap());
+        TextView batchHint = UiKit.label(this,
+                "Lote e emissões protegidos neste aparelho.", 10f,
+                UiKit.TEXT_MUTED, false);
+        batchHint.setSingleLine(true);
+        batchHint.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams batchHintParams = UiKit.matchWrap();
+        batchHintParams.leftMargin = UiKit.dp(this, 8);
+        batchStatusRow.addView(batchHint, batchHintParams);
+        statsCard.addView(batchStatusRow, UiKit.matchWrapTop(this, 16));
 
-        LinearLayout issueCard = UiKit.card(this, 12);
-        body.addView(issueCard, UiKit.matchWrapTop(this, 12));
+        LinearLayout issueCard = UiKit.card(this, 18);
+        offlineHomeView.addView(issueCard, UiKit.matchWrapTop(this, 14));
         LinearLayout issueHeading = new LinearLayout(this);
         issueHeading.setOrientation(LinearLayout.HORIZONTAL);
         issueHeading.setGravity(Gravity.CENTER_VERTICAL);
@@ -1680,8 +1828,8 @@ public final class MainActivity extends Activity {
         });
         issueCard.addView(generateBtn, UiKit.matchWrapTop(this, 8));
 
-        resultCard = UiKit.highlightGlowCard(this, 12);
-        body.addView(resultCard, UiKit.matchWrapTop(this, 12));
+        resultCard = UiKit.card(this, 14);
+        offlineHomeView.addView(resultCard, UiKit.matchWrapTop(this, 14));
 
         LinearLayout resultHeader = new LinearLayout(this);
         resultHeader.setOrientation(LinearLayout.HORIZONTAL);
@@ -1759,26 +1907,34 @@ public final class MainActivity extends Activity {
         resultActions.addView(UiKit.spacer(this, 6, 1));
         resultActions.addView(shareResultButton, UiKit.weightWrap(1f));
 
-        LinearLayout chartCard = UiKit.card(this, 12);
-        body.addView(chartCard, UiKit.matchWrapTop(this, 12));
+        LinearLayout chartCard = UiKit.card(this, 18);
+        body.addView(chartCard, UiKit.matchWrapTop(this, 14));
         LinearLayout chartTitle = new LinearLayout(this);
         chartTitle.setOrientation(LinearLayout.HORIZONTAL);
         chartTitle.setGravity(Gravity.CENTER_VERTICAL);
-        TextView chartTitleTv = UiKit.label(this, "Emissões", 12.5f,
+        TextView chartTitleTv = UiKit.label(this, "Emissões", 15f,
                 UiKit.TEXT_PRIMARY, true);
         chartTitleTv.setSingleLine(true);
         chartTitleTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
         chartTitle.addView(chartTitleTv, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        chartCountTv = UiKit.label(this, "0 no período", 11f,
+                UiKit.TEXT_MUTED, false);
+        chartCountTv.setSingleLine(true);
+        chartTitle.addView(chartCountTv);
+        chartCard.addView(chartTitle, UiKit.matchWrap());
+
+        LinearLayout chartPeriods = new LinearLayout(this);
+        chartPeriods.setOrientation(LinearLayout.HORIZONTAL);
         String[] rangeLabels = {"7D", "1M", "6M", "1A"};
         for (int i = 0; i < rangeLabels.length; i++) {
             final int rangeIndex = i;
-            TextView rangeButton = UiKit.label(this, rangeLabels[i], 9.5f,
+            TextView rangeButton = UiKit.label(this, rangeLabels[i], 10f,
                     UiKit.TEXT_MUTED, true);
             rangeButton.setGravity(Gravity.CENTER);
-            rangeButton.setPadding(UiKit.dp(this, 8), UiKit.dp(this, 3),
-                    UiKit.dp(this, 8), UiKit.dp(this, 3));
-            rangeButton.setMinHeight(UiKit.dp(this, 24));
+            rangeButton.setPadding(UiKit.dp(this, 9), UiKit.dp(this, 6),
+                    UiKit.dp(this, 9), UiKit.dp(this, 6));
+            rangeButton.setMinHeight(UiKit.dp(this, 28));
             rangeButton.setClickable(true);
             rangeButton.setFocusable(true);
             rangeButton.setOnClickListener(new View.OnClickListener() {
@@ -1786,53 +1942,67 @@ public final class MainActivity extends Activity {
             });
             chartRangeButtons[i] = rangeButton;
             LinearLayout.LayoutParams rangeParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, UiKit.dp(this, 24));
-            if (i > 0) rangeParams.leftMargin = UiKit.dp(this, 4);
-            chartTitle.addView(rangeButton, rangeParams);
+                    ViewGroup.LayoutParams.WRAP_CONTENT, UiKit.dp(this, 28));
+            if (i > 0) rangeParams.leftMargin = UiKit.dp(this, 5);
+            chartPeriods.addView(rangeButton, rangeParams);
         }
-        chartCard.addView(chartTitle, UiKit.matchWrap());
+        chartCard.addView(chartPeriods, UiKit.matchWrapTop(this, 14));
 
-        LinearLayout chartInfoRow = new LinearLayout(this);
+        chartInfoRow = new LinearLayout(this);
         chartInfoRow.setOrientation(LinearLayout.HORIZONTAL);
         chartInfoRow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout chartInfo = new LinearLayout(this);
         chartInfo.setOrientation(LinearLayout.HORIZONTAL);
         chartInfo.setGravity(Gravity.CENTER_VERTICAL);
-        chartInfo.setPadding(UiKit.dp(this, 9), UiKit.dp(this, 5),
-                UiKit.dp(this, 9), UiKit.dp(this, 5));
-        chartInfo.setBackground(UiKit.box(this, UiKit.BG_ELEVATED,
-                UiKit.BORDER_STRONG, 1, 12));
+        chartInfo.setPadding(UiKit.dp(this, 10), UiKit.dp(this, 7),
+                UiKit.dp(this, 10), UiKit.dp(this, 7));
+        chartInfo.setBackground(UiKit.box(this, UiKit.BG_CARD,
+                UiKit.BORDER, 1, 9));
         LinearLayout chartInfoCopy = new LinearLayout(this);
         chartInfoCopy.setOrientation(LinearLayout.VERTICAL);
         chartInfoLabelTv = UiKit.label(this, "", 9.5f, UiKit.TEXT_MUTED, false);
         chartInfoLabelTv.setSingleLine(true);
         chartInfoLabelTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        chartInfoValueTv = UiKit.label(this, "0 emissões", 11.5f, UiKit.TEXT_PRIMARY, true);
+        chartInfoValueTv = UiKit.label(this, "0 emissões", 11.5f,
+                UiKit.TEXT_PRIMARY, true);
         chartInfoValueTv.setSingleLine(true);
         chartInfoValueTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
         chartInfoCopy.addView(chartInfoLabelTv);
-        chartInfoCopy.addView(chartInfoValueTv, UiKit.matchWrapTop(this, 1));
+        chartInfoCopy.addView(chartInfoValueTv, UiKit.matchWrapTop(this, 2));
         chartInfo.addView(chartInfoCopy, UiKit.weightWrap(1f));
         chartTrendTv = UiKit.accentBadge(this, "0%");
         LinearLayout.LayoutParams trendParams = UiKit.matchWrap();
-        trendParams.leftMargin = UiKit.dp(this, 7);
+        trendParams.leftMargin = UiKit.dp(this, 9);
         chartInfo.addView(chartTrendTv, trendParams);
         chartInfoRow.addView(chartInfo, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        chartHintTv = UiKit.label(this, "Toque nos pontos", 9.5f, UiKit.TEXT_MUTED, false);
+        chartHintTv = UiKit.label(this, "Toque no gráfico", 9.5f,
+                UiKit.TEXT_MUTED, false);
         chartHintTv.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         chartHintTv.setSingleLine(true);
         chartHintTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        chartInfoRow.addView(chartHintTv, UiKit.matchWrap());
-        chartCard.addView(chartInfoRow, UiKit.matchWrapTop(this, 8));
+        LinearLayout.LayoutParams hintParams = UiKit.matchWrap();
+        hintParams.leftMargin = UiKit.dp(this, 8);
+        chartInfoRow.addView(chartHintTv, hintParams);
+        chartInfoRow.setVisibility(View.GONE);
+        chartCard.addView(chartInfoRow, UiKit.matchWrapTop(this, 10));
 
         issuedChartView = new IssuedChartView(this);
         chartCard.addView(issuedChartView, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 92)));
+                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 132)));
         chartLabelsRow = new LinearLayout(this);
         chartLabelsRow.setOrientation(LinearLayout.HORIZONTAL);
         chartLabelsRow.setGravity(Gravity.CENTER_VERTICAL);
-        chartCard.addView(chartLabelsRow, UiKit.matchWrapTop(this, 2));
+        chartAxisStartTv = UiKit.label(this, "Há 6 meses", 9f,
+                UiKit.TEXT_MUTED, false);
+        chartAxisStartTv.setSingleLine(true);
+        chartAxisEndTv = UiKit.label(this, "Hoje", 9f,
+                UiKit.TEXT_MUTED, false);
+        chartAxisEndTv.setGravity(Gravity.RIGHT);
+        chartLabelsRow.addView(chartAxisStartTv, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        chartLabelsRow.addView(chartAxisEndTv, UiKit.matchWrap());
+        chartCard.addView(chartLabelsRow, UiKit.matchWrapTop(this, 6));
         setChartRange(chartRange);
 
         LinearLayout onlineCard = UiKit.featureCard(this, 14);
@@ -1865,20 +2035,61 @@ public final class MainActivity extends Activity {
     }
 
     private TextView addKpi(LinearLayout row, String title) {
+        final boolean separated = row.getChildCount() > 0;
         LinearLayout tile = new LinearLayout(this);
-        tile.setOrientation(LinearLayout.VERTICAL);
-        tile.setGravity(Gravity.CENTER);
-        tile.setBackground(UiKit.box(this, UiKit.BG_INPUT, UiKit.BORDER, 1, 12));
-        tile.setPadding(UiKit.dp(this, 5), UiKit.dp(this, 7),
-                UiKit.dp(this, 5), UiKit.dp(this, 7));
-        TextView value = UiKit.label(this, "0", 13f, UiKit.TEXT_PRIMARY, true);
-        value.setGravity(Gravity.CENTER);
+        tile.setOrientation(LinearLayout.HORIZONTAL);
+        tile.setGravity(Gravity.CENTER_VERTICAL);
+        if (separated) {
+            View divider = new View(this);
+            divider.setBackgroundColor(UiKit.BORDER);
+            tile.addView(divider, new LinearLayout.LayoutParams(
+                    UiKit.dp(this, 1), UiKit.dp(this, 36)));
+        }
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setGravity(Gravity.CENTER_VERTICAL);
+        if (separated) content.setPadding(UiKit.dp(this, 12), 0, 0, 0);
+        TextView value = UiKit.label(this, "0", 14f, UiKit.TEXT_PRIMARY, true);
+        value.setIncludeFontPadding(false);
+        value.setMaxLines(2);
+        value.setEllipsize(android.text.TextUtils.TruncateAt.END);
         TextView caption = UiKit.label(this, title, 9.5f, UiKit.TEXT_MUTED, false);
-        caption.setGravity(Gravity.CENTER);
-        tile.addView(value);
-        tile.addView(caption, UiKit.matchWrapTop(this, 2));
+        caption.setMaxLines(2);
+        caption.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        content.addView(value);
+        content.addView(caption, UiKit.matchWrapTop(this, 5));
+        tile.addView(content, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(tile, UiKit.weightWrap(1f));
         return value;
+    }
+
+    private void selectHomeMode(int mode) {
+        homeEmissionMode = mode == 1 ? 1 : 0;
+        if (offlineHomeView != null) {
+            offlineHomeView.setVisibility(homeEmissionMode == 0 ? View.VISIBLE : View.GONE);
+        }
+        if (onlineHomeModeView != null) {
+            onlineHomeModeView.setVisibility(homeEmissionMode == 1 ? View.VISIBLE : View.GONE);
+        }
+        for (int i = 0; i < homeModeButtons.length; i++) {
+            Button button = homeModeButtons[i];
+            if (button == null) continue;
+            boolean selected = i == homeEmissionMode;
+            button.setTextColor(selected ? UiKit.ON_ACCENT : UiKit.TEXT_MUTED);
+            button.setTypeface(Typeface.DEFAULT, selected ? Typeface.BOLD : Typeface.NORMAL);
+            button.setBackground(selected
+                    ? UiKit.box(this, UiKit.ACCENT, UiKit.ACCENT, 0, 7)
+                    : UiKit.navIdleBackground(this));
+            Drawable icon = button.getCompoundDrawablesRelative()[0];
+            if (icon != null) {
+                icon.mutate().setColorFilter(selected ? UiKit.ON_ACCENT : UiKit.TEXT_MUTED,
+                        PorterDuff.Mode.SRC_IN);
+            }
+            button.setSelected(selected);
+            button.setContentDescription((i == 0 ? "Offline" : "Online")
+                    + (selected ? ", selecionado" : ""));
+        }
     }
 
     private static final class ChartData {
@@ -1905,10 +2116,8 @@ public final class MainActivity extends Activity {
             if (button == null) continue;
             button.setTextColor(selected ? UiKit.TEXT_PRIMARY : UiKit.TEXT_MUTED);
             button.setBackground(selected
-                    ? UiKit.gradientBox(this,
-                            new int[] {Color.parseColor("#909292"), Color.parseColor("#555757")},
-                            Color.parseColor("#a6a8a8"), 1, 99)
-                    : UiKit.rippleBox(this, UiKit.BG_PILL, UiKit.BORDER, 1, 99, false));
+                    ? UiKit.box(this, UiKit.BORDER, UiKit.BORDER_STRONG, 1, 7)
+                    : UiKit.rippleBox(this, UiKit.BG_PILL, UiKit.BORDER, 1, 7, false));
         }
         refreshChartData(true);
     }
@@ -2005,25 +2214,14 @@ public final class MainActivity extends Activity {
         if (issuedChartView != null) {
             issuedChartView.setSeries(chartData.values, chartSelectedIndex);
         }
-        if (chartLabelsRow != null) {
-            chartLabelsRow.removeAllViews();
-            chartLabelViews.clear();
-            for (int i = 0; i < chartData.labels.length; i++) {
-                final int index = i;
-                TextView label = UiKit.label(this, chartData.labels[i], 9.5f,
-                        UiKit.TEXT_MUTED, false);
-                label.setGravity(Gravity.CENTER);
-                label.setSingleLine(true);
-                label.setClickable(true);
-                label.setFocusable(true);
-                label.setOnClickListener(new View.OnClickListener() {
-                    @Override public void onClick(View view) { selectChartPoint(index); }
-                });
-                chartLabelViews.add(label);
-                chartLabelsRow.addView(label, new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            }
+        int periodTotal = 0;
+        for (int value : chartData.values) periodTotal += value;
+        if (chartCountTv != null) chartCountTv.setText(periodTotal + " no período");
+        if (chartAxisStartTv != null) {
+            String[] starts = {"Há 7 dias", "Há 1 mês", "Há 6 meses", "Há 1 ano"};
+            chartAxisStartTv.setText(starts[chartRange]);
         }
+        if (chartAxisEndTv != null) chartAxisEndTv.setText("Hoje");
         updateChartSelection();
     }
 
@@ -2047,12 +2245,15 @@ public final class MainActivity extends Activity {
         int index = Math.max(0, Math.min(chartData.values.length - 1, chartSelectedIndex));
         if (chartInfoLabelTv != null) chartInfoLabelTv.setText(chartData.descriptions[index]);
         boolean hasEmissions = hasPositiveValue(chartData.values);
+        if (chartInfoRow != null) {
+            chartInfoRow.setVisibility(hasEmissions ? View.VISIBLE : View.GONE);
+        }
         if (chartInfoValueTv != null) {
             chartInfoValueTv.setText(chartData.values[index] + " emissões");
         }
         if (chartHintTv != null) {
             chartHintTv.setVisibility(hasEmissions ? View.VISIBLE : View.GONE);
-            if (hasEmissions) chartHintTv.setText("Toque nos pontos");
+            if (hasEmissions) chartHintTv.setText("Toque no gráfico");
         }
         if (chartTrendTv != null) {
             chartTrendTv.setVisibility(hasEmissions ? View.VISIBLE : View.GONE);
@@ -2069,14 +2270,8 @@ public final class MainActivity extends Activity {
             }
             chartTrendTv.setText(trend);
             chartTrendTv.setTextColor(UiKit.TEXT_SECONDARY);
-            chartTrendTv.setBackground(UiKit.box(this, UiKit.BG_ELEVATED,
-                    UiKit.BORDER_STRONG, 1, 99));
-        }
-        for (int i = 0; i < chartLabelViews.size(); i++) {
-            boolean selected = i == index;
-            chartLabelViews.get(i).setTextColor(selected ? UiKit.ACCENT : UiKit.TEXT_MUTED);
-            chartLabelViews.get(i).setTypeface(Typeface.DEFAULT,
-                    selected ? Typeface.BOLD : Typeface.NORMAL);
+            chartTrendTv.setBackground(UiKit.box(this, UiKit.BG_CARD,
+                    UiKit.BORDER_STRONG, 1, 5));
         }
     }
 
@@ -2088,12 +2283,13 @@ public final class MainActivity extends Activity {
         private final Paint pointHaloPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint guidePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint emptyStatePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint emptyHintPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private int[] values = new int[0];
         private int selectedIndex;
 
         IssuedChartView(Context context) {
             super(context);
-            gridPaint.setColor(Color.parseColor("#292b2b"));
+            gridPaint.setColor(UiKit.BORDER);
             gridPaint.setStyle(Paint.Style.STROKE);
             gridPaint.setStrokeWidth(UiKit.dp(MainActivity.this, 1));
             areaPaint.setStyle(Paint.Style.FILL);
@@ -2104,9 +2300,9 @@ public final class MainActivity extends Activity {
             linePaint.setStrokeJoin(Paint.Join.ROUND);
             pointPaint.setColor(UiKit.ACCENT);
             pointPaint.setStyle(Paint.Style.FILL);
-            pointHaloPaint.setColor(Color.parseColor("#47c8caca"));
+            pointHaloPaint.setColor(Color.argb(71, 200, 202, 202));
             pointHaloPaint.setStyle(Paint.Style.FILL);
-            guidePaint.setColor(Color.parseColor("#66ffffff"));
+            guidePaint.setColor(Color.argb(102, 200, 202, 202));
             guidePaint.setStyle(Paint.Style.STROKE);
             guidePaint.setStrokeWidth(UiKit.dp(MainActivity.this, 1));
             guidePaint.setPathEffect(new android.graphics.DashPathEffect(
@@ -2114,9 +2310,15 @@ public final class MainActivity extends Activity {
             emptyStatePaint.setColor(UiKit.TEXT_MUTED);
             emptyStatePaint.setTextAlign(Paint.Align.CENTER);
             emptyStatePaint.setTextSize(TypedValue.applyDimension(
-                    TypedValue.COMPLEX_UNIT_SP, 10.5f,
+                    TypedValue.COMPLEX_UNIT_SP, 11f,
                     MainActivity.this.getResources().getDisplayMetrics()));
-            emptyStatePaint.setTypeface(Typeface.DEFAULT);
+            emptyStatePaint.setTypeface(Typeface.DEFAULT_BOLD);
+            emptyHintPaint.setColor(UiKit.TEXT_MUTED);
+            emptyHintPaint.setTextAlign(Paint.Align.CENTER);
+            emptyHintPaint.setTextSize(TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_SP, 9.5f,
+                    MainActivity.this.getResources().getDisplayMetrics()));
+            emptyHintPaint.setTypeface(Typeface.DEFAULT);
             setClickable(true);
             setContentDescription("Gráfico interativo de emissões WAS1 por período");
         }
@@ -2145,14 +2347,21 @@ public final class MainActivity extends Activity {
             if (right <= left || bottom <= top || values.length == 0) return;
 
             float middle = (top + bottom) / 2f;
-            canvas.drawLine(left, top, right, top, gridPaint);
-            canvas.drawLine(left, middle, right, middle, gridPaint);
+            float gridStep = UiKit.dp(MainActivity.this, 32);
+            for (float y = top; y < bottom; y += gridStep) {
+                canvas.drawLine(left, y, right, y, gridPaint);
+            }
             canvas.drawLine(left, bottom, right, bottom, gridPaint);
 
             if (!hasPositiveValue(values)) {
-                float textY = middle - (emptyStatePaint.ascent() + emptyStatePaint.descent()) / 2f;
-                canvas.drawText("0 emissões no período", (left + right) / 2f,
-                        textY, emptyStatePaint);
+                float centerX = (left + right) / 2f;
+                float titleY = middle - UiKit.dp(MainActivity.this, 5)
+                        - (emptyStatePaint.ascent() + emptyStatePaint.descent()) / 2f;
+                float hintY = titleY + UiKit.dp(MainActivity.this, 18);
+                canvas.drawText("Nenhuma emissão neste período", centerX,
+                        titleY, emptyStatePaint);
+                canvas.drawText("Seu gráfico aparece após a primeira emissão.", centerX,
+                        hintY, emptyHintPaint);
                 return;
             }
 
@@ -2180,7 +2389,8 @@ public final class MainActivity extends Activity {
             area.lineTo(xs[xs.length - 1], bottom);
             area.close();
             areaPaint.setShader(new LinearGradient(0f, top, 0f, bottom,
-                    new int[] {0x5cc0c2c2, 0x1f7a7c7c, 0x007a7c7c},
+                    new int[] {Color.argb(92, 200, 202, 202),
+                            Color.argb(31, 200, 202, 202), Color.TRANSPARENT},
                     new float[] {0f, 0.65f, 1f}, Shader.TileMode.CLAMP));
             canvas.drawPath(area, areaPaint);
             canvas.drawPath(line, linePaint);
@@ -2235,12 +2445,14 @@ public final class MainActivity extends Activity {
             }
         });
 
-        orderPillTv.setText(vault.describeOrderShort());
+        boolean ascending = vault.orderMode == VaultModel.MODE_FORWARD
+                || vault.orderMode == VaultModel.MODE_CUSTOM_UP;
+        orderPillTv.setText(ascending ? "Crescente" : "Decrescente");
         int nextIdx = vault.peekNextIndex();
         if (nextIdx >= 0) {
             String nextDirection = vault.orderMode == VaultModel.MODE_FORWARD
                     || vault.orderMode == VaultModel.MODE_CUSTOM_UP ? "↑" : "↓";
-            nextPillTv.setText("Próx. #" + (nextIdx + 1) + " " + nextDirection);
+            nextPillTv.setText("#" + (nextIdx + 1) + " " + nextDirection);
             generateBtn.setEnabled(true);
             generateBtn.setAlpha(1f);
             generateBtn.setText("Gerar próxima chave (#" + (nextIdx + 1) + ")");
@@ -2253,11 +2465,11 @@ public final class MainActivity extends Activity {
 
         boolean officialBatch = vault.officialVerified;
         verifiedPillTv.setText(officialBatch ? "SHA-256 OK" : "Lote importado");
-        verifiedPillTv.setTextColor(officialBatch ? UiKit.SUCCESS : UiKit.ACCENT);
+        verifiedPillTv.setTextColor(officialBatch ? UiKit.SUCCESS : UiKit.TEXT_SECONDARY);
         verifiedPillTv.setBackground(UiKit.box(this,
-                officialBatch ? UiKit.SUCCESS_BG : Color.parseColor("#2e909292"),
-                officialBatch ? UiKit.SUCCESS_BORDER : Color.parseColor("#56c8caca"),
-                1, 99));
+                officialBatch ? UiKit.SUCCESS_BG : UiKit.BG_CARD,
+                officialBatch ? UiKit.SUCCESS_BORDER : UiKit.BORDER_STRONG,
+                1, 5));
 
         VaultModel.IssuedEntry lastEntry = vault.lastIssuedIndex >= 0
                 ? vault.getIssued(vault.lastIssuedIndex) : null;
@@ -2317,31 +2529,27 @@ public final class MainActivity extends Activity {
     private LinearLayout buildHistoryView() {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        int p = UiKit.dp(this, 16);
-        col.setPadding(p, UiKit.dp(this, 8), p, 0);
+        int p = UiKit.dp(this, 20);
+        col.setPadding(p, UiKit.dp(this, 22), p, 0);
 
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout titleCol = new LinearLayout(this);
-        titleCol.setOrientation(LinearLayout.VERTICAL);
-        titleCol.addView(UiKit.label(this, "Histórico", 18f, UiKit.TEXT_PRIMARY, true));
-        historySummaryTv = UiKit.label(this, "0 de 0 emitidas", 10.5f,
-                UiKit.TEXT_SECONDARY, false);
-        historySummaryTv.setSingleLine(true);
-        historySummaryTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        titleCol.addView(historySummaryTv, UiKit.matchWrapTop(this, 2));
-        header.addView(titleCol, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        historyCountTv = UiKit.accentBadge(this, "0 chaves");
-        header.addView(historyCountTv, UiKit.matchWrap());
-        col.addView(header, UiKit.matchWrap());
+        TextView eyebrow = UiKit.label(this, "RASTREABILIDADE", 10f,
+                UiKit.TEXT_MUTED, false);
+        eyebrow.setLetterSpacing(0.16f);
+        col.addView(eyebrow, UiKit.matchWrap());
+        TextView title = UiKit.label(this, "Histórico", 27f,
+                UiKit.TEXT_PRIMARY, true);
+        title.setLetterSpacing(-0.04f);
+        col.addView(title, UiKit.matchWrapTop(this, 8));
+        historySummaryTv = UiKit.label(this,
+                "Encontre cada emissão em poucos toques.", 12f,
+                UiKit.TEXT_MUTED, false);
+        col.addView(historySummaryTv, UiKit.matchWrapTop(this, 3));
 
-        historySearchEt = UiKit.input(this, "Buscar cliente, #número ou chave...");
+        historySearchEt = UiKit.input(this, "Buscar cliente, #número ou chave");
         Drawable searchIcon = getDrawable(R.drawable.ic_search).mutate();
         searchIcon.setColorFilter(UiKit.TEXT_MUTED, PorterDuff.Mode.SRC_IN);
         searchIcon.setBounds(0, 0, UiKit.dp(this, 16), UiKit.dp(this, 16));
-        historySearchEt.setCompoundDrawablePadding(UiKit.dp(this, 8));
+        historySearchEt.setCompoundDrawablePadding(UiKit.dp(this, 9));
         historySearchEt.setCompoundDrawablesRelative(searchIcon, null, null, null);
         historySearchEt.setEllipsize(android.text.TextUtils.TruncateAt.END);
         historySearchEt.addTextChangedListener(new TextWatcher() {
@@ -2349,22 +2557,23 @@ public final class MainActivity extends Activity {
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) { refreshHistory(); }
             @Override public void afterTextChanged(Editable s) { }
         });
-        col.addView(historySearchEt, UiKit.matchWrapTop(this, 9));
+        col.addView(historySearchEt, UiKit.matchWrapTop(this, 18));
 
         android.widget.HorizontalScrollView filtersScroll = new android.widget.HorizontalScrollView(this);
         filtersScroll.setHorizontalScrollBarEnabled(false);
         filtersScroll.setVerticalScrollBarEnabled(false);
         filtersScroll.setFillViewport(false);
+        filtersScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         LinearLayout filters = new LinearLayout(this);
         filters.setOrientation(LinearLayout.HORIZONTAL);
-        String[] filterLabels = {"Todas", "Recentes", "Com nota", "PC / Manual"};
+        String[] filterLabels = {"Todas", "7 dias", "Com nota", "PC / Manual"};
         for (int i = 0; i < filterLabels.length; i++) {
             final int filterIndex = i;
             TextView filter = UiKit.pill(this, filterLabels[i], UiKit.BG_PILL,
-                    UiKit.BORDER, UiKit.TEXT_SECONDARY);
+                    UiKit.BORDER, UiKit.TEXT_MUTED);
             filter.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f);
-            filter.setPadding(UiKit.dp(this, 10), UiKit.dp(this, 4),
-                    UiKit.dp(this, 10), UiKit.dp(this, 4));
+            filter.setPadding(UiKit.dp(this, 10), UiKit.dp(this, 6),
+                    UiKit.dp(this, 10), UiKit.dp(this, 6));
             historyFilterButtons[i] = filter;
             filter.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View view) {
@@ -2379,17 +2588,44 @@ public final class MainActivity extends Activity {
         }
         filtersScroll.addView(filters, new android.widget.HorizontalScrollView.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        col.addView(filtersScroll, UiKit.matchWrapTop(this, 8));
+        col.addView(filtersScroll, UiKit.matchWrapTop(this, 13));
         refreshHistoryFilterStyles();
 
-        historyEmptyTv = UiKit.label(this, "Nenhuma chave emitida ainda.", 12f,
+        LinearLayout recordsHeader = new LinearLayout(this);
+        recordsHeader.setOrientation(LinearLayout.HORIZONTAL);
+        recordsHeader.setGravity(Gravity.CENTER_VERTICAL);
+        TextView recordsTitle = UiKit.label(this, "Emissões registradas", 14f,
+                UiKit.TEXT_PRIMARY, true);
+        recordsHeader.addView(recordsTitle, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        historyCountTv = UiKit.label(this, "0 registros", 10.5f,
                 UiKit.TEXT_MUTED, false);
+        historyCountTv.setSingleLine(true);
+        recordsHeader.addView(historyCountTv);
+        col.addView(recordsHeader, UiKit.matchWrapTop(this, 20));
+
+        historyEmptyView = UiKit.card(this, 20);
+        historyEmptyView.setGravity(Gravity.CENTER);
+        ImageView emptyIcon = new ImageView(this);
+        emptyIcon.setImageResource(R.drawable.ic_nav_history);
+        emptyIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        emptyIcon.setColorFilter(UiKit.TEXT_SECONDARY, PorterDuff.Mode.SRC_IN);
+        historyEmptyView.addView(emptyIcon, new LinearLayout.LayoutParams(
+                UiKit.dp(this, 26), UiKit.dp(this, 26)));
+        historyEmptyTitleTv = UiKit.label(this, "Seu histórico começa aqui", 13f,
+                UiKit.TEXT_PRIMARY, true);
+        historyEmptyTitleTv.setGravity(Gravity.CENTER);
+        historyEmptyView.addView(historyEmptyTitleTv, UiKit.matchWrapTop(this, 10));
+        historyEmptyTv = UiKit.label(this,
+                "Após emitir sua primeira chave, encontre os dados do cliente e da licença nesta tela.",
+                11f, UiKit.TEXT_MUTED, false);
         historyEmptyTv.setGravity(Gravity.CENTER);
-        historyEmptyTv.setMaxLines(2);
+        historyEmptyTv.setLineSpacing(UiKit.dp(this, 2), 1f);
+        historyEmptyTv.setMaxLines(3);
         historyEmptyTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        historyEmptyTv.setPadding(0, UiKit.dp(this, 36), 0, 0);
-        historyEmptyTv.setVisibility(View.GONE);
-        col.addView(historyEmptyTv, UiKit.matchWrap());
+        historyEmptyView.addView(historyEmptyTv, UiKit.matchWrapTop(this, 5));
+        historyEmptyView.setVisibility(View.GONE);
+        col.addView(historyEmptyView, UiKit.matchWrapTop(this, 12));
 
         historyListView = new ListView(this);
         historyListView.setBackgroundColor(Color.TRANSPARENT);
@@ -2399,7 +2635,7 @@ public final class MainActivity extends Activity {
         historyListView.setDividerHeight(UiKit.dp(this, 8));
         historyListView.setSelector(new ColorDrawable(0));
         historyListView.setClipToPadding(false);
-        historyListView.setPadding(0, UiKit.dp(this, 8), 0, UiKit.dp(this, 20));
+        historyListView.setPadding(0, UiKit.dp(this, 10), 0, UiKit.dp(this, 20));
         historyListView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         historyAdapter = new HistoryAdapter();
         historyListView.setAdapter(historyAdapter);
@@ -2414,12 +2650,10 @@ public final class MainActivity extends Activity {
             TextView button = historyFilterButtons[i];
             if (button == null) continue;
             boolean selected = i == historyFilter;
-            button.setTextColor(selected ? UiKit.TEXT_PRIMARY : UiKit.TEXT_SECONDARY);
+            button.setTextColor(selected ? UiKit.TEXT_PRIMARY : UiKit.TEXT_MUTED);
             button.setBackground(selected
-                    ? UiKit.gradientBox(this,
-                            new int[] {Color.parseColor("#909292"), Color.parseColor("#555757")},
-                            Color.parseColor("#a6a8a8"), 1, 99)
-                    : UiKit.rippleBox(this, UiKit.BG_INPUT, UiKit.BORDER, 1, 99, false));
+                    ? UiKit.box(this, UiKit.BORDER, UiKit.BORDER_STRONG, 1, 7)
+                    : UiKit.rippleBox(this, UiKit.BG_PILL, UiKit.BORDER, 1, 7, false));
         }
     }
 
@@ -2445,12 +2679,16 @@ public final class MainActivity extends Activity {
         }
 
         int totalIssued = vault.issuedCount();
-        historyCountTv.setText(totalIssued + " chave" + (totalIssued == 1 ? "" : "s"));
-        historySummaryTv.setText(filteredHistory.size() + " de " + totalIssued + " emitidas");
-        historyEmptyTv.setVisibility(filteredHistory.isEmpty() ? View.VISIBLE : View.GONE);
-        historyEmptyTv.setText(totalIssued == 0
-                ? "Nenhuma chave emitida ainda."
-                : "Nenhum resultado para este filtro ou busca.");
+        historyCountTv.setText(filteredHistory.size() + " registro"
+                + (filteredHistory.size() == 1 ? "" : "s"));
+        historyEmptyView.setVisibility(filteredHistory.isEmpty() ? View.VISIBLE : View.GONE);
+        if (totalIssued == 0) {
+            historyEmptyTitleTv.setText("Seu histórico começa aqui");
+            historyEmptyTv.setText("Após emitir sua primeira chave, encontre os dados do cliente e da licença nesta tela.");
+        } else {
+            historyEmptyTitleTv.setText("Nenhuma emissão encontrada");
+            historyEmptyTv.setText("Não há registros para esta busca ou filtro.");
+        }
         historyAdapter.notifyDataSetChanged();
     }
 
@@ -2614,66 +2852,82 @@ public final class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setVerticalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         scroll.setBackgroundColor(Color.TRANSPARENT);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        int padding = UiKit.dp(this, 16);
-        body.setPadding(padding, UiKit.dp(this, 8), padding, UiKit.dp(this, 20));
+        int padding = UiKit.dp(this, 20);
+        body.setPadding(padding, UiKit.dp(this, 22), padding, UiKit.dp(this, 26));
         scroll.addView(body, UiKit.matchWrap());
 
-        body.addView(UiKit.label(this, "Ajustes", 18f, UiKit.TEXT_PRIMARY, true));
+        TextView eyebrow = UiKit.label(this, "DO SEU JEITO", 10f,
+                UiKit.TEXT_MUTED, false);
+        eyebrow.setLetterSpacing(0.16f);
+        body.addView(eyebrow, UiKit.matchWrap());
+        TextView title = UiKit.label(this, "Ajustes", 27f,
+                UiKit.TEXT_PRIMARY, true);
+        title.setLetterSpacing(-0.04f);
+        body.addView(title, UiKit.matchWrapTop(this, 8));
         body.addView(UiKit.label(this,
-                "Ordem, backup, segurança e preferências", 10.5f,
-                UiKit.TEXT_SECONDARY, false), UiKit.matchWrapTop(this, 3));
+                "Organize o lote e mantenha seu acesso protegido.", 12f,
+                UiKit.TEXT_MUTED, false), UiKit.matchWrapTop(this, 3));
 
-        LinearLayout orderCard = UiKit.card(this, 12);
+        TextView orderSection = UiKit.label(this, "ORDEM DE EMISSÃO & PC", 10f,
+                UiKit.TEXT_MUTED, false);
+        orderSection.setLetterSpacing(0.14f);
+        body.addView(orderSection, UiKit.matchWrapTop(this, 22));
+        LinearLayout orderCard = UiKit.card(this, 0);
+        orderCard.setClipToOutline(true);
         body.addView(orderCard, UiKit.matchWrapTop(this, 10));
-        orderCard.addView(UiKit.label(this, "Ordem de emissão & PC", 12.5f,
-                UiKit.TEXT_PRIMARY, true));
         settingsOrderSummaryTv = UiKit.label(this, "", 10f,
-                UiKit.ACCENT, false);
+                UiKit.TEXT_MUTED, false);
         settingsOrderSummaryTv.setLineSpacing(UiKit.dp(this, 1), 1f);
         settingsOrderSummaryTv.setMaxLines(2);
         settingsOrderSummaryTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        orderCard.addView(settingsOrderSummaryTv, UiKit.matchWrapTop(this, 3));
-        orderCard.addView(settingsActionRow("Alterar ordem / número inicial",
-                "Escolha sequência e ponto de partida", false, new View.OnClickListener() {
+        settingsOrderSummaryTv.setPadding(UiKit.dp(this, 16), UiKit.dp(this, 13),
+                UiKit.dp(this, 16), UiKit.dp(this, 10));
+        orderCard.addView(settingsOrderSummaryTv, UiKit.matchWrap());
+        orderCard.addView(settingsActionRow("Ordem e número inicial",
+                "Escolha a sequência e o ponto de partida", false, new View.OnClickListener() {
                     @Override public void onClick(View view) { showOrderDialog(); }
-                }), UiKit.matchWrapTop(this, 9));
+                }), UiKit.matchWrap());
         orderCard.addView(settingsActionRow("Marcar faixa como emitida",
-                "Registre as chaves já usadas no PC", false, new View.OnClickListener() {
+                "Sincronize as emissões feitas no PC", false, new View.OnClickListener() {
                     @Override public void onClick(View view) { showMarkRangeDialog(); }
-                }), UiKit.matchWrapTop(this, 7));
+                }), UiKit.matchWrap());
         orderCard.addView(settingsActionRow("Marcar chave específica",
-                "Cole uma chave WAS1 já enviada", false, new View.OnClickListener() {
+                "Localize pelo número ou pela chave", false, new View.OnClickListener() {
                     @Override public void onClick(View view) { showMarkKeyDialog(); }
-                }), UiKit.matchWrapTop(this, 7));
+                }), UiKit.matchWrap());
 
-        LinearLayout backupCard = UiKit.card(this, 12);
+        TextView backupSection = UiKit.label(this, "LOTE & BACKUP DE EMITIDAS", 10f,
+                UiKit.TEXT_MUTED, false);
+        backupSection.setLetterSpacing(0.14f);
+        body.addView(backupSection, UiKit.matchWrapTop(this, 22));
+        LinearLayout backupCard = UiKit.card(this, 0);
+        backupCard.setClipToOutline(true);
         body.addView(backupCard, UiKit.matchWrapTop(this, 10));
-        LinearLayout backupHeader = new LinearLayout(this);
-        backupHeader.setOrientation(LinearLayout.HORIZONTAL);
-        backupHeader.setGravity(Gravity.CENTER_VERTICAL);
-        backupHeader.addView(UiKit.label(this, "Backup de emitidas", 12.5f,
-                UiKit.TEXT_PRIMARY, true), new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        backupHeader.addView(UiKit.accentBadge(this, "SHA-256"));
-        backupCard.addView(backupHeader, UiKit.matchWrap());
-        backupCard.addView(UiKit.label(this,
+        TextView backupCopy = UiKit.label(this,
                 "Somente as chaves emitidas são exportadas; chaves livres não saem do cofre.",
-                9.5f, UiKit.TEXT_MUTED, false), UiKit.matchWrapTop(this, 3));
-        settingsBatchInfoTv = UiKit.label(this, "", 9.5f,
+                10f, UiKit.TEXT_MUTED, false);
+        backupCopy.setLineSpacing(UiKit.dp(this, 1), 1f);
+        backupCopy.setPadding(UiKit.dp(this, 16), UiKit.dp(this, 14),
+                UiKit.dp(this, 16), UiKit.dp(this, 5));
+        backupCard.addView(backupCopy, UiKit.matchWrap());
+        settingsBatchInfoTv = UiKit.label(this, "", 10f,
                 UiKit.TEXT_SECONDARY, false);
         settingsBatchInfoTv.setLineSpacing(UiKit.dp(this, 1), 1f);
         settingsBatchInfoTv.setMaxLines(3);
         settingsBatchInfoTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        backupCard.addView(settingsBatchInfoTv, UiKit.matchWrapTop(this, 7));
+        settingsBatchInfoTv.setPadding(UiKit.dp(this, 16), UiKit.dp(this, 2),
+                UiKit.dp(this, 16), UiKit.dp(this, 12));
+        backupCard.addView(settingsBatchInfoTv, UiKit.matchWrap());
         backupCard.addView(settingsActionRow("Reimportar / trocar lote",
-                "Keygen.exe / .zip / .txt", false, new View.OnClickListener() {
+                "Carregar arquivo do lote de chaves", false, new View.OnClickListener() {
                     @Override public void onClick(View view) { openBatchPicker(); }
-                }), UiKit.matchWrapTop(this, 8));
-        backupCard.addView(settingsActionRow("Importar backup (.json ou .txt)",
-                "Mescle dados de chaves já emitidas", false, new View.OnClickListener() {
+                }), UiKit.matchWrap());
+        backupCard.addView(settingsActionRow("Importar backup",
+                "Restaurar o registro de chaves emitidas", false, new View.OnClickListener() {
                     @Override public void onClick(View view) {
                         suppressNextAutoLock = true;
                         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -2681,28 +2935,31 @@ public final class MainActivity extends Activity {
                         intent.setType("*/*");
                         startActivityForResult(intent, REQ_IMPORT_BACKUP);
                     }
-                }), UiKit.matchWrapTop(this, 7));
-        backupCard.addView(settingsActionRow("Exportar backup (.json)",
-                "Dados estruturados das chaves emitidas", false, new View.OnClickListener() {
+                }), UiKit.matchWrap());
+        backupCard.addView(settingsActionRow("Exportar JSON",
+                "Backup estruturado das emitidas", false, new View.OnClickListener() {
                     @Override public void onClick(View view) {
                         createExportFile("was-keygen-backup.json", "application/json", REQ_EXPORT_JSON);
                     }
-                }), UiKit.matchWrapTop(this, 7));
-        backupCard.addView(settingsActionRow("Exportar lista legível (.txt)",
-                "Data, número e observações", false, new View.OnClickListener() {
+                }), UiKit.matchWrap());
+        backupCard.addView(settingsActionRow("Exportar TXT",
+                "Lista legível para consulta", false, new View.OnClickListener() {
                     @Override public void onClick(View view) {
                         createExportFile("was-keygen-emitidas.txt", "text/plain", REQ_EXPORT_TXT);
                     }
-                }), UiKit.matchWrapTop(this, 7));
+                }), UiKit.matchWrap());
 
-        LinearLayout securityCard = UiKit.card(this, 12);
+        TextView securitySection = UiKit.label(this, "SEGURANÇA", 10f,
+                UiKit.TEXT_MUTED, false);
+        securitySection.setLetterSpacing(0.14f);
+        body.addView(securitySection, UiKit.matchWrapTop(this, 22));
+        LinearLayout securityCard = UiKit.card(this, 0);
+        securityCard.setClipToOutline(true);
         body.addView(securityCard, UiKit.matchWrapTop(this, 10));
-        securityCard.addView(UiKit.label(this, "Segurança", 12.5f,
-                UiKit.TEXT_PRIMARY, true));
-        securityCard.addView(settingsActionRow("Alterar PIN de acesso",
-                "Use de 4 a 6 dígitos", false, new View.OnClickListener() {
+        securityCard.addView(settingsActionRow("Alterar PIN",
+                "Atualize o código de acesso ao cofre", false, new View.OnClickListener() {
                     @Override public void onClick(View view) { showChangePinDialog(); }
-                }), UiKit.matchWrapTop(this, 8));
+                }), UiKit.matchWrap());
 
         secureCheck = new ToggleControl("Bloquear capturas de tela");
         secureCheck.setOnToggleListener(new ToggleListener() {
@@ -2714,8 +2971,8 @@ public final class MainActivity extends Activity {
                 }
             }
         });
-        securityCard.addView(settingsToggleRow("Bloquear capturas (FLAG_SECURE)",
-                "Recomendado", secureCheck), UiKit.matchWrapTop(this, 8));
+        securityCard.addView(settingsToggleRow("Bloquear capturas de tela",
+                "FLAG_SECURE · ativo por padrão no app", secureCheck), UiKit.matchWrap());
 
         waTplCheck = new ToggleControl("Mensagem pronta no WhatsApp");
         waTplCheck.setOnToggleListener(new ToggleListener() {
@@ -2727,20 +2984,38 @@ public final class MainActivity extends Activity {
             }
         });
         securityCard.addView(settingsToggleRow("Mensagem pronta no WhatsApp",
-                "Incluir instruções ao compartilhar", waTplCheck), UiKit.matchWrapTop(this, 4));
+                "Incluir texto ao compartilhar a licença", waTplCheck), UiKit.matchWrap());
 
-        body.addView(settingsActionRow("Apagar lote e histórico",
-                "Ação irreversível; uma confirmação será solicitada", true,
+        TextView dangerSection = UiKit.label(this, "ZONA DE EXCLUSÃO", 10f,
+                UiKit.TEXT_MUTED, false);
+        dangerSection.setLetterSpacing(0.14f);
+        body.addView(dangerSection, UiKit.matchWrapTop(this, 22));
+        LinearLayout dangerCard = UiKit.card(this, 0);
+        dangerCard.setClipToOutline(true);
+        body.addView(dangerCard, UiKit.matchWrapTop(this, 10));
+        dangerCard.addView(settingsActionRow("Apagar lote e histórico",
+                "Remove todos os dados do cofre no app", true,
                 new View.OnClickListener() {
                     @Override public void onClick(View view) { confirmWipe(); }
-                }), UiKit.matchWrapTop(this, 10));
+                }), UiKit.matchWrap());
 
         TextView version = UiKit.label(this,
                 "WAS Keygen v1.2.1 • online + offline • sem token embutido",
                 9.5f, UiKit.TEXT_MUTED, false);
         version.setGravity(Gravity.CENTER);
-        body.addView(version, UiKit.matchWrapTop(this, 10));
+        body.addView(version, UiKit.matchWrapTop(this, 16));
         return scroll;
+    }
+
+    private int settingsIconFor(String title) {
+        String value = title.toLowerCase(Locale.US);
+        if (value.contains("pin") || value.contains("capturas")) return R.drawable.ic_lock;
+        if (value.contains("backup") || value.contains("exportar")
+                || value.contains("importar") || value.contains("lote")) {
+            return R.drawable.ic_nav_history;
+        }
+        if (value.contains("chave") || value.contains("faixa")) return R.drawable.ic_key;
+        return R.drawable.ic_nav_settings;
     }
 
     private LinearLayout settingsActionRow(String title, String subtitle, boolean danger,
@@ -2753,38 +3028,39 @@ public final class MainActivity extends Activity {
         row.setContentDescription(title + ". " + subtitle);
         row.setClickable(true);
         row.setFocusable(true);
+        row.setMinimumHeight(UiKit.dp(this, 67));
+        row.setPadding(UiKit.dp(this, 16), UiKit.dp(this, 12),
+                UiKit.dp(this, 14), UiKit.dp(this, 12));
         if (danger) {
             row.setBackground(UiKit.rippleBox(this, UiKit.DANGER_BG,
-                    UiKit.DANGER_BORDER, 1, 16, false));
-            row.setPadding(UiKit.dp(this, 12), UiKit.dp(this, 9),
-                    UiKit.dp(this, 10), UiKit.dp(this, 9));
-            row.setMinimumHeight(UiKit.dp(this, 48));
-            outer = row;
+                    UiKit.DANGER_BORDER, 1, 9, false));
         } else {
-            View divider = new View(this);
-            divider.setBackgroundColor(Color.parseColor("#b32a2b2b"));
-            outer.addView(divider, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 1)));
             row.setBackground(UiKit.rippleBox(this, Color.TRANSPARENT,
-                    0, 0, 10, false));
-            row.setPadding(UiKit.dp(this, 3), UiKit.dp(this, 5),
-                    UiKit.dp(this, 3), UiKit.dp(this, 5));
-            row.setMinimumHeight(UiKit.dp(this, 42));
-            outer.addView(row, UiKit.matchWrap());
+                    0, 0, 0, false));
         }
+
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(settingsIconFor(title));
+        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        icon.setColorFilter(danger ? UiKit.DANGER_TEXT : UiKit.TEXT_SECONDARY,
+                PorterDuff.Mode.SRC_IN);
+        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(
+                UiKit.dp(this, 17), UiKit.dp(this, 17));
+        iconParams.rightMargin = UiKit.dp(this, 12);
+        row.addView(icon, iconParams);
 
         LinearLayout labels = new LinearLayout(this);
         labels.setOrientation(LinearLayout.VERTICAL);
-        TextView titleView = UiKit.label(this, title, 11f,
-                danger ? UiKit.DANGER_TEXT : UiKit.TEXT_PRIMARY, true);
+        TextView titleView = UiKit.label(this, title, 12f,
+                danger ? UiKit.DANGER_TEXT : UiKit.TEXT_PRIMARY, false);
         titleView.setMaxLines(2);
         titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         labels.addView(titleView);
-        TextView subtitleView = UiKit.label(this, subtitle, 9.5f,
+        TextView subtitleView = UiKit.label(this, subtitle, 10f,
                 UiKit.TEXT_MUTED, false);
         subtitleView.setMaxLines(2);
         subtitleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        labels.addView(subtitleView, UiKit.matchWrapTop(this, 1));
+        labels.addView(subtitleView, UiKit.matchWrapTop(this, 4));
         row.addView(labels, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
@@ -2792,35 +3068,60 @@ public final class MainActivity extends Activity {
                 danger ? UiKit.DANGER_TEXT : UiKit.TEXT_MUTED, false);
         arrow.setGravity(Gravity.CENTER);
         row.addView(arrow, new LinearLayout.LayoutParams(
-                UiKit.dp(this, 20), ViewGroup.LayoutParams.WRAP_CONTENT));
+                UiKit.dp(this, 18), ViewGroup.LayoutParams.WRAP_CONTENT));
         row.setOnClickListener(listener);
+
+        if (danger) {
+            outer = row;
+        } else {
+            outer.addView(headerDivider(), new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 1)));
+            outer.addView(row, UiKit.matchWrap());
+        }
         return outer;
     }
 
     private LinearLayout settingsToggleRow(String title, String subtitle, ToggleControl toggle) {
+        LinearLayout outer = new LinearLayout(this);
+        outer.setOrientation(LinearLayout.VERTICAL);
+        outer.addView(headerDivider(), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 1)));
+
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(UiKit.dp(this, 3), UiKit.dp(this, 4),
-                UiKit.dp(this, 3), UiKit.dp(this, 4));
+        row.setPadding(UiKit.dp(this, 16), UiKit.dp(this, 12),
+                UiKit.dp(this, 14), UiKit.dp(this, 12));
+        row.setMinimumHeight(UiKit.dp(this, 67));
+
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(title.toLowerCase(Locale.US).contains("capturas")
+                ? R.drawable.ic_shield : R.drawable.ic_nav_online);
+        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        icon.setColorFilter(UiKit.TEXT_SECONDARY, PorterDuff.Mode.SRC_IN);
+        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(
+                UiKit.dp(this, 17), UiKit.dp(this, 17));
+        iconParams.rightMargin = UiKit.dp(this, 12);
+        row.addView(icon, iconParams);
 
         LinearLayout labels = new LinearLayout(this);
         labels.setOrientation(LinearLayout.VERTICAL);
-        TextView titleView = UiKit.label(this, title, 10.5f,
-                UiKit.TEXT_PRIMARY, true);
+        TextView titleView = UiKit.label(this, title, 12f,
+                UiKit.TEXT_PRIMARY, false);
         titleView.setMaxLines(2);
         titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         labels.addView(titleView);
-        TextView subtitleView = UiKit.label(this, subtitle, 9.5f,
+        TextView subtitleView = UiKit.label(this, subtitle, 10f,
                 UiKit.TEXT_MUTED, false);
         subtitleView.setMaxLines(2);
         subtitleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        labels.addView(subtitleView, UiKit.matchWrapTop(this, 1));
+        labels.addView(subtitleView, UiKit.matchWrapTop(this, 4));
         row.addView(labels, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(toggle, new LinearLayout.LayoutParams(
-                UiKit.dp(this, 36), UiKit.dp(this, 20)));
-        return row;
+                UiKit.dp(this, 34), UiKit.dp(this, 20)));
+        outer.addView(row, UiKit.matchWrap());
+        return outer;
     }
 
     private interface ToggleListener { void onChanged(boolean checked); }
@@ -3129,11 +3430,12 @@ public final class MainActivity extends Activity {
         if (dialogList != null) dialogList.setVerticalScrollBarEnabled(false);
         android.view.Window window = dialog.getWindow();
         if (window != null) {
-            int available = getResources().getDisplayMetrics().widthPixels - UiKit.dp(this, 32);
-            int width = Math.max(UiKit.dp(this, 240), Math.min(UiKit.dp(this, 420), available));
-            window.setBackgroundDrawableResource(R.drawable.dialog_bg);
+            int available = getResources().getDisplayMetrics().widthPixels - UiKit.dp(this, 36);
+            int width = Math.max(UiKit.dp(this, 1), Math.min(UiKit.dp(this, 420), available));
+            window.setBackgroundDrawable(UiKit.box(this, UiKit.BG_CARD,
+                    UiKit.BORDER_STRONG, 1, 18));
             window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT);
-            window.setDimAmount(0.68f);
+            window.setDimAmount(0.80f);
         }
         styleDialogButton(dialog.getButton(AlertDialog.BUTTON_POSITIVE), true);
         styleDialogButton(dialog.getButton(AlertDialog.BUTTON_NEGATIVE), false);
