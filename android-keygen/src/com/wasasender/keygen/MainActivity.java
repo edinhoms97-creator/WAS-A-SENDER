@@ -10,9 +10,15 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.database.Cursor;
+import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Insets;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PorterDuff;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -66,8 +72,9 @@ public final class MainActivity extends Activity {
     private static final int REQ_EXPORT_TXT = 104;
 
     private static final int TAB_GENERATE = 0;
-    private static final int TAB_HISTORY = 1;
-    private static final int TAB_SETTINGS = 2;
+    private static final int TAB_ONLINE = 1;
+    private static final int TAB_HISTORY = 2;
+    private static final int TAB_SETTINGS = 3;
 
     private final ExecutorService bg = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -105,11 +112,15 @@ public final class MainActivity extends Activity {
     // Tela principal (quando desbloqueado)
     private LinearLayout appView;
     private LinearLayout tabBar;
-    private final Button[] tabButtons = new Button[3];
+    private final Button[] tabButtons = new Button[4];
     private FrameLayout contentFrame;
 
     // Import onboarding
     private ScrollView importView;
+    private ScrollView onlineView;
+    private TextView onlineLastStatusTv;
+    private TextView onlineLastKeyTv;
+    private LinearLayout onlineLastActions;
     private int pendingImportMode = VaultModel.MODE_REVERSE;
     private int pendingImportStart = 1001;
 
@@ -128,6 +139,9 @@ public final class MainActivity extends Activity {
     private TextView resultMetaTv;
     private TextView resultNoteTv;
     private TextView resultKeyTv;
+    private IssuedChartView issuedChartView;
+    private final TextView[] chartRangeButtons = new TextView[4];
+    private int chartRange = 0;
 
     // Aba Historico
     private LinearLayout historyView;
@@ -490,42 +504,14 @@ public final class MainActivity extends Activity {
 
         root.addView(UiKit.divider(this, 0, 0));
 
-        // Barra de abas
-        tabBar = new LinearLayout(this);
-        tabBar.setOrientation(LinearLayout.HORIZONTAL);
-        tabBar.setBackgroundColor(UiKit.BG_SURFACE);
-        tabBar.setPadding(UiKit.dp(this, 12), UiKit.dp(this, 8), UiKit.dp(this, 12), UiKit.dp(this, 8));
-        String[] tabLabels = new String[] {"Gerar", "Histórico", "Ajustes"};
-        for (int i = 0; i < 3; i++) {
-            final int idx = i;
-            Button tb = new Button(this);
-            tb.setText(tabLabels[i]);
-            tb.setAllCaps(false);
-            tb.setStateListAnimator(null);
-            tb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-            tb.setTypeface(Typeface.DEFAULT_BOLD);
-            tb.setGravity(Gravity.CENTER);
-            tb.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    selectTab(idx);
-                }
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, UiKit.dp(this, 38), 1f);
-            if (i > 0) lp.leftMargin = UiKit.dp(this, 8);
-            tabButtons[i] = tb;
-            tabBar.addView(tb, lp);
-        }
-        root.addView(tabBar, UiKit.matchWrap());
-        root.addView(UiKit.divider(this, 0, 0));
-
-        // Conteudo
+        // Conteúdo da importação inicial e das quatro abas principais.
         contentFrame = new FrameLayout(this);
         root.addView(contentFrame, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         importView = buildImportView();
         generateView = buildGenerateView();
+        onlineView = buildOnlineView();
         historyView = buildHistoryView();
         settingsView = buildSettingsView();
 
@@ -533,8 +519,49 @@ public final class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         contentFrame.addView(importView, fp);
         contentFrame.addView(generateView, fp);
+        contentFrame.addView(onlineView, fp);
         contentFrame.addView(historyView, fp);
         contentFrame.addView(settingsView, fp);
+
+        // Navegação inferior com vetores locais; não depende de rede nem de fontes de ícones.
+        tabBar = new LinearLayout(this);
+        tabBar.setOrientation(LinearLayout.HORIZONTAL);
+        tabBar.setBackgroundColor(UiKit.BG_SURFACE);
+        tabBar.setPadding(UiKit.dp(this, 8), UiKit.dp(this, 5), UiKit.dp(this, 8), UiKit.dp(this, 5));
+        int[] tabIcons = new int[] {
+                R.drawable.ic_nav_home,
+                R.drawable.ic_nav_online,
+                R.drawable.ic_nav_history,
+                R.drawable.ic_nav_settings
+        };
+        String[] tabLabels = new String[] {"Início", "Online", "Histórico", "Ajustes"};
+        for (int i = 0; i < tabButtons.length; i++) {
+            final int idx = i;
+            Button tb = new Button(this);
+            tb.setText(tabLabels[i]);
+            tb.setAllCaps(false);
+            tb.setMaxLines(1);
+            tb.setMinWidth(0);
+            tb.setMinimumWidth(0);
+            tb.setStateListAnimator(null);
+            tb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f);
+            tb.setTypeface(Typeface.DEFAULT_BOLD);
+            tb.setGravity(Gravity.CENTER);
+            tb.setPadding(0, UiKit.dp(this, 2), 0, UiKit.dp(this, 2));
+            tb.setCompoundDrawablePadding(UiKit.dp(this, 2));
+            Drawable icon = getDrawable(tabIcons[i]).mutate();
+            icon.setColorFilter(UiKit.TEXT_SECONDARY, PorterDuff.Mode.SRC_IN);
+            tb.setCompoundDrawablesWithIntrinsicBounds(null, icon, null, null);
+            tb.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { selectTab(idx); }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, UiKit.dp(this, 52), 1f);
+            if (i > 0) lp.leftMargin = UiKit.dp(this, 4);
+            tabButtons[i] = tb;
+            tabBar.addView(tb, lp);
+        }
+        root.addView(UiKit.divider(this, 0, 0));
+        root.addView(tabBar, UiKit.matchWrap());
 
         return root;
     }
@@ -545,6 +572,7 @@ public final class MainActivity extends Activity {
             tabBar.setVisibility(View.GONE);
             importView.setVisibility(View.VISIBLE);
             generateView.setVisibility(View.GONE);
+            onlineView.setVisibility(View.GONE);
             historyView.setVisibility(View.GONE);
             settingsView.setVisibility(View.GONE);
             return;
@@ -556,19 +584,26 @@ public final class MainActivity extends Activity {
 
     private void selectTab(int tab) {
         activeTab = tab;
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < tabButtons.length; i++) {
             boolean sel = (i == tab);
-            tabButtons[i].setTextColor(sel ? UiKit.ON_ACCENT : UiKit.TEXT_SECONDARY);
-            tabButtons[i].setBackground(UiKit.rippleBox(this,
-                    sel ? UiKit.ACCENT : UiKit.BG_ELEVATED,
+            Button button = tabButtons[i];
+            button.setTextColor(sel ? UiKit.ON_ACCENT : UiKit.TEXT_SECONDARY);
+            button.setBackground(UiKit.rippleBox(this,
+                    sel ? UiKit.ACCENT : UiKit.BG_SURFACE,
                     sel ? UiKit.ACCENT : UiKit.BORDER,
-                    1, 9, sel));
+                    1, 14, sel));
+            Drawable icon = button.getCompoundDrawables()[1];
+            if (icon != null) {
+                icon.mutate().setColorFilter(sel ? UiKit.ON_ACCENT : UiKit.TEXT_SECONDARY, PorterDuff.Mode.SRC_IN);
+            }
         }
         generateView.setVisibility(tab == TAB_GENERATE ? View.VISIBLE : View.GONE);
+        onlineView.setVisibility(tab == TAB_ONLINE ? View.VISIBLE : View.GONE);
         historyView.setVisibility(tab == TAB_HISTORY ? View.VISIBLE : View.GONE);
         settingsView.setVisibility(tab == TAB_SETTINGS ? View.VISIBLE : View.GONE);
 
         if (tab == TAB_GENERATE) refreshGenerate();
+        else if (tab == TAB_ONLINE) refreshOnlineSummary();
         else if (tab == TAB_HISTORY) refreshHistory();
         else refreshSettings();
     }
@@ -702,6 +737,120 @@ public final class MainActivity extends Activity {
         return card;
     }
 
+    private ScrollView buildOnlineView() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        int padding = UiKit.dp(this, 16);
+        body.setPadding(padding, padding, padding, padding);
+        scroll.addView(body, UiKit.matchWrap());
+
+        body.addView(UiKit.label(this, "Licenças Online", 20f, UiKit.TEXT_PRIMARY, true));
+        body.addView(UiKit.label(this,
+                "Emissão segura via Supabase HTTPS. O token administrativo é solicitado a cada emissão e apagado após o envio.",
+                12f, UiKit.TEXT_MUTED, false), UiKit.matchWrapTop(this, 4));
+
+        LinearLayout plansCard = UiKit.card(this, 14);
+        body.addView(plansCard, UiKit.matchWrapTop(this, 14));
+        plansCard.addView(UiKit.label(this, "Selecione um plano", 14f, UiKit.TEXT_PRIMARY, true));
+        final String[] badges = {"7D", "1M", "3M", "6M", "12M"};
+        final String[] details = {
+                "7 dias a partir da primeira ativação",
+                "1 mês de calendário",
+                "3 meses de calendário",
+                "6 meses de calendário",
+                "12 meses de calendário"
+        };
+        for (int i = 0; i < OnlineLicensePlans.count(); i++) {
+            final int planIndex = i;
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(UiKit.dp(this, 9), UiKit.dp(this, 7), UiKit.dp(this, 8), UiKit.dp(this, 7));
+            row.setBackground(UiKit.rippleBox(this, UiKit.BG_INPUT, UiKit.BORDER, 1, 12, false));
+
+            TextView badge = UiKit.label(this, badges[i], 10.5f, UiKit.ACCENT, true);
+            badge.setGravity(Gravity.CENTER);
+            badge.setBackground(UiKit.box(this, UiKit.ACCENT_DEEP, UiKit.BORDER_STRONG, 1, 8));
+            row.addView(badge, new LinearLayout.LayoutParams(UiKit.dp(this, 38), UiKit.dp(this, 32)));
+
+            LinearLayout description = new LinearLayout(this);
+            description.setOrientation(LinearLayout.VERTICAL);
+            description.setPadding(UiKit.dp(this, 9), 0, UiKit.dp(this, 5), 0);
+            TextView planTitle = UiKit.label(this, "Plano " + OnlineLicensePlans.labelAt(i), 12.5f,
+                    UiKit.TEXT_PRIMARY, true);
+            TextView planDetail = UiKit.label(this, details[i], 10.5f, UiKit.TEXT_MUTED, false);
+            description.addView(planTitle);
+            description.addView(planDetail, UiKit.matchWrapTop(this, 2));
+            row.addView(description, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            Button issue = UiKit.secondaryButton(this, "Emitir", 36);
+            issue.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+            issue.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { showOnlineLicenseDialog(planIndex); }
+            });
+            row.addView(issue);
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { showOnlineLicenseDialog(planIndex); }
+            });
+            plansCard.addView(row, UiKit.matchWrapTop(this, i == 0 ? 10 : 7));
+        }
+
+        LinearLayout lastCard = UiKit.card(this, 14);
+        body.addView(lastCard, UiKit.matchWrapTop(this, 14));
+        lastCard.addView(UiKit.label(this, "Última licença online", 13.5f, UiKit.TEXT_PRIMARY, true));
+        onlineLastStatusTv = UiKit.label(this, "", 11.5f, UiKit.TEXT_MUTED, false);
+        lastCard.addView(onlineLastStatusTv, UiKit.matchWrapTop(this, 4));
+        onlineLastKeyTv = new TextView(this);
+        onlineLastKeyTv.setTextColor(UiKit.TEXT_PRIMARY);
+        onlineLastKeyTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        onlineLastKeyTv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        onlineLastKeyTv.setTextIsSelectable(true);
+        onlineLastKeyTv.setBackground(UiKit.box(this, UiKit.BG_INPUT, UiKit.BORDER_STRONG, 1, 10));
+        onlineLastKeyTv.setPadding(UiKit.dp(this, 10), UiKit.dp(this, 11), UiKit.dp(this, 10), UiKit.dp(this, 11));
+        lastCard.addView(onlineLastKeyTv, UiKit.matchWrapTop(this, 9));
+
+        onlineLastActions = new LinearLayout(this);
+        onlineLastActions.setOrientation(LinearLayout.HORIZONTAL);
+        Button copyOnline = UiKit.secondaryButton(this, "Copiar", 40);
+        copyOnline.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (onlineLastKeyTv != null) copyKey(onlineLastKeyTv.getText().toString());
+            }
+        });
+        Button shareOnline = UiKit.primaryButton(this, "WhatsApp", 40);
+        shareOnline.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (lastOnlineLicenseKey != null && OnlineLicensePlans.isSupported(lastOnlinePlanCode)) {
+                    shareOnlineLicense(lastOnlineLicenseKey, OnlineLicensePlans.labelForCode(lastOnlinePlanCode));
+                }
+            }
+        });
+        onlineLastActions.addView(copyOnline, UiKit.weightWrap(1f));
+        onlineLastActions.addView(UiKit.spacer(this, 8, 1));
+        onlineLastActions.addView(shareOnline, UiKit.weightWrap(1f));
+        lastCard.addView(onlineLastActions, UiKit.matchWrapTop(this, 8));
+        refreshOnlineSummary();
+        return scroll;
+    }
+
+    private void refreshOnlineSummary() {
+        if (onlineLastStatusTv == null || onlineLastKeyTv == null || onlineLastActions == null) return;
+        if (lastOnlineLicenseKey == null || !OnlineLicensePlans.isSupported(lastOnlinePlanCode)) {
+            onlineLastStatusTv.setText("Nenhuma licença emitida nesta sessão.");
+            onlineLastKeyTv.setVisibility(View.GONE);
+            onlineLastActions.setVisibility(View.GONE);
+            return;
+        }
+        onlineLastStatusTv.setText("Plano " + OnlineLicensePlans.labelForCode(lastOnlinePlanCode)
+                + " • validade a partir da primeira ativação");
+        onlineLastKeyTv.setText(lastOnlineLicenseKey);
+        onlineLastKeyTv.setVisibility(View.VISIBLE);
+        onlineLastActions.setVisibility(View.VISIBLE);
+    }
+
     private void dismissOnlineDialogsForLock() {
         if (adminTokenInput != null) adminTokenInput.setText("");
         AlertDialog tokenDialog = adminTokenDialog;
@@ -726,6 +875,10 @@ public final class MainActivity extends Activity {
     }
 
     private void showOnlineLicenseDialog() {
+        showOnlineLicenseDialog(0);
+    }
+
+    private void showOnlineLicenseDialog(int initialPlanIndex) {
         final String configProblem = OnlineLicenseClient.configurationProblem(
                 LicenseApiConfig.SUPABASE_URL, LicenseApiConfig.PUBLIC_API_KEY);
 
@@ -743,6 +896,7 @@ public final class MainActivity extends Activity {
                 android.R.layout.simple_spinner_item, OnlineLicensePlans.labels());
         planAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         planSpinner.setAdapter(planAdapter);
+        planSpinner.setSelection(Math.max(0, Math.min(OnlineLicensePlans.count() - 1, initialPlanIndex)));
         planSpinner.setBackground(UiKit.box(this, UiKit.BG_INPUT, UiKit.BORDER_STRONG, 1, 10));
         planSpinner.setPadding(UiKit.dp(this, 10), UiKit.dp(this, 4), UiKit.dp(this, 10), UiKit.dp(this, 4));
         content.addView(planSpinner, UiKit.matchWrapTop(this, 6));
@@ -918,6 +1072,7 @@ public final class MainActivity extends Activity {
                             if (result != null) {
                                 lastOnlineLicenseKey = result.key;
                                 lastOnlinePlanCode = result.planCode;
+                                refreshOnlineSummary();
                             }
                             if (isFinishing() || !onlineDialog.isShowing()) return;
                             issueButton.setEnabled(true);
@@ -1018,8 +1173,41 @@ public final class MainActivity extends Activity {
         vlp.topMargin = UiKit.dp(this, 8);
         statsCard.addView(verifiedPillTv, vlp);
 
-        // Emissao online (Supabase) e lote offline permanecem fluxos separados.
-        body.addView(buildOnlineIssueCard(), UiKit.matchWrapTop(this, 14));
+        LinearLayout chartCard = UiKit.card(this, 14);
+        body.addView(chartCard, UiKit.matchWrapTop(this, 12));
+        LinearLayout chartTitleRow = new LinearLayout(this);
+        chartTitleRow.setOrientation(LinearLayout.HORIZONTAL);
+        chartTitleRow.setGravity(Gravity.CENTER_VERTICAL);
+        chartTitleRow.addView(UiKit.label(this, "Atividade de emissão", 13.5f, UiKit.TEXT_PRIMARY, true),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        chartTitleRow.addView(UiKit.label(this, "WAS1", 10.5f, UiKit.ACCENT, true));
+        chartCard.addView(chartTitleRow, UiKit.matchWrap());
+
+        LinearLayout chartRanges = new LinearLayout(this);
+        chartRanges.setOrientation(LinearLayout.HORIZONTAL);
+        String[] rangeLabels = {"7D", "1M", "6M", "1A"};
+        for (int i = 0; i < rangeLabels.length; i++) {
+            final int rangeIndex = i;
+            TextView rangeButton = UiKit.label(this, rangeLabels[i], 10f, UiKit.TEXT_MUTED, true);
+            rangeButton.setGravity(Gravity.CENTER);
+            rangeButton.setPadding(UiKit.dp(this, 8), UiKit.dp(this, 5), UiKit.dp(this, 8), UiKit.dp(this, 5));
+            rangeButton.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { setChartRange(rangeIndex); }
+            });
+            chartRangeButtons[i] = rangeButton;
+            LinearLayout.LayoutParams rangeLp = new LinearLayout.LayoutParams(0,
+                    UiKit.dp(this, 30), 1f);
+            if (i > 0) rangeLp.leftMargin = UiKit.dp(this, 5);
+            chartRanges.addView(rangeButton, rangeLp);
+        }
+        chartCard.addView(chartRanges, UiKit.matchWrapTop(this, 7));
+
+        issuedChartView = new IssuedChartView(this);
+        chartCard.addView(issuedChartView, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 108)));
+        setChartRange(chartRange);
+
+        // Emissão online fica na aba própria; esta tela mantém o fluxo offline WAS1.
 
         // Card de emissao offline
         LinearLayout issueCard = UiKit.card(this, 16);
@@ -1110,6 +1298,106 @@ public final class MainActivity extends Activity {
         return val;
     }
 
+    private void setChartRange(int range) {
+        chartRange = Math.max(0, Math.min(3, range));
+        for (int i = 0; i < chartRangeButtons.length; i++) {
+            boolean selected = i == chartRange;
+            TextView button = chartRangeButtons[i];
+            if (button == null) continue;
+            button.setTextColor(selected ? UiKit.ACCENT : UiKit.TEXT_MUTED);
+            button.setBackground(UiKit.box(this,
+                    selected ? UiKit.ACCENT_DEEP : UiKit.BG_ELEVATED,
+                    selected ? UiKit.BORDER_STRONG : UiKit.BORDER, 1, 99));
+        }
+        if (issuedChartView != null) issuedChartView.setValues(buildChartValues(chartRange));
+    }
+
+    private int[] buildChartValues(int range) {
+        final long dayMs = 24L * 60L * 60L * 1000L;
+        long[] windows = {7L * dayMs, 30L * dayMs, 182L * dayMs, 365L * dayMs};
+        long window = windows[Math.max(0, Math.min(windows.length - 1, range))];
+        long bucket = Math.max(1L, window / 7L);
+        long now = System.currentTimeMillis();
+        int[] values = new int[7];
+        for (VaultModel.IssuedEntry entry : vault.getHistorySorted("")) {
+            if (entry.issuedAtMs <= 0L || entry.issuedAtMs > now) continue;
+            long age = now - entry.issuedAtMs;
+            if (age < window) {
+                int index = 6 - (int) (age / bucket);
+                if (index >= 0 && index < values.length) values[index]++;
+            }
+        }
+        return values;
+    }
+
+    private final class IssuedChartView extends View {
+        private final Paint gridPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint areaPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint pointPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private int[] values = new int[7];
+
+        IssuedChartView(Context context) {
+            super(context);
+            gridPaint.setColor(UiKit.BORDER);
+            gridPaint.setStyle(Paint.Style.STROKE);
+            gridPaint.setStrokeWidth(UiKit.dp(MainActivity.this, 1));
+            areaPaint.setColor(Color.argb(42, Color.red(UiKit.ACCENT), Color.green(UiKit.ACCENT), Color.blue(UiKit.ACCENT)));
+            areaPaint.setStyle(Paint.Style.FILL);
+            linePaint.setColor(UiKit.ACCENT);
+            linePaint.setStyle(Paint.Style.STROKE);
+            linePaint.setStrokeWidth(UiKit.dp(MainActivity.this, 2));
+            linePaint.setStrokeCap(Paint.Cap.ROUND);
+            linePaint.setStrokeJoin(Paint.Join.ROUND);
+            pointPaint.setColor(UiKit.ACCENT);
+            pointPaint.setStyle(Paint.Style.FILL);
+            setContentDescription("Gráfico de emissões WAS1 por período");
+        }
+
+        void setValues(int[] next) {
+            values = next == null ? new int[7] : next.clone();
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float left = UiKit.dp(MainActivity.this, 5);
+            float right = getWidth() - UiKit.dp(MainActivity.this, 5);
+            float top = UiKit.dp(MainActivity.this, 9);
+            float bottom = getHeight() - UiKit.dp(MainActivity.this, 10);
+            if (right <= left || bottom <= top) return;
+
+            float middle = (top + bottom) / 2f;
+            canvas.drawLine(left, top, right, top, gridPaint);
+            canvas.drawLine(left, middle, right, middle, gridPaint);
+            canvas.drawLine(left, bottom, right, bottom, gridPaint);
+
+            int max = 1;
+            for (int value : values) max = Math.max(max, value);
+            float step = (right - left) / Math.max(1, values.length - 1);
+            Path line = new Path();
+            Path area = new Path();
+            area.moveTo(left, bottom);
+            for (int i = 0; i < values.length; i++) {
+                float x = left + step * i;
+                float y = bottom - ((bottom - top) * values[i] / (float) max);
+                if (i == 0) line.moveTo(x, y); else line.lineTo(x, y);
+                area.lineTo(x, y);
+            }
+            area.lineTo(right, bottom);
+            area.close();
+            canvas.drawPath(area, areaPaint);
+            canvas.drawPath(line, linePaint);
+            float radius = UiKit.dp(MainActivity.this, 3);
+            for (int i = 0; i < values.length; i++) {
+                float x = left + step * i;
+                float y = bottom - ((bottom - top) * values[i] / (float) max);
+                canvas.drawCircle(x, y, radius, pointPaint);
+            }
+        }
+    }
+
     private void refreshGenerate() {
         int total = vault.totalCount();
         int issued = vault.issuedCount();
@@ -1117,6 +1405,7 @@ public final class MainActivity extends Activity {
         statIssuedTv.setText(String.valueOf(issued));
         statRemainTv.setText(String.valueOf(remain));
         statTotalTv.setText(String.valueOf(total));
+        if (issuedChartView != null) issuedChartView.setValues(buildChartValues(chartRange));
 
         final float ratio = total > 0 ? Math.min(1f, (float) issued / (float) total) : 0f;
         final View parent = (View) progressFill.getParent();

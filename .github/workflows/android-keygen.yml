@@ -44,7 +44,8 @@ jobs:
             android-keygen/src/com/wasasender/keygen/OnlineLicensePlans.java \
             android-keygen/test/KeygenLogicTest.java >"$LOG" 2>&1
           python3 android-keygen/test/test_generate_api_config.py >>"$LOG" 2>&1
-          echo "::notice title=KeygenTests::SUPABASE_PUBLIC_CONFIG_TESTS_OK"
+          python3 android-keygen/test/test_preview_assets.py >>"$LOG" 2>&1
+          echo "::notice title=KeygenTests::SUPABASE_PUBLIC_CONFIG_AND_IMAGE_ASSET_TESTS_OK"
 
           INNER_ZIP="$RUNNER_TEMP/private-verify/WAS-A-SENDER-MENSAGENS.zip"
           KEYGEN_EXE="$RUNNER_TEMP/private-verify/Keygen.exe"

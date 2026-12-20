@@ -92,12 +92,8 @@ public final class UiKit {
 
     public static TextView badgeW(Context ctx, int sizeDp, float textSp, float radiusDp) {
         TextView tv = new TextView(ctx);
-        tv.setText("W");
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp);
-        tv.setTextColor(ON_ACCENT);
-        tv.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
         tv.setGravity(Gravity.CENTER);
-        tv.setBackground(box(ctx, ACCENT, 0, 0, radiusDp));
+        tv.setBackgroundResource(R.drawable.was_logo);
         int sz = dp(ctx, sizeDp);
         tv.setLayoutParams(new LinearLayout.LayoutParams(sz, sz));
         return tv;
