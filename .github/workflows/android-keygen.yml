@@ -33,6 +33,7 @@ jobs:
             android-keygen/test/KeygenLogicTest.java
           java -cp "$RUNNER_TEMP/keygen-test-classes" KeygenLogicTest
           python3 android-keygen/test/test_generate_api_config.py
+          python3 android-keygen/test/test_preview_assets.py
       - name: Compilar e verificar APK oficial nativo
         env:
           WAS_LICENSE_SUPABASE_URL: ${{ vars.WAS_LICENSE_SUPABASE_URL }}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit the gray HTML preview and prove that it is the Android package entry."""
+"""Audit the visual reference assets and keep the production Android entry native."""
 
 from html.parser import HTMLParser
 from pathlib import Path
@@ -13,7 +13,6 @@ ROOT = Path(__file__).resolve().parents[1]
 PREVIEW = ROOT / "preview.html"
 TAILWIND_CSS = ROOT / "preview-tailwind.css"
 LOGO = ROOT / "res" / "drawable-nodpi" / "was_logo.png"
-ACTIVITY = ROOT / "src" / "com" / "wasasender" / "keygen" / "preview" / "PreviewPackageActivity.java"
 MANIFEST = ROOT / "AndroidManifest.xml"
 BUILD_SCRIPT = ROOT / "build.sh"
 PACKAGE_JSON = ROOT / "package.json"
@@ -50,7 +49,6 @@ def png_size(path: Path):
 def main():
     assert PREVIEW.is_file(), "The current gray preview HTML is missing"
     assert TAILWIND_CSS.is_file(), "The local preview Tailwind stylesheet is missing"
-    assert ACTIVITY.is_file(), "The Android WebView entry activity is missing"
     assert MANIFEST.is_file(), "The Android manifest is missing"
     assert BUILD_SCRIPT.is_file(), "The Android build entry is missing"
     assert PACKAGE_JSON.is_file() and PACKAGE_LOCK.is_file(), "Pinned Tailwind CSS build inputs are missing"
@@ -67,15 +65,19 @@ def main():
     markup = PREVIEW.read_text(encoding="utf-8")
     css = TAILWIND_CSS.read_text(encoding="utf-8")
     tailwind_input = TAILWIND_INPUT.read_text(encoding="utf-8")
-    assert all(token in tailwind_input for token in ("@tailwind base;", "@tailwind components;", "@tailwind utilities;")), \
-        "Tailwind input must generate the preview's local utility stylesheet"
+    assert all(token in tailwind_input for token in (
+        "@tailwind base;", "@tailwind components;", "@tailwind utilities;"
+    )), "Tailwind input must generate the preview's local utility stylesheet"
     assert "tailwindcss v3.4.17" in css, "Generated stylesheet does not match the pinned Tailwind release"
     assert '<link rel="stylesheet" href="preview-tailwind.css"' in markup, \
         "The preview must use its packaged local stylesheet"
     assert "tailwindcss.min.js" not in markup and "gstatic.com" not in markup, \
         "The preview must not fall back to a remote Tailwind runtime"
-    assert not re.search(r"(?:@import\s+[^;]*https?://|url\(\s*[^)]*https?://)", css, flags=re.IGNORECASE), \
-        "The packaged stylesheet must not load external resources"
+    assert not re.search(
+        r"(?:@import\s+[^;]*https?://|url\(\s*[^)]*https?://)",
+        css,
+        flags=re.IGNORECASE,
+    ), "The packaged stylesheet must not load external resources"
 
     refs = PreviewAssets()
     refs.feed(markup)
@@ -107,13 +109,15 @@ def main():
         "5. Histórico",
         "6. Ajustes & Cofre",
     ):
-        assert screen in markup, f"Preview screen missing from packaged source: {screen}"
-    for component in (".phone-shell", ".phone-screen", ".spot-card", ".spot-card-glow", ".spot-btn-primary"):
+        assert screen in markup, f"Preview screen missing from reference: {screen}"
+    for component in (
+        ".phone-shell", ".phone-screen", ".spot-card", ".spot-card-glow", ".spot-btn-primary"
+    ):
         assert component in markup, f"Preview component missing: {component}"
 
     manifest = ET.parse(MANIFEST).getroot()
-    assert manifest.get("package") == "com.wasasender.keygen.preview", \
-        "Preview APK must use its own app ID instead of replacing the previous app"
+    assert manifest.get("package") == "com.wasasender.keygen", \
+        "The visual reference must not replace the production app ID"
     app = manifest.find("application")
     assert app is not None
     launcher = None
@@ -127,40 +131,42 @@ def main():
             if f.find("action") is not None
         ):
             launcher = activity.get(ANDROID_NS + "name")
-    assert launcher == ".PreviewPackageActivity", f"Unexpected app entry: {launcher!r}"
+    assert launcher == ".MainActivity", f"Production app must launch native MainActivity, got {launcher!r}"
     assert app.get(ANDROID_NS + "icon") == "@drawable/was_logo", \
-        "The launcher icon must use the preview's packaged logo"
-    theme = ET.parse(PREVIEW_THEME).getroot()
-    assert any(item.get("name") == "PreviewPackageTheme" for item in theme.findall("style")), \
-        "Preview-only gray Android theme is missing"
-    assert not any(
+        "The production launcher icon must use the updated logo"
+    assert app.get(ANDROID_NS + "roundIcon") == "@drawable/was_logo", \
+        "The rounded production launcher icon must use the updated logo"
+    assert app.get(ANDROID_NS + "theme") == "@style/WasKeygenTheme"
+    assert any(
         item.get(ANDROID_NS + "name") == "android.permission.INTERNET"
         for item in manifest.findall("uses-permission")
-    ), "Preview APK should not need runtime network access"
+    ), "The native app needs INTERNET for its existing online license flow"
 
-    activity = ACTIVITY.read_text(encoding="utf-8")
-    assert 'webView.loadUrl("file:///android_asset/preview.html")' in activity, \
-        "The WebView must launch the packaged preview HTML directly"
-    assert "settings.setBlockNetworkLoads(true)" in activity, \
-        "The preview WebView must not load remote UI fallback assets"
+    preview_theme = ET.parse(PREVIEW_THEME).getroot()
+    assert any(item.get("name") == "PreviewPackageTheme"
+               for item in preview_theme.findall("style")), \
+        "The HTML reference's preview-only theme is missing"
+    native_theme = ET.parse(ROOT / "res" / "values" / "styles.xml").getroot()
+    assert any(item.get("name") == "WasKeygenTheme"
+               for item in native_theme.findall("style")), \
+        "The production native theme is missing"
 
     build = BUILD_SCRIPT.read_text(encoding="utf-8")
-    for exact_copy in (
-        'cp "$ROOT/preview.html" "$OUT_DIR/assets/preview.html"',
-        'cp "$ROOT/preview-tailwind.css" "$OUT_DIR/assets/preview-tailwind.css"',
-        'cp "$ROOT/res/drawable-nodpi/was_logo.png"',
-        '"$ROOT/src/com/wasasender/keygen/preview/PreviewPackageActivity.java"',
-    ):
-        assert exact_copy in build, f"Build does not use the current preview input: {exact_copy}"
-    assert 'find "$ROOT/src"' not in build, "Legacy app Java sources must not enter the preview APK"
-    assert "MainActivity.java" not in build, "Legacy MainActivity must not be used as a package fallback"
-    assert "generate_api_config.py" not in build, "Preview package must not depend on old API config generation"
-    assert "rm -rf \"$OUT_DIR\"" in build, "Build must discard prior package output/cache"
+    assert 'find "$ROOT/src/com/wasasender/keygen" -maxdepth 1 -type f -name \'*.java\' -print | sort >' in build, \
+        "The native build must compile the production Java sources"
+    assert 'if grep -q \'/preview/\' "$OUT_DIR/sources.txt"; then' in build, \
+        "Preview-only Java sources must be excluded from the production APK"
+    assert 'cp "$ROOT/preview.html" "$OUT_DIR/assets/preview.html"' not in build, \
+        "The HTML simulator must not be packaged as the production app"
+    assert '"$ROOT/src/com/wasasender/keygen/preview/PreviewPackageActivity.java"' not in build, \
+        "The WebView simulator must not be the production APK entry"
+    assert "OFFICIAL_NATIVE_APK_OK" in build, \
+        "The production build must verify its native app identity"
 
     for xml_path in (ROOT / "preview-res").rglob("*.xml"):
         ET.parse(xml_path)
 
-    print("GRAY_PREVIEW_PACKAGE_OK (exact preview HTML, local Tailwind CSS/logo, WebView-only entry)")
+    print("NATIVE_SKIN_REFERENCE_OK (preview remains reference; production launches native MainActivity with updated logo)")
 
 
 if __name__ == "__main__":
