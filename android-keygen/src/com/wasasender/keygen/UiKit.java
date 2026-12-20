@@ -125,6 +125,14 @@ public final class UiKit {
                 ColorStateList.valueOf(darkRipple ? RIPPLE_DARK : RIPPLE_LIGHT), content, mask);
     }
 
+    private static Drawable gradientRippleBox(Context ctx, int[] colors, int stroke,
+            float strokeDp, float radiusDp, boolean darkRipple) {
+        GradientDrawable content = gradientBox(ctx, colors, stroke, strokeDp, radiusDp);
+        GradientDrawable mask = box(ctx, Color.WHITE, 0, 0, radiusDp);
+        return new RippleDrawable(
+                ColorStateList.valueOf(darkRipple ? RIPPLE_DARK : RIPPLE_LIGHT), content, mask);
+    }
+
     private static Drawable cardBackground(Context ctx, int stroke, boolean glow, boolean feature) {
         GradientDrawable base;
         if (feature) {
@@ -138,7 +146,12 @@ public final class UiKit {
                             Color.parseColor("#242525")
                     });
         } else {
-            base = box(ctx, BG_CARD, stroke, 1, 20);
+            base = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    new int[] {
+                            Color.parseColor("#1a1b1b"),
+                            BG_CARD,
+                            Color.parseColor("#131414")
+                    });
         }
         base.setShape(GradientDrawable.RECTANGLE);
         base.setCornerRadius(dp(ctx, feature ? 22 : 20));
@@ -214,7 +227,9 @@ public final class UiKit {
 
     public static TextView pill(Context ctx, String text, int fill, int stroke, int textColor) {
         TextView view = label(ctx, text, 10.5f, textColor, true);
-        view.setBackground(rippleBox(ctx, fill, stroke, 1, 99, false));
+        view.setBackground(gradientRippleBox(ctx,
+                new int[] {Color.parseColor("#1b1c1c"), fill, Color.parseColor("#101111")},
+                stroke, 1, 99, false));
         view.setPadding(dp(ctx, 12), dp(ctx, 4), dp(ctx, 12), dp(ctx, 4));
         view.setSingleLine(true);
         view.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -255,7 +270,9 @@ public final class UiKit {
     public static Drawable radioBackground(Context ctx) {
         StateListDrawable states = new StateListDrawable();
         states.addState(new int[] {android.R.attr.state_checked},
-                box(ctx, Color.parseColor("#2e909292"), Color.parseColor("#5cc8caca"), 1, 12));
+                gradientBox(ctx,
+                        new int[] {Color.parseColor("#5c5e5e"), Color.parseColor("#262828")},
+                        Color.parseColor("#5cc8caca"), 1, 12));
         states.addState(new int[] {}, box(ctx, BG_INPUT, BORDER, 1, 12));
         return states;
     }
@@ -263,7 +280,7 @@ public final class UiKit {
     public static Drawable navContainerBackground(Context ctx) {
         GradientDrawable background = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[] {Color.parseColor("#eb101010"), Color.parseColor("#eb101010")});
+                new int[] {Color.parseColor("#eb1b1c1c"), Color.parseColor("#eb0d0e0e")});
         background.setCornerRadius(dp(ctx, 22));
         background.setStroke(dp(ctx, 1), BORDER);
         return background;
@@ -316,7 +333,9 @@ public final class UiKit {
         button.setStateListAnimator(null);
         button.setMinWidth(0);
         button.setMinimumWidth(0);
-        button.setBackground(rippleBox(ctx, BG_ELEVATED, BORDER_STRONG, 1, 99, false));
+        button.setBackground(gradientRippleBox(ctx,
+                new int[] {Color.parseColor("#242626"), BG_ELEVATED, Color.parseColor("#141515")},
+                BORDER_STRONG, 1, 99, false));
         button.setMinHeight(dp(ctx, heightDp));
         button.setMinimumHeight(dp(ctx, heightDp));
         button.setPadding(dp(ctx, 14), 0, dp(ctx, 14), 0);
@@ -347,13 +366,17 @@ public final class UiKit {
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         input.setIncludeFontPadding(false);
-        input.setBackground(box(ctx, BG_INPUT, BORDER_STRONG, 1, 99));
+        input.setBackground(gradientBox(ctx,
+                new int[] {Color.parseColor("#171818"), BG_INPUT, Color.parseColor("#0d0d0d")},
+                BORDER_STRONG, 1, 99));
         input.setMinHeight(dp(ctx, 36));
         input.setPadding(dp(ctx, 14), dp(ctx, 8), dp(ctx, 14), dp(ctx, 8));
         input.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override
             public void onFocusChange(View view, boolean focused) {
-                view.setBackground(box(ctx, BG_INPUT, focused ? ACCENT : BORDER_STRONG, 1, 99));
+                view.setBackground(gradientBox(ctx,
+                        new int[] {Color.parseColor("#171818"), BG_INPUT, Color.parseColor("#0d0d0d")},
+                        focused ? ACCENT : BORDER_STRONG, 1, 99));
             }
         });
         return input;
