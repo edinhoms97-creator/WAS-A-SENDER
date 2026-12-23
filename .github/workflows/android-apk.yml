@@ -117,7 +117,8 @@ jobs:
             exit 1
           fi
           ACTUAL_PERMISSIONS="$(printf '%s\n' "$PERMISSIONS_DUMP" | sed -n "s/.*uses-permission: name='\([^']*\)'.*/\1/p" | sort -u)"
-          EXPECTED_PERMISSIONS="$(printf '%s\n' android.permission.ACCESS_NETWORK_STATE android.permission.INTERNET | sort -u)"
+          # AndroidX Core adds this app-scoped signature permission for unexported dynamic receivers.
+          EXPECTED_PERMISSIONS="$(printf '%s\n' android.permission.ACCESS_NETWORK_STATE android.permission.INTERNET com.wasasender.mobile.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION | sort -u)"
           if [[ "$ACTUAL_PERMISSIONS" != "$EXPECTED_PERMISSIONS" ]]; then
             ACTUAL_DISPLAY="${ACTUAL_PERMISSIONS//$'\n'/, }"
             EXPECTED_DISPLAY="${EXPECTED_PERMISSIONS//$'\n'/, }"
