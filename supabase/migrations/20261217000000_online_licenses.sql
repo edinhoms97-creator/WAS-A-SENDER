@@ -1,6 +1,7 @@
 -- WAS A SENDER online licenses.
 -- Plaintext license keys are never stored. Only SHA-256 hashes are persisted.
-create table if not exists public.licenses (
+-- Keep the pre-existing legacy public.licenses table untouched; its columns are incompatible.
+create table if not exists public.online_licenses (
     id uuid primary key default gen_random_uuid(),
     key_hash text not null unique check (key_hash ~ '^[0-9a-f]{64}$'),
     plan_code text not null check (plan_code in ('T7', 'M1', 'M3', 'M6', 'M12')),
@@ -12,26 +13,26 @@ create table if not exists public.licenses (
     duration_months integer not null,
     last_validated_at timestamptz,
     updated_at timestamptz not null default pg_catalog.clock_timestamp(),
-    constraint licenses_plan_duration check (
+    constraint online_licenses_plan_duration_check check (
         (plan_code = 'T7' and duration_days = 7 and duration_months = 0) or
         (plan_code = 'M1' and duration_days = 0 and duration_months = 1) or
         (plan_code = 'M3' and duration_days = 0 and duration_months = 3) or
         (plan_code = 'M6' and duration_days = 0 and duration_months = 6) or
         (plan_code = 'M12' and duration_days = 0 and duration_months = 12)
     ),
-    constraint licenses_lifecycle check (
+    constraint online_licenses_lifecycle_check check (
         (status = 'issued' and activated_at is null and expires_at is null) or
         (status in ('active', 'expired') and activated_at is not null and expires_at is not null) or
         status = 'revoked'
     )
 );
 
-create index if not exists licenses_status_expires_at_idx
-    on public.licenses (status, expires_at);
+create index if not exists online_licenses_status_expires_at_idx
+    on public.online_licenses (status, expires_at);
 
-alter table public.licenses enable row level security;
-revoke all on table public.licenses from anon, authenticated;
-grant select, insert, update on table public.licenses to service_role;
+alter table public.online_licenses enable row level security;
+revoke all on table public.online_licenses from public, anon, authenticated;
+grant select, insert, update on table public.online_licenses to service_role;
 
 create or replace function public.issue_license(p_key_hash text, p_plan_code text)
 returns jsonb
@@ -40,7 +41,7 @@ security definer
 set search_path = ''
 as $$
 declare
-    v_row public.licenses%rowtype;
+    v_row public.online_licenses%rowtype;
     v_days integer;
     v_months integer;
 begin
@@ -57,7 +58,7 @@ begin
         else raise exception 'invalid_plan';
     end case;
 
-    insert into public.licenses (key_hash, plan_code, status, duration_days, duration_months)
+    insert into public.online_licenses (key_hash, plan_code, status, duration_days, duration_months)
     values (p_key_hash, p_plan_code, 'issued', v_days, v_months)
     returning * into v_row;
 
@@ -79,7 +80,7 @@ security definer
 set search_path = ''
 as $$
 declare
-    v_row public.licenses%rowtype;
+    v_row public.online_licenses%rowtype;
     v_now timestamptz;
     v_valid boolean := false;
 begin
@@ -96,7 +97,7 @@ begin
     end if;
 
     select * into v_row
-      from public.licenses
+      from public.online_licenses
      where key_hash = p_key_hash
      for update;
 
@@ -143,7 +144,7 @@ begin
         v_valid := true;
     end if;
 
-    update public.licenses
+    update public.online_licenses
        set status = v_row.status,
            activated_at = v_row.activated_at,
            expires_at = v_row.expires_at,
@@ -170,9 +171,9 @@ security definer
 set search_path = ''
 as $$
 declare
-    v_row public.licenses%rowtype;
+    v_row public.online_licenses%rowtype;
 begin
-    update public.licenses
+    update public.online_licenses
        set status = 'revoked',
            updated_at = pg_catalog.clock_timestamp()
      where key_hash = p_key_hash
@@ -192,3 +193,5 @@ revoke all on function public.revoke_license(text) from public, anon, authentica
 grant execute on function public.issue_license(text, text) to service_role;
 grant execute on function public.validate_license(text, text) to service_role;
 grant execute on function public.revoke_license(text) to service_role;
+
+notify pgrst, 'reload schema';
