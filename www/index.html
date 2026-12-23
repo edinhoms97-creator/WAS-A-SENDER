@@ -32,7 +32,7 @@ svg.ic{display:block;flex:none;width:var(--icon-size,18px);height:var(--icon-siz
 .icon-btn{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--tx2);flex:none}
 .icon-btn:active{background:var(--in);color:var(--tx)}
 .brand{min-width:0;flex:1;display:flex;align-items:center;gap:8px;padding-left:2px}
-.brand-mark{width:29px;height:29px;border:1px solid #3A403D;border-radius:9px;background:var(--s2);display:grid;place-items:center;color:var(--ac);flex:none}
+.brand-mark{width:29px;height:29px;border:1px solid #3A403D;border-radius:9px;background:var(--s2);display:grid;place-items:center;color:var(--ac);flex:none;overflow:hidden}.brand-logo{display:block;width:100%;height:100%;object-fit:cover}
 .brand-title{font-size:14px;font-weight:650;letter-spacing:-.25px;white-space:nowrap}
 .brand-caption{display:block;color:var(--tx2);font-size:10.5px;line-height:1.1;margin-top:2px}
 #main{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#39403D transparent;padding-bottom:4px}
@@ -243,7 +243,7 @@ details.accordion[open] summary::after{transform:rotate(180deg)}
   <header class="topbar" id="topbar">
     <button class="icon-btn" type="button" data-action="drawer-open" aria-label="Abrir menu"><i data-icon="menu"></i></button>
     <div class="brand" aria-label="Was a Sender Mobile">
-      <span class="brand-mark"><i data-icon="send"></i></span>
+<span class="brand-mark"><img class="brand-logo" src="assets/was-sender-mobile-logo.png" alt="" aria-hidden="true"></span>
       <div><strong class="brand-title">Was a Sender Mobile</strong><small class="brand-caption">CRM • campanhas • controle</small></div>
     </div>
     <button class="icon-btn" type="button" data-action="quick-menu" aria-label="Mais opções"><i data-icon="more"></i></button>
@@ -260,7 +260,7 @@ details.accordion[open] summary::after{transform:rotate(180deg)}
 
   <div class="overlay drawer-overlay" id="drawerLayer" aria-hidden="true">
     <aside class="drawer" role="dialog" aria-modal="true" aria-label="Menu principal">
-      <div class="drawer-brand"><span class="brand-mark"><i data-icon="send"></i></span><div><strong>Was a Sender Mobile</strong><small>Mobile • controle de campanhas</small></div></div>
+      <div class="drawer-brand"><span class="brand-mark"><img class="brand-logo" src="assets/was-sender-mobile-logo.png" alt="" aria-hidden="true"></span><div><strong>Was a Sender Mobile</strong><small>Mobile • controle de campanhas</small></div></div>
       <button class="drawer-link" data-route="chat"><i data-icon="send"></i>Envio Chat</button>
       <button class="drawer-link" data-route="groups"><i data-icon="users"></i>Envio Grupos</button>
       <button class="drawer-link" data-route="contacts"><i data-icon="contact"></i>Contatos</button>
@@ -281,7 +281,7 @@ details.accordion[open] summary::after{transform:rotate(180deg)}
 
   <section class="license-gate" id="licenseGate" hidden aria-label="Ativação obrigatória">
     <div class="gate-card">
-      <div class="gate-brand"><span class="brand-mark"><i data-icon="send"></i></span><div><strong>Was a Sender Mobile</strong><small>Ativação obrigatória</small></div></div>
+      <div class="gate-brand"><span class="brand-mark"><img class="brand-logo" src="assets/was-sender-mobile-logo.png" alt="" aria-hidden="true"></span><div><strong>Was a Sender Mobile</strong><small>Ativação obrigatória</small></div></div>
       <p class="eyebrow">Acesso protegido</p>
       <h1>Ativar licença</h1>
       <p class="lead">Insira uma chave válida para abrir suas ferramentas e campanhas.</p>
@@ -298,8 +298,10 @@ details.accordion[open] summary::after{transform:rotate(180deg)}
   </section>
 </div>
 
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="vendor/fflate.umd.js"></script>
 <script type="module">
-/* Was a Sender Mobile — single-file mobile client. No CDN or external JS. */
+/* Was a Sender Mobile — single-file mobile client with bundled, offline spreadsheet support. */
 const APP_NAME = 'Was a Sender Mobile';
 const DAY_MS = 86400000;
 const STATE_KEY = 'was_sender_mobile_state_v1';
@@ -357,10 +359,10 @@ class ConfigService{
   static read(){
     const injected=window.WAS_MOBILE_CONFIG||{};
     const saved=Storage.read('was_mobile_config_v1',{});
-    return {workerBaseUrl:String(saved.workerBaseUrl||injected.workerBaseUrl||'').trim().replace(/\/$/,''),licenseEndpoint:String(saved.licenseEndpoint||injected.licenseEndpoint||'').trim()};
+    return {workerBaseUrl:String(saved.workerBaseUrl||injected.workerBaseUrl||'').trim().replace(/\/$/,''),licenseEndpoint:String(saved.licenseEndpoint||injected.licenseEndpoint||'').trim(),workerToken:String(saved.workerToken??'').trim()};
   }
   static save(config){
-    const clean={workerBaseUrl:String(config.workerBaseUrl||'').trim().replace(/\/$/,''),licenseEndpoint:String(config.licenseEndpoint||'').trim()};
+    const clean={workerBaseUrl:String(config.workerBaseUrl||'').trim().replace(/\/$/,''),licenseEndpoint:String(config.licenseEndpoint||'').trim(),workerToken:String(config.workerToken||'').trim()};
     Storage.write('was_mobile_config_v1',clean);
     return clean;
   }
@@ -372,32 +374,28 @@ class Storage{
   static remove(key){try{localStorage.removeItem(key)}catch{}}
 }
 
-const DEFAULT_MESSAGES={
-  chat:[
-    'Olá, {nome}! Você pediu uma atualização. Posso ajudar?',
-    'Oi, {nome}! Conforme sua solicitação, seguem os detalhes.',
-    '{saudacao}, {nome}! Esta é a informação que você pediu.',
-    'Olá, {nome}. Obrigado pelo contato. Se preferir não receber novas mensagens, responda SAIR.',
-    'Oi, {nome}! Quer receber mais informações sobre o assunto?'
-  ],
-  groups:[
-    'Olá, pessoal! Segue a atualização solicitada pelo grupo.',
-    '{saudacao}! Compartilhando a informação combinada com vocês.',
-    'Olá a todos. Se a mensagem não for relevante, podem ignorá-la.',
-    'Pessoal, segue o material que o grupo solicitou.',
-    'Obrigado pela atenção. Para não receber novas atualizações, avisem a administração.'
-  ]
-};
-const makeCampaign=kind=>({
+const LEGACY_SAMPLE_MESSAGES=new Set([
+  'Olá, {nome}! Você pediu uma atualização. Posso ajudar?',
+  'Oi, {nome}! Conforme sua solicitação, seguem os detalhes.',
+  '{saudacao}, {nome}! Esta é a informação que você pediu.',
+  'Olá, {nome}. Obrigado pelo contato. Se preferir não receber novas mensagens, responda SAIR.',
+  'Oi, {nome}! Quer receber mais informações sobre o assunto?',
+  'Olá, pessoal! Segue a atualização solicitada pelo grupo.',
+  '{saudacao}! Compartilhando a informação combinada com vocês.',
+  'Olá a todos. Se a mensagem não for relevante, podem ignorá-la.',
+  'Pessoal, segue o material que o grupo solicitou.',
+  'Obrigado pela atenção. Para não receber novas atualizações, avisem a administração.'
+]);
+const makeCampaign=()=>({
   items:[],selected:[],activeMessage:0,
-  messages:DEFAULT_MESSAGES[kind].map(text=>({text,poll:{question:'Esta informação foi útil?',options:[{text:'Sim',checked:false},{text:'Ainda tenho dúvidas',checked:false}]}})),
+  messages:Array.from({length:5},()=>({text:'',poll:{question:'',options:[]}})),
   attachment:{type:'image',name:'',caption:'',mime:'',dataUrl:''},
   delays:{min:8,max:15,batch:15,pause:60}
 });
 function defaultState(){return {
   screen:'chat',lastSend:'chat',zoom:100,toolFilter:'all',toolSearch:'',contactSearch:'',
-  campaigns:{chat:makeCampaign('chat'),groups:makeCampaign('groups')},
-  activeTools:['a1','a3','l5'],scheduled:[],accounts:[],
+  campaigns:{chat:makeCampaign(),groups:makeCampaign()},
+  activeTools:[],scheduled:[],accounts:[],
   preferences:{backgroundWorker:true,language:'pt-BR'}
 }}
 class AppState{
@@ -413,11 +411,21 @@ class AppState{
         if(!Array.isArray(merged.campaigns[type].items))merged.campaigns[type].items=[];
         if(!Array.isArray(merged.campaigns[type].selected))merged.campaigns[type].selected=[];
         if(!Array.isArray(merged.campaigns[type].messages)||merged.campaigns[type].messages.length!==5)merged.campaigns[type].messages=base.campaigns[type].messages;
-        merged.campaigns[type].messages=merged.campaigns[type].messages.map((m,i)=>({text:String(m?.text??''),poll:{question:String(m?.poll?.question??''),options:Array.isArray(m?.poll?.options)?m.poll.options.slice(0,12).map(o=>({text:String(o?.text??''),checked:!!o?.checked})):[]} }));
+        merged.campaigns[type].messages=merged.campaigns[type].messages.map(m=>{
+          let text=String(m?.text??''),question=String(m?.poll?.question??'');
+          let options=Array.isArray(m?.poll?.options)?m.poll.options.slice(0,12).map(o=>({text:String(o?.text??''),checked:!!o?.checked})):[];
+          if(LEGACY_SAMPLE_MESSAGES.has(text.trim()))text='';
+          const seededPoll=question.trim()==='Esta informação foi útil?'&&options.length===2&&options[0].text==='Sim'&&options[1].text==='Ainda tenho dúvidas';
+          if(seededPoll){question='';options=[]}
+          return {text,poll:{question,options}};
+        });
         merged.campaigns[type].attachment={...base.campaigns[type].attachment,...(old.attachment||{}),dataUrl:''};
-        merged.campaigns[type].delays={...base.campaigns[type].delays,...(old.delays||{})};
+        const delays={...base.campaigns[type].delays,...(old.delays||{})};
+        const delayMin=Math.min(3600,Math.max(8,Number(delays.min)||8)),delayMax=Math.min(3600,Math.max(8,Number(delays.max)||15));
+        merged.campaigns[type].delays={min:Math.min(delayMin,delayMax),max:Math.max(delayMin,delayMax),batch:Math.min(20,Math.max(1,Number(delays.batch)||15)),pause:Math.min(86400,Math.max(60,Number(delays.pause)||60))};
       }
       merged.activeTools=Array.isArray(merged.activeTools)?merged.activeTools:base.activeTools;
+      if(merged.activeTools.length===3&&['a1','a3','l5'].every(id=>merged.activeTools.includes(id)))merged.activeTools=[];
       merged.scheduled=Array.isArray(merged.scheduled)?merged.scheduled:[];
       merged.accounts=Array.isArray(merged.accounts)?merged.accounts.map(a=>({...a,code:'',expiresAt:0})):[];
       return merged;
@@ -479,50 +487,58 @@ class WorkerService{
   static get plugin(){return window.Capacitor?.Plugins?.WasWorker||window.WasWorkerBridge||null}
   static get configured(){return !!this.plugin||!!ConfigService.read().workerBaseUrl}
   static async request(path,{method='POST',body=null,timeout=15000}={}){
-    const plugin=this.plugin;
+    const plugin=this.plugin,cfg=ConfigService.read();
     if(plugin&&typeof plugin.request==='function'){
-      try{return await plugin.request({path,method,body})}catch{throw new Error('O serviço em segundo plano não respondeu. Tente novamente em instantes.')}
+      try{return await plugin.request({path,method,body,headers:cfg.workerToken?{Authorization:'Bearer '+cfg.workerToken}:{}})}catch{throw new Error('O worker local não respondeu. Confira o serviço e tente novamente.')}
     }
-    const base=ConfigService.read().workerBaseUrl;
-    if(!base)throw new Error('Worker externo não configurado. Adicione o endereço HTTPS em Configurações.');
+    const base=cfg.workerBaseUrl;
+    if(!base)throw new Error('Configure o endereço do worker em Ajustes. Para o Termux, use http://127.0.0.1:3000.');
     const url=new URL(path.replace(/^\//,''),base.endsWith('/')?base:base+'/');
-    return fetchJson(url.toString(),{method,body,timeout});
+    const headers=cfg.workerToken?{Authorization:'Bearer '+cfg.workerToken}:{};
+    return fetchJson(url.toString(),{method,body,timeout,headers});
   }
-  static async startCampaign(payload){return this.request('/v1/campaigns',{body:payload,timeout:20000})}
+  static async testConnection(){return this.request('/session/status',{method:'GET',timeout:8000})}
+  static async startCampaign(payload){return this.request('/campaigns/start',{body:payload,timeout:30000})}
   static async createSchedule(payload){return this.request('/v1/schedules',{body:payload,timeout:20000})}
   static async updateSchedule(scheduleId,payload){return this.request(`/v1/schedules/${encodeURIComponent(scheduleId)}`,{method:'PUT',body:payload,timeout:20000})}
   static async runSchedule(scheduleId){return this.request(`/v1/schedules/${encodeURIComponent(scheduleId)}/run`,{body:{},timeout:20000})}
-  static async campaignStatus(jobId){return this.request(`/v1/campaigns/${encodeURIComponent(jobId)}`,{method:'GET',timeout:10000})}
-  static async createPairCode(phone){return this.request('/v1/sessions/pairing-code',{body:{phone},timeout:15000})}
-  static async sessionStatus(sessionId){return this.request(`/v1/sessions/${encodeURIComponent(sessionId)}`,{method:'GET',timeout:10000})}
-  static async confirmPair(sessionId){return this.request(`/v1/sessions/${encodeURIComponent(sessionId)}/confirm`,{body:{},timeout:12000})}
+  static async campaignStatus(jobId){return this.request(jobId?`/v1/campaigns/${encodeURIComponent(jobId)}`:'/campaigns/status',{method:'GET',timeout:10000})}
+  static async pauseCampaign(jobId,action='pause'){return this.request('/campaigns/pause',{body:{job_id:jobId,action},timeout:10000})}
+  static async stopCampaign(jobId){return this.request('/campaigns/stop',{body:{job_id:jobId},timeout:10000})}
+  static async createPairCode(phone){return this.request('/pair-code',{body:{phone},timeout:30000})}
+  static async sessionStatus(sessionId){return this.request(`/v1/sessions/${encodeURIComponent(sessionId||'local')}`,{method:'GET',timeout:10000})}
+  static async confirmPair(sessionId){return this.request(`/v1/sessions/${encodeURIComponent(sessionId||'local')}/confirm`,{body:{},timeout:12000})}
+  static async disconnectSession(){return this.request('/session/disconnect',{body:{},timeout:15000})}
   static async extractGroups(){return this.request('/v1/groups/extract',{body:{},timeout:30000})}
   static async runTool(toolId,payload={}){return this.request(`/v1/tools/${encodeURIComponent(toolId)}`,{body:payload,timeout:30000})}
 }
-async function fetchJson(url,{method='POST',body=null,timeout=15000}={}){
+async function fetchJson(url,{method='POST',body=null,timeout=15000,headers={}}={}){
   const controller=typeof AbortController==='function'?new AbortController():null;
   const timer=controller?setTimeout(()=>controller.abort(),timeout):null;
   try{
-    const response=await fetch(url,{method,headers:{'Accept':'application/json','Content-Type':'application/json'},body:body===null?undefined:JSON.stringify(body),signal:controller?.signal,cache:'no-store'});
+    const requestHeaders={'Accept':'application/json',...headers};
+    if(body!==null)requestHeaders['Content-Type']='application/json';
+    const response=await fetch(url,{method,headers:requestHeaders,body:body===null?undefined:JSON.stringify(body),signal:controller?.signal,cache:'no-store'});
     let data={};try{data=await response.json()}catch{}
-    if(!response.ok)throw new Error(response.status===401?'A sessão ou licença precisa ser renovada.':'O serviço não conseguiu concluir a solicitação.');
+    if(!response.ok)throw new Error(String(data.error||data.message||(response.status===401?'Token do worker inválido ou ausente.':'O worker não conseguiu concluir a solicitação.')));
     return data;
   }catch(error){
-    if(error instanceof TypeError||error?.name==='AbortError')throw new Error('Não foi possível conectar ao serviço externo. Confira a conexão e tente novamente.');
+    if(error instanceof TypeError||error?.name==='AbortError')throw new Error('Não foi possível conectar ao worker. Confira o endereço, a rede local e o status do serviço.');
     throw error;
   }finally{if(timer)clearTimeout(timer)}
 }
 
 class SessionService{
-  static statusLabels={disconnected:'Desconectado',awaiting_code:'Aguardando código',connecting:'Conectando',paired:'Pareado',reconnecting:'Reconectando'}
+  static statusLabels={disconnected:'Desconectado',awaiting_code:'Aguardando código',connecting:'Conectando',paired:'Pareado',connected:'Conectado',reconnecting:'Reconectando'}
   static async generateCode(rawPhone){
     const phone=formatPhone(rawPhone);
     if(!phone)throw new Error('Informe um telefone válido com DDI e DDD.');
-    const result=await WorkerService.createPairCode(phone);
-    const code=String(result.code||result.pairing_code||'').replace(/\D/g,'');
-    if(code.length!==8)throw new Error('O serviço não retornou um código válido. Tente novamente.');
+    const phoneDigits=phone.replace(/\D/g,'');
+    const result=await WorkerService.createPairCode(phoneDigits);
+    const code=String(result.code||result.pairing_code||'').replace(/-/g,'');
+    if(!/^\d{8}$/.test(code))throw new Error('O serviço não retornou um código numérico de 8 dígitos. Tente novamente.');
     const record={id:String(result.session_id||result.id||crypto.randomUUID?.()||Date.now()),phone,status:'awaiting_code',code,expiresAt:Date.now()+Math.min(60,Math.max(1,Number(result.expires_in||60)))*1000};
-    AppStore.value.accounts=AppStore.value.accounts.filter(a=>a.phone!==phone);
+    AppStore.value.accounts=AppStore.value.accounts.filter(a=>a.phone!==phone&&a.id!=='local');
     AppStore.value.accounts.unshift(record);AppStore.save();
     return record;
   }
@@ -536,7 +552,7 @@ class SessionService{
       if(!LicenseService.read().active)return;
       try{
         const result=await WorkerService.sessionStatus(record.id);
-        const next=String(result.status||'connecting').toLowerCase();
+        const raw=String(result.status||'connecting').toLowerCase(),next=raw==='connected'?'paired':raw;
         record.status=Object.hasOwn(this.statusLabels,next)?next:'connecting';
         if(result.phone)record.phone=String(result.phone);
         AppStore.save();renderCurrent();
@@ -551,8 +567,19 @@ class SessionService{
     AppStore.save();renderCurrent();
   }
   static async refresh(record){
-    try{const result=await WorkerService.sessionStatus(record.id);const next=String(result.status||'reconnecting').toLowerCase();record.status=Object.hasOwn(this.statusLabels,next)?next:'reconnecting';AppStore.save();renderCurrent()}
+    try{const result=await WorkerService.sessionStatus(record.id),raw=String(result.status||'reconnecting').toLowerCase(),next=raw==='connected'?'paired':raw;record.status=Object.hasOwn(this.statusLabels,next)?next:'reconnecting';if(result.phone)record.phone=String(result.phone);AppStore.save();renderCurrent()}
     catch{record.status='reconnecting';AppStore.save();renderCurrent();showToast('A conta está tentando reconectar.')}
+  }
+  static async disconnect(record){
+    await WorkerService.disconnectSession();
+    record.status='disconnected';record.code='';record.expiresAt=0;AppStore.save();renderCurrent();showToast('Sessão desconectada do worker.');
+  }
+  static async syncWorkerSession(){
+    const result=await WorkerService.testConnection(),record=AppStore.value.accounts.find(account=>account.id==='local');
+    const raw=String(result.status||'disconnected').toLowerCase(),status=raw==='connected'?'paired':raw;
+    if(record){record.status=Object.hasOwn(this.statusLabels,status)?status:'reconnecting';if(result.phone)record.phone=formatPhone(result.phone)||String(result.phone);if(status!=='awaiting_code')record.code='';}
+    else if(status==='paired')AppStore.value.accounts.unshift({id:'local',phone:formatPhone(result.phone)||String(result.phone||'Worker local'),status:'paired',code:'',expiresAt:0});
+    AppStore.save();return result;
   }
 }
 
@@ -563,7 +590,7 @@ class CampaignService{
     const session=AppStore.value.accounts.find(account=>account.status==='paired');
     return {
       app:APP_NAME,mode:type,session_id:session?.id||null,recipients:recipients.map(item=>type==='chat'?{number:item.number,name:item.name,consent:item.consent===true}:{name:item.name,group_id:item.groupId,can_send:item.canSend==='Sim'}),
-      messages:campaign.messages.map(m=>({text:m.text,poll:{question:m.poll.question,options:m.poll.options.filter(o=>o.text.trim()).map(o=>o.text)}})),
+      messages:campaign.messages.map(m=>{const options=m.poll.options.filter(o=>o.text.trim()).map(o=>o.text),question=String(m.poll.question||'').trim();return {text:m.text,poll:question&&options.length>=2?{question,options}:null}}),
       attachment:{type:campaign.attachment.type,name:campaign.attachment.name,mime:campaign.attachment.mime,data_url:campaign.attachment.dataUrl||undefined,caption:campaign.attachment.caption},
       delays:campaign.delays,scheduled_at:scheduledAt,consent_confirmed:true
     };
@@ -573,14 +600,16 @@ class CampaignService{
     const campaign=AppStore.campaign(type),selected=new Set(campaign.selected);
     const recipients=campaign.items.filter(item=>selected.has(item.id));
     if(!recipients.length){showToast(`Selecione ao menos um ${type==='chat'?'contato':'grupo'}.`);return}
-    const messages=campaign.messages.filter(message=>message.text.trim());
-    if(!messages.length){showToast('Escreva pelo menos uma mensagem antes de continuar.');return}
+    const messages=campaign.messages.filter(message=>message.text.trim()||(message.poll.question.trim()&&message.poll.options.filter(option=>option.text.trim()).length>=2));
+    const hasAttachment=!!campaign.attachment.dataUrl;
+    if(!messages.length&&!hasAttachment){showToast('Escreva uma mensagem, complete uma enquete com duas opções ou adicione um anexo.');return}
     if(type==='chat'&&recipients.some(item=>item.consent!==true)){
       showModal({title:'Confirme a permissão de contato',body:'<p class="modal-copy">Há contatos sem opt-in confirmado. Atualize o cadastro ou a planilha antes de iniciar.</p><p class="inline-info">Envie somente a pessoas que autorizaram receber mensagens e respeite pedidos para parar.</p>',actions:[{label:'Abrir Contatos',primary:true,run:()=>{closeModal();Router.go('contacts')}}]});return;
     }
     if(type==='groups'&&recipients.some(item=>item.canSend!=='Sim')){showToast('Remova da seleção os grupos marcados como “Não”.');return}
+    if(!AppStore.value.accounts.some(account=>account.status==='paired')&&WorkerService.configured){try{await SessionService.syncWorkerSession()}catch{}}
     if(!AppStore.value.accounts.some(account=>account.status==='paired')){
-      showModal({title:'Conecte uma conta WhatsApp',body:'<p class="modal-copy">A campanha é enviada pelo worker externo. Vincule uma conta por código de telefone antes de continuar.</p>',actions:[{label:'Contas WhatsApp',primary:true,run:()=>{closeModal();Router.go('accounts')}}]});return;
+      showModal({title:'Conecte uma conta WhatsApp',body:'<p class="modal-copy">A campanha será executada pelo worker local ou remoto. Vincule uma conta por código de telefone antes de continuar.</p>',actions:[{label:'Contas WhatsApp',primary:true,run:()=>{closeModal();Router.go('accounts')}}]});return;
     }
     const consentText=type==='chat'?'Confirmo que os contatos selecionados autorizaram receber estas mensagens.':'Confirmo que tenho autorização para publicar nos grupos selecionados.';
     showModal({title:'Revisar campanha',body:`<p class="modal-copy">${recipients.length} ${type==='chat'?'contatos':'grupos'} selecionados · ${messages.length} mensagens ativas · envio executado pelo worker em segundo plano.</p><label class="consent-row"><input id="sendConsent" type="checkbox"><span>${consentText}</span></label><div class="error-text" id="sendConsentError"></div>`,actions:[{label:'Enviar ao worker',primary:true,run:async()=>{
@@ -592,20 +621,21 @@ class CampaignService{
     }}]});
   }
   static async trackJob(jobId,total){
-    showModal({title:'Campanha em segundo plano',body:`<p class="modal-copy">O worker recebeu a campanha. O aplicativo pode ser fechado; o serviço externo continuará o processamento.</p><div class="progress-track"><span id="jobProgress" style="width:0%"></span></div><div class="status-row"><span id="jobStatusText">Preparando envio…</span><span class="badge soft" id="jobCount">0 / ${total}</span></div>`,actions:[{label:'Fechar',primary:false,run:()=>true}]});
+    showModal({title:'Campanha em segundo plano',body:`<p class="modal-copy">O worker recebeu a campanha. O aplicativo pode ser fechado; o serviço local continuará processando enquanto o Termux/PC estiver ativo.</p><div class="progress-track"><span id="jobProgress" style="width:0%"></span></div><div class="status-row"><span id="jobStatusText">Preparando envio…</span><span class="badge soft" id="jobCount">0 / ${total}</span></div><div class="inline-actions" style="margin-top:12px"><button class="small-btn" type="button" data-action="campaign-pause" data-job-id="${esc(jobId)}">Pausar</button><button class="small-btn" type="button" data-action="campaign-stop" data-job-id="${esc(jobId)}">Parar campanha</button></div>`,actions:[{label:'Fechar',primary:false,run:()=>true}]});
     for(let n=0;n<120;n++){
       await new Promise(resolve=>setTimeout(resolve,2500));
       try{
-        const result=await WorkerService.campaignStatus(jobId),sent=Math.max(0,Number(result.sent||result.completed||0)),all=Math.max(1,Number(result.total||total));
-        const pct=Math.max(0,Math.min(100,Number(result.progress??(sent/all*100))));
-        const bar=$('#jobProgress'),count=$('#jobCount'),text=$('#jobStatusText');
-        if(bar)bar.style.width=pct+'%';if(count)count.textContent=`${sent} / ${all}`;if(text)text.textContent=String(result.message||statusText(result.status));
-        if(['completed','failed','stopped','cancelled'].includes(String(result.status||'').toLowerCase())){showToast(result.status==='completed'?'Campanha concluída pelo worker.':'O worker encerrou a campanha.');return}
+        const result=await WorkerService.campaignStatus(jobId),sent=Math.max(0,Number(result.sent||result.completed||0)),failed=Math.max(0,Number(result.failed||0)),all=Math.max(1,Number(result.total||total));
+        const pct=Math.max(0,Math.min(100,Number(result.progress??((sent+failed)/all*100)))),state=String(result.status||'').toLowerCase();
+        const bar=$('#jobProgress'),count=$('#jobCount'),text=$('#jobStatusText'),pause=$('[data-action="campaign-pause"],[data-action="campaign-resume"]'),stop=$('[data-action="campaign-stop"]');
+        if(bar)bar.style.width=pct+'%';if(count)count.textContent=`${sent} enviados · ${failed} falha(s) / ${all}`;if(text)text.textContent=String(result.message||statusText(state));
+        if(pause&&['queued','running','paused'].includes(state)){pause.dataset.action=state==='paused'?'campaign-resume':'campaign-pause';pause.textContent=state==='paused'?'Retomar':'Pausar'}
+        if(['completed','completed_with_errors','failed','stopped','cancelled'].includes(state)){if(pause)pause.disabled=true;if(stop)stop.disabled=true;showToast(state==='completed'?'Campanha concluída pelo worker.':state==='completed_with_errors'?'Campanha concluída com falhas; confira os destinatários.':state==='stopped'?'Campanha interrompida.':'O worker encerrou a campanha.');return}
       }catch{const text=$('#jobStatusText');if(text)text.textContent='Worker processando; status temporariamente indisponível.'}
     }
   }
 }
-function statusText(status){const s=String(status||'queued').toLowerCase();return ({queued:'Na fila do worker',running:'Campanha em andamento',paused:'Campanha pausada',completed:'Campanha concluída',failed:'Campanha encerrada'}[s]||'Worker processando a campanha.')}
+function statusText(status){const s=String(status||'queued').toLowerCase();return ({idle:'Nenhuma campanha ativa',queued:'Na fila do worker',running:'Campanha em andamento',paused:'Campanha pausada',completed:'Campanha concluída',completed_with_errors:'Campanha concluída com falhas',stopped:'Campanha interrompida',failed:'Campanha encerrada'}[s]||'Worker processando a campanha.')}
 
 const ROUTES={chat:renderCampaignChat,groups:renderCampaignGroups,contacts:renderContacts,tools:renderTools,automation:renderAutomation,settings:renderSettings,support:renderSupport,accounts:renderAccounts,browser:renderBrowser,about:renderAbout};
 const Router={
@@ -660,23 +690,23 @@ function renderCampaign(type){
   const isChat=type==='chat',noun=isChat?'contatos':'grupos';
   const rowTemplate=item=>isChat
     ?`<label class="data-row chat"><input class="check" type="checkbox" data-select-type="${type}" data-id="${esc(item.id)}" ${selected.has(item.id)?'checked':''} aria-label="Selecionar ${esc(item.name)}"><span title="${esc(item.number)}">${esc(item.number)}</span><span title="${esc(item.name)}">${esc(item.name)}</span></label>`
-    :`<label class="data-row groups"><input class="check" type="checkbox" data-select-type="${type}" data-id="${esc(item.id)}" ${selected.has(item.id)?'checked':''} aria-label="Selecionar ${esc(item.name)}"><span title="${esc(item.name)}">${esc(item.name)}</span><span title="${esc(item.groupId)}">${esc(item.groupId)}</span><span>${esc(item.canSend||'Sim')}</span></label>`;
+    :`<label class="data-row groups"><input class="check" type="checkbox" data-select-type="${type}" data-id="${esc(item.id)}" ${selected.has(item.id)?'checked':''} aria-label="Selecionar ${esc(item.name)}"><span title="${esc(item.name)}">${esc(item.name)}</span><span title="${esc(item.groupId)}">${esc(item.groupId)}</span><span>${esc(item.canSend||'Não')}</span></label>`;
   const tableHead=isChat
     ?`<div class="data-row chat head"><input class="check" type="checkbox" data-select-all="${type}" aria-label="Selecionar todos"><span>NÚMERO</span><span>NOME</span></div>`
     :`<div class="data-row groups head"><input class="check" type="checkbox" data-select-all="${type}" aria-label="Selecionar todos"><span>NOME DO GRUPO</span><span>ID DO GRUPO</span><span>PODE ENVIAR</span></div>`;
   const title=isChat?'Envio Chat':'Envio Grupos';
   const listButtons=isChat
-    ?`${smallButton('choose-import','file','Carregar Excel',`data-type="${type}"`)}${smallButton('add-contact','plus','+ Adicionar')}${smallButton('add-country-code','phone','+55 DDI')}${smallButton('remove-duplicates','copy','Duplicados')}${smallButton('clear-list','trash','Limpar')}${smallButton('download-sample','download','Baixar exemplo',`data-type="${type}"`)}<input class="hidden" type="file" id="file-${type}" accept=".csv,.tsv,.txt,.xlsx,.xls">`
-    :`${smallButton('choose-import','file','Carregar Excel',`data-type="${type}"`)}${smallButton('extract-groups','search','Extrair grupos')}${smallButton('clear-list','trash','Limpar grupos')}${smallButton('download-sample','download','Baixar exemplo',`data-type="${type}"`)}<input class="hidden" type="file" id="file-${type}" accept=".csv,.tsv,.txt,.xlsx,.xls">`;
+    ?`${smallButton('choose-import','file','Carregar Excel',`data-type="${type}"`)}${smallButton('add-contact','plus','Adicionar')}${smallButton('add-country-code','phone','+55 DDI')}${smallButton('remove-duplicates','copy','Duplicados')}${smallButton('clear-list','trash','Limpar')}${smallButton('download-template','download','Baixar modelo vazio',`data-type="${type}"`)}<input class="hidden" type="file" id="file-${type}" accept=".csv,.tsv,.txt,.xlsx,.xls">`
+    :`${smallButton('choose-import','file','Carregar Excel',`data-type="${type}"`)}${smallButton('extract-groups','search','Extrair grupos')}${smallButton('clear-list','trash','Limpar grupos')}${smallButton('download-template','download','Baixar modelo vazio',`data-type="${type}"`)}<input class="hidden" type="file" id="file-${type}" accept=".csv,.tsv,.txt,.xlsx,.xls">`;
   const tabs=campaign.messages.map((_,index)=>`<button class="tab ${index===campaign.activeMessage?'on':''}" data-message-tab="${type}" data-index="${index}">Msg ${index+1}</button>`).join('');
   const message=campaign.messages[campaign.activeMessage];
   return `<section class="page" data-campaign="${type}">
-    <div class="page-head"><div class="eyebrow">${isChat?'Campanhas individuais':'Campanhas em grupos'}</div><h1>${title}</h1><p>Prepare a campanha no celular. A sessão e a execução ficam com o worker externo.</p></div>
+    <div class="page-head"><div class="eyebrow">${isChat?'Campanhas individuais':'Campanhas em grupos'}</div><h1>${title}</h1><p>Prepare a campanha no celular. A sessão e a execução ficam com o worker configurado na rede local ou remota.</p></div>
     <div class="chips" aria-label="Seções da campanha"><button class="chip on" data-action="jump" data-target="list-${type}">${icon(isChat?'contact':'users',15)}${isChat?'Contatos':'Grupos'}<span class="badge">${items.length}</span></button><button class="chip" data-action="jump" data-target="messages-${type}">${icon('message',15)}Mensagens 1–5</button><button class="chip" data-action="jump" data-target="attachment-${type}">${icon('paperclip',15)}Anexos</button><button class="chip" data-action="jump" data-target="delays-${type}">${icon('clock',15)}Atrasos</button></div>
     <section class="card" id="list-${type}"><h2>${isChat?'Contatos da Campanha':'Grupos da Campanha'}</h2><div class="btn-row">${listButtons}</div><p class="meta" id="meta-${type}">Total: ${items.length} ${noun} · Selecionados: ${selected.size}</p><div class="table-wrap"><div role="table" aria-label="${isChat?'Número e nome dos contatos':'Nome, ID e permissão dos grupos'}">${tableHead}${items.map(rowTemplate).join('')}${items.length?'':`<div class="empty">Nenhum ${noun} carregado.<br>Use <b>Carregar Excel</b>${isChat?' ou <b>+ Adicionar</b>':' ou <b>Extrair grupos</b>'}.</div>`}</div></div></section>
     <section class="card" id="messages-${type}"><h2>Mensagens · Rotatividade 1–5</h2><div class="tabs">${tabs}</div><div class="formatbar"><button class="fmt-icon" data-action="format" data-kind="${type}" data-format="bold" aria-label="Negrito" title="Negrito"><b>B</b></button><button class="fmt-icon" data-action="format" data-kind="${type}" data-format="italic" aria-label="Itálico" title="Itálico"><i>I</i></button><button class="fmt-icon" data-action="format" data-kind="${type}" data-format="strike" aria-label="Tachado" title="Tachado"><s>S</s></button><span class="sep"></span><button data-action="variables" data-kind="${type}">${icon('variable',13)}{x} Variável</button><button data-action="markers" data-kind="${type}">${icon('tag',13)}Marcadores</button><button data-action="insert-random" data-kind="${type}">${icon('random',13)}Nº aleatório</button><button data-action="message-more" data-kind="${type}">${icon('more',14)}Mais</button></div><textarea class="textarea" id="message-${type}" data-input="message" data-kind="${type}" maxlength="3000" placeholder="Digite a mensagem...">${esc(message.text)}</textarea><div class="poll"><div class="poll-head">${icon('chart',14)}Enquete</div><input class="input" data-input="poll-question" data-kind="${type}" value="${esc(message.poll.question)}" placeholder="Pergunta da enquete" aria-label="Pergunta da enquete"><div id="poll-options-${type}">${renderPollOptions(type,message)}</div><button class="small-btn" data-action="add-poll-option" data-kind="${type}">${icon('plus',12)}Adicionar opção</button></div></section>
     <section class="card" id="attachment-${type}"><h2>Anexos e Arquivos</h2><div class="form-grid"><div><label class="label" for="attachment-type-${type}">Tipo</label><select class="select" id="attachment-type-${type}" data-input="attachment-type" data-kind="${type}"><option value="image" ${campaign.attachment.type==='image'?'selected':''}>Imagem / Vídeo</option><option value="doc" ${campaign.attachment.type==='doc'?'selected':''}>Documento</option><option value="audio" ${campaign.attachment.type==='audio'?'selected':''}>Áudio</option></select></div><div><label class="label">Arquivo</label><div class="attach-file"><span style="padding-left:9px">${icon('paperclip',15)}</span><span class="file-name" id="attachment-name-${type}">${esc(campaign.attachment.name||'Nenhum arquivo')}</span><button type="button" data-action="choose-attachment" data-kind="${type}" aria-label="Escolher anexo">${icon('folder',16)}</button></div><input class="hidden" type="file" id="attachment-file-${type}" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.txt"></div></div><div style="margin-top:9px"><label class="label" for="caption-${type}">Legenda</label><input class="input" id="caption-${type}" data-input="attachment-caption" data-kind="${type}" value="${esc(campaign.attachment.caption)}" placeholder="Legenda do anexo"></div><div class="btn-row" style="margin-top:9px">${smallButton('save-wasmsg','download','Salvar .wasmsg',`data-type="${type}"`)}${smallButton('open-wasmsg','folder','Abrir .wasmsg',`data-type="${type}"`)}<input class="hidden" type="file" id="wasmsg-${type}" accept=".wasmsg,.json,application/json"></div></section>
-    <section class="card" id="delays-${type}"><h2>Atrasos e Cadência</h2><ul class="delay-list"><li>Intervalo entre mensagens: <input class="number-input" type="number" min="1" max="3600" data-delay="min" data-kind="${type}" value="${campaign.delays.min}"> a <input class="number-input" type="number" min="1" max="3600" data-delay="max" data-kind="${type}" value="${campaign.delays.max}"> segundos</li><li>Pausa após lote: a cada <input class="number-input" type="number" min="1" data-delay="batch" data-kind="${type}" value="${campaign.delays.batch}"> mensagens, pausar por <input class="number-input" type="number" min="0" max="86400" data-delay="pause" data-kind="${type}" value="${campaign.delays.pause}"> segundos</li></ul><p class="mini-note">O worker controla os intervalos em segundo plano e deve aplicar os limites configurados para a conta.</p></section>
+    <section class="card" id="delays-${type}"><h2>Atrasos e Cadência</h2><ul class="delay-list"><li>Intervalo entre mensagens: <input class="number-input" type="number" min="8" max="3600" data-delay="min" data-kind="${type}" value="${campaign.delays.min}"> a <input class="number-input" type="number" min="8" max="3600" data-delay="max" data-kind="${type}" value="${campaign.delays.max}"> segundos</li><li>Pausa após lote: a cada <input class="number-input" type="number" min="1" max="20" data-delay="batch" data-kind="${type}" value="${campaign.delays.batch}"> mensagens, pausar por <input class="number-input" type="number" min="60" max="86400" data-delay="pause" data-kind="${type}" value="${campaign.delays.pause}"> segundos</li></ul><p class="mini-note">O worker controla os intervalos em segundo plano e deve aplicar os limites configurados para a conta.</p></section>
   </section>`;
 }
 function smallButton(action,ico,label,extra=''){return `<button class="small-btn" type="button" data-action="${action}" ${extra}>${ico?icon(ico,12):''}<span>${label}</span></button>`}
@@ -687,7 +717,7 @@ function renderCampaignGroups(){return renderCampaign('groups')}
 function renderContacts(){
   const items=AppStore.campaign('chat').items,selected=new Set(AppStore.campaign('chat').selected),query=AppStore.value.contactSearch.toLowerCase().trim();
   const filtered=items.filter(c=>(c.number+' '+c.name).toLowerCase().includes(query));
-  return `<section class="page"><div class="page-head"><div class="eyebrow">Base local do dispositivo</div><h1>Contatos</h1><p>Gerencie a lista e o consentimento antes de preparar uma campanha.</p></div><div class="btn-row">${smallButton('add-contact','plus','+ Adicionar')}${smallButton('choose-import','file','Carregar Excel','data-type="chat"')}${smallButton('download-contacts','download','Exportar CSV')}${smallButton('clear-list','trash','Limpar lista','data-type="chat"')}<input class="hidden" type="file" id="file-chat" accept=".csv,.tsv,.txt,.xlsx,.xls"></div><label class="searchbox">${icon('search',17)}<input id="contactSearch" data-input="contact-search" value="${esc(AppStore.value.contactSearch)}" type="search" placeholder="Buscar por número ou nome" autocomplete="off"></label><p class="meta">${items.length} contatos · ${items.filter(c=>c.consent===true).length} com opt-in confirmado · ${selected.size} selecionados</p><div class="table-wrap"><div role="table" aria-label="Lista de contatos"><div class="data-row contacts head"><input class="check" type="checkbox" data-select-all="chat" aria-label="Selecionar todos"><span>NÚMERO</span><span>NOME</span><span>CONSENTIMENTO</span></div>${filtered.map(c=>`<label class="data-row contacts"><input class="check" type="checkbox" data-select-type="chat" data-id="${esc(c.id)}" ${selected.has(c.id)?'checked':''} aria-label="Selecionar ${esc(c.name)}"><span>${esc(c.number)}</span><span>${esc(c.name)}</span><span class="badge ${c.consent?'':'soft'}">${c.consent?'Opt-in':'Pendente'}</span></label>`).join('')||'<div class="empty">Nenhum contato nesta busca.</div>'}</div></div><div class="notice">${icon('shield',15)}<span>Importe a coluna <b>consentimento</b> com “sim” ou confirme a autorização ao cadastrar. O worker só recebe contatos selecionados após confirmação.</span></div></section>`;
+  return `<section class="page"><div class="page-head"><div class="eyebrow">Base local do dispositivo</div><h1>Contatos</h1><p>Gerencie a lista e o consentimento antes de preparar uma campanha.</p></div><div class="btn-row">${smallButton('add-contact','plus','Adicionar')}${smallButton('choose-import','file','Carregar Excel','data-type="chat"')}${smallButton('download-contacts','download','Exportar CSV')}${smallButton('clear-list','trash','Limpar lista','data-type="chat"')}<input class="hidden" type="file" id="file-chat" accept=".csv,.tsv,.txt,.xlsx,.xls"></div><label class="searchbox">${icon('search',17)}<input id="contactSearch" data-input="contact-search" value="${esc(AppStore.value.contactSearch)}" type="search" placeholder="Buscar por número ou nome" autocomplete="off"></label><p class="meta">${items.length} contatos · ${items.filter(c=>c.consent===true).length} com opt-in confirmado · ${selected.size} selecionados</p><div class="table-wrap"><div role="table" aria-label="Lista de contatos"><div class="data-row contacts head"><input class="check" type="checkbox" data-select-all="chat" aria-label="Selecionar todos"><span>NÚMERO</span><span>NOME</span><span>CONSENTIMENTO</span></div>${filtered.map(c=>`<label class="data-row contacts"><input class="check" type="checkbox" data-select-type="chat" data-id="${esc(c.id)}" ${selected.has(c.id)?'checked':''} aria-label="Selecionar ${esc(c.name)}"><span>${esc(c.number)}</span><span>${esc(c.name)}</span><span class="badge ${c.consent?'':'soft'}">${c.consent?'Opt-in':'Pendente'}</span></label>`).join('')||'<div class="empty">Nenhum contato nesta busca.</div>'}</div></div><div class="notice">${icon('shield',15)}<span>Importe a coluna <b>consentimento</b> com “sim” ou confirme a autorização ao cadastrar. O worker só recebe contatos selecionados após confirmação.</span></div></section>`;
 }
 
 const TOOL_CATEGORIES={ext:'Extratores de Dados',grp:'Ferramentas de Grupo',aut:'Automações e Filtros',lead:'Geração de Leads'};
@@ -698,7 +728,7 @@ const TOOLS=[
   {id:'e4',c:'ext',i:'message',name:'Extrair Lista de Conversas',desc:'Conversas acessíveis pela conta',detail:'Cria uma lista de conversas que o serviço conectado tem permissão para fornecer.',action:'Extrair conversas'},
   {id:'e5',c:'ext',i:'chart',name:'Relatório de Enquetes',desc:'Resumo de respostas',detail:'Consolida os dados de enquetes que o worker recebe de campanhas autorizadas.',action:'Gerar relatório'},
   {id:'g1',c:'grp',i:'globe',name:'Links de Grupos na Web',desc:'Fontes públicas e permitidas',detail:'Busca referências públicas por nicho e localidade. Use apenas fontes que permitam coleta e respeite as condições do site.',action:'Buscar referências'},
-  {id:'g2',c:'grp',i:'logIn',name:'Entrar em Grupos Automaticamente',desc:'Ação assistida por worker',detail:'Envia ao worker uma lista de convites para processar conforme permissões da conta e limites definidos. A confirmação fica no serviço externo.',action:'Preparar entrada'},
+  {id:'g2',c:'grp',i:'logIn',name:'Entrar em Grupos Automaticamente',desc:'Ação assistida por worker',detail:'Ação não executada pelo worker local; não ingressa em grupos automaticamente. Use somente recursos autorizados e confirmação manual.',action:'Preparar entrada'},
   {id:'g3',c:'grp',i:'userPlus',name:'Adicionar Membros em Massa',desc:'Com consentimento e autorização',detail:'Prepara uma operação em lotes para grupos administrados por você. O serviço deve validar permissões e opt-in antes de executar.',action:'Preparar adição'},
   {id:'g4',c:'grp',i:'search',name:'Localizador de Grupos',desc:'Pesquisa por termo',detail:'Consulta referências públicas e devolve resultados permitidos pelo serviço conectado.',action:'Buscar grupos'},
   {id:'g5',c:'grp',i:'layers',name:'Gerador de Grupos em Massa',desc:'Preparar estrutura de grupos',detail:'Organiza nomes, descrições e participantes para criação assistida via serviço que tenha autorização para a conta.',action:'Preparar grupos'},
@@ -710,7 +740,7 @@ const TOOLS=[
   {id:'l1',c:'lead',i:'globePin',name:'Extrator do Google Maps',desc:'Dados comerciais públicos',detail:'Prepara uma consulta de empresas por categoria e localidade por meio do worker configurado, respeitando termos de uso e privacidade.',action:'Preparar consulta'},
   {id:'l2',c:'lead',i:'mail',name:'Extrator de E-mail e Telefone',desc:'Dados publicados para contato',detail:'Organiza dados comerciais publicados para esse fim. Não use listas obtidas sem permissão.',action:'Preparar extração'},
   {id:'l3',c:'lead',i:'share',name:'Extrator de Redes Sociais',desc:'Perfis públicos autorizados',detail:'Organiza informações públicas que a fonte permite usar para contato comercial.',action:'Preparar coleta'},
-  {id:'l4',c:'lead',i:'link',name:'Verificador de Links de Grupo',desc:'Checagem via serviço externo',detail:'Solicita ao worker a verificação de convites autorizados; a resposta é apresentada sem tentar ingressar nos grupos.',action:'Verificar links'},
+  {id:'l4',c:'lead',i:'link',name:'Verificador de Links de Grupo',desc:'Checagem via worker conectado',detail:'Solicita ao worker a verificação de convites autorizados; a resposta é apresentada sem tentar ingressar nos grupos.',action:'Verificar links'},
   {id:'l5',c:'lead',i:'calendar',name:'Agendamentos de Envio',desc:'Campanhas programadas',detail:'Cria e administra campanhas agendadas que o worker mantém em segundo plano, mesmo quando o celular não está aberto.',action:'Abrir agendamentos'}
 ];
 function renderTools(){
@@ -742,12 +772,12 @@ function openToolSheet(id){
   const tool=TOOLS.find(item=>item.id===id);if(!tool)return;
   const active=new Set(AppStore.value.activeTools).has(id);
   const sheet=$('#sheetCard');
-  sheet.innerHTML=`<div class="grab"></div><div class="account-head"><span class="tool-icon">${icon(tool.i,22)}</span><strong>${esc(tool.name)}</strong><button class="modal-close" data-action="sheet-close" aria-label="Fechar">${icon('x',18)}</button></div><p class="modal-copy" style="margin:8px 0 13px">${esc(TOOL_CATEGORIES[tool.c])}</p><p style="font-size:13px;color:#C5CBC8;line-height:1.5;margin-bottom:14px">${esc(tool.detail)}</p><div class="settings-card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px"><div><b style="font-size:13px;font-weight:550">${active?'Ferramenta ativa':'Ferramenta inativa'}</b><p class="mini-note" style="margin-top:2px">Ativar apenas habilita o acesso ao recurso.</p></div><button class="switch ${active?'on':''}" type="button" role="switch" aria-checked="${active}" data-action="tool-toggle" data-tool="${id}" aria-label="Ativar ${esc(tool.name)}">${icon(active?'check':'plus',15)}</button></div><button class="action-btn primary" style="width:100%;min-height:43px" data-action="tool-run" data-tool="${id}">${icon('play',15)}${esc(tool.action)}</button><p class="mini-note">As ações de conta e campanha são processadas pelo worker externo. O aplicativo não abre o WhatsApp para disparar.</p>`;
+  sheet.innerHTML=`<div class="grab"></div><div class="account-head"><span class="tool-icon">${icon(tool.i,22)}</span><strong>${esc(tool.name)}</strong><button class="modal-close" data-action="sheet-close" aria-label="Fechar">${icon('x',18)}</button></div><p class="modal-copy" style="margin:8px 0 13px">${esc(TOOL_CATEGORIES[tool.c])}</p><p style="font-size:13px;color:#C5CBC8;line-height:1.5;margin-bottom:14px">${esc(tool.detail)}</p><div class="settings-card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px"><div><b style="font-size:13px;font-weight:550">${active?'Ferramenta ativa':'Ferramenta inativa'}</b><p class="mini-note" style="margin-top:2px">Ativar apenas habilita o acesso ao recurso.</p></div><button class="switch ${active?'on':''}" type="button" role="switch" aria-checked="${active}" data-action="tool-toggle" data-tool="${id}" aria-label="Ativar ${esc(tool.name)}">${icon(active?'check':'plus',15)}</button></div><button class="action-btn primary" style="width:100%;min-height:43px" data-action="tool-run" data-tool="${id}">${icon('play',15)}${esc(tool.action)}</button><p class="mini-note">As ações de conta e campanha são processadas pelo worker configurado. O aplicativo não abre o WhatsApp para disparar.</p>`;
   $('#sheetLayer').classList.add('open');$('#sheetLayer').setAttribute('aria-hidden','false');hydrateIcons(sheet);
 }
 function renderAutomation(){
   const schedules=AppStore.value.scheduled;
-  return `<section class="page"><div class="page-head"><div class="eyebrow">Worker em segundo plano</div><h1>Automação</h1><p>Agendamentos salvos no aparelho e sincronizados com o worker quando configurado.</p></div><div class="btn-row">${smallButton('open-schedule','plus','Novo agendamento')}${smallButton('go-support','file','Guia e suporte')}</div><h2 class="section-title">Campanhas Agendadas</h2><div id="automationSchedules">${renderScheduleCards(schedules)}</div><div class="notice">${icon('clock',15)}<span>O app monta e guarda a agenda. O serviço externo executa fora do aplicativo; sem worker configurado, nenhum disparo é simulado.</span></div></section>`;
+  return `<section class="page"><div class="page-head"><div class="eyebrow">Worker em segundo plano</div><h1>Automação</h1><p>Agendamentos salvos no aparelho e sincronizados com o worker quando configurado.</p></div><div class="btn-row">${smallButton('open-schedule','plus','Novo agendamento')}${smallButton('go-support','file','Guia e suporte')}</div><h2 class="section-title">Campanhas Agendadas</h2><div id="automationSchedules">${renderScheduleCards(schedules)}</div><div class="notice">${icon('clock',15)}<span>O app monta e guarda a agenda. O worker configurado executa fora do aplicativo; sem worker ativo, nenhum disparo é simulado.</span></div></section>`;
 }
 function renderScheduleCards(schedules){
   if(!schedules.length)return '<div class="empty">Nenhuma campanha agendada.<br>Use “Agendar” em Envio Chat ou Envio Grupos.</div>';
@@ -759,19 +789,19 @@ function renderSupport(){
 function renderSettings(){
   const lic=LicenseService.read(),cfg=ConfigService.read(),paired=AppStore.value.accounts.filter(a=>a.status==='paired').length;
   const licenseText=lic.active?`Ativa · ${lic.days} ${lic.days===1?'dia':'dias'} restantes · até ${datePt(lic.record.exp)}`:'Sem licença ativa';
-  return `<section class="page"><div class="page-head"><div class="eyebrow">Controle e segurança</div><h1>Ajustes</h1><p>Licença, contas e conexões do Was a Sender Mobile.</p></div><section class="settings-card"><h2>Licença & acesso</h2><div class="status-row"><span class="status-dot ${lic.active?'live':'off'}"></span><span>${esc(licenseText)}</span></div><p class="mini-note">Chave: ${lic.record?esc(maskKey(lic.record.key)):'nenhuma chave ativada'}</p><div class="inline-actions"><button class="action-btn primary" data-action="renew-license">${icon('key',15)}Trocar / renovar chave</button></div></section><section class="settings-card"><h2>Contas WhatsApp</h2><p class="card-sub">${paired} pareada(s) · conexão por código, sem QR de pareamento.</p><button class="action-btn" data-route="accounts">${icon('phone',15)}Gerenciar contas</button><div class="notice">${icon('clock',15)}<span>Execução em segundo plano fora do app depende do worker configurado.</span></div></section><section class="settings-card"><h2>Serviço de worker</h2><p class="card-sub">Endpoint HTTPS que recebe campanhas, status de sessão e ferramentas. Nenhum disparo é feito diretamente pelo WebView.</p><form id="workerConfigForm"><div class="form-group"><label class="label" for="workerUrl">URL base do worker</label><input class="input" id="workerUrl" name="workerUrl" type="url" inputmode="url" value="${esc(cfg.workerBaseUrl)}" placeholder="https://worker.seudominio.com"></div><div class="form-group"><label class="label" for="licenseUrl">Endpoint de validação de licença (opcional)</label><input class="input" id="licenseUrl" name="licenseUrl" type="url" inputmode="url" value="${esc(cfg.licenseEndpoint)}" placeholder="https://api.seudominio.com/license/activate"></div><p class="mini-note">O backend deve permitir a origem Capacitor/WebView por CORS ou fornecer o plugin nativo <code>WasWorker</code>. Não coloque segredo administrativo neste arquivo.</p><div class="inline-actions"><button class="action-btn primary" type="submit">Salvar conexão</button></div></form></section><section class="settings-card"><h2>Dados locais</h2><p class="card-sub">Contatos e configurações ficam neste aparelho. Exporte um backup antes de limpar.</p><div class="inline-actions"><button class="small-btn" data-action="backup-export">${icon('download',13)}Exportar backup geral</button><button class="small-btn" data-action="data-clear">${icon('trash',13)}Limpar dados locais</button></div></section><section class="settings-card"><h2>Sobre</h2><p class="card-sub">Was a Sender Mobile · interface mobile-first com cliente offline para WebView.</p><button class="action-btn" data-route="about">${icon('info',15)}Sobre este aplicativo</button></section></section>`;
+  return `<section class="page"><div class="page-head"><div class="eyebrow">Controle e segurança</div><h1>Ajustes</h1><p>Licença, contas e conexões do Was a Sender Mobile.</p></div><section class="settings-card"><h2>Licença & acesso</h2><div class="status-row"><span class="status-dot ${lic.active?'live':'off'}"></span><span>${esc(licenseText)}</span></div><p class="mini-note">Chave: ${lic.record?esc(maskKey(lic.record.key)):'nenhuma chave ativada'}</p><div class="inline-actions"><button class="action-btn primary" data-action="renew-license">${icon('key',15)}Trocar / renovar chave</button></div></section><section class="settings-card"><h2>Contas WhatsApp</h2><p class="card-sub">${paired} pareada(s) · conexão por código numérico, sem QR de pareamento.</p><button class="action-btn" data-route="accounts">${icon('phone',15)}Gerenciar contas</button><div class="notice">${icon('clock',15)}<span>Execução em segundo plano depende do worker em execução e da conta pareada.</span></div></section><section class="settings-card"><h2>Serviço de worker</h2><p class="card-sub">Configure HTTP na rede local/Termux ou HTTPS em um host remoto. Nenhum disparo é feito diretamente pelo WebView.</p><form id="workerConfigForm"><div class="form-group"><label class="label" for="workerUrl">URL base do worker</label><input class="input" id="workerUrl" name="workerUrl" type="url" inputmode="url" value="${esc(cfg.workerBaseUrl)}" placeholder="http://127.0.0.1:3000"></div><div class="inline-actions" style="margin-top:-8px"><button class="small-btn" type="button" data-action="worker-local-shortcut">${icon('link',13)}Usar http://127.0.0.1:3000</button></div><div class="form-group"><label class="label" for="workerToken">Token do worker (se exigido)</label><input class="input" id="workerToken" name="workerToken" type="password" autocomplete="current-password" value="${esc(cfg.workerToken)}" placeholder="Bearer token local opcional"></div><div class="form-group"><label class="label" for="licenseUrl">Endpoint de validação de licença (opcional)</label><input class="input" id="licenseUrl" name="licenseUrl" type="url" inputmode="url" value="${esc(cfg.licenseEndpoint)}" placeholder="https://api.exemplo.com/license/activate"></div><p class="mini-note">HTTP só é aceito para localhost, emulador ou IP privado. O token fica salvo apenas neste aparelho; use HTTPS para hosts externos. O worker permite CORS do Capacitor e hosts locais.</p><div class="status-row" id="workerConnectionStatus" role="status" aria-live="polite"><span class="status-dot ${WorkerService.configured?'wait':'off'}"></span><span>${WorkerService.configured?'Worker configurado · ainda não testado':'Worker não configurado'}</span></div><div class="inline-actions"><button class="action-btn primary" type="submit">Salvar conexão</button><button class="action-btn" type="button" data-action="worker-test">${icon('repeat',15)}Testar conexão</button></div></form></section><section class="settings-card"><h2>Dados locais</h2><p class="card-sub">Contatos e configurações ficam neste aparelho. Exporte um backup antes de limpar.</p><div class="inline-actions"><button class="small-btn" data-action="backup-export">${icon('download',13)}Exportar backup geral</button><button class="small-btn" data-action="data-clear">${icon('trash',13)}Limpar dados locais</button></div></section><section class="settings-card"><h2>Sobre</h2><p class="card-sub">Was a Sender Mobile · interface mobile-first com cliente offline para WebView.</p><button class="action-btn" data-route="about">${icon('info',15)}Sobre este aplicativo</button></section></section>`;
 }
 function renderAccounts(){
   const accounts=AppStore.value.accounts;
   const stateNames=SessionService.statusLabels;
-  return `<section class="page"><div class="page-head"><div class="eyebrow">Sessão delegada ao worker</div><h1>Contas WhatsApp</h1><p>Vincule com código de telefone de 8 dígitos. Não usamos QR para pareamento.</p></div><section class="settings-card"><h2>Adicionar conta</h2><form id="pairForm"><label class="label" for="pairPhone">Telefone com DDI e DDD</label><div style="display:flex;gap:7px"><input class="input" id="pairPhone" name="phone" type="tel" inputmode="tel" placeholder="+55 11 98765-4321" required><button class="action-btn primary" type="submit" style="min-width:118px">${icon('key',15)}Gerar código</button></div><div class="error-text" id="pairError"></div></form><div class="notice">${icon('shield',15)}<span>Abra no telefone: <b>Aparelhos conectados → Conectar um aparelho → Conectar com número de telefone</b>. Digite o código gerado abaixo.</span></div><div class="notice">${icon('clock',15)}<span>Depois de pareada, a sessão e os disparos em segundo plano são gerenciados pelo worker, fora do app. Nenhum QR de pareamento é usado.</span></div></section><h2 class="section-title">Contas vinculadas</h2>${accounts.length?accounts.map(account=>{const status=stateNames[account.status]||'Desconectado',remaining=Math.max(0,Math.ceil((account.expiresAt-Date.now())/1000));return `<article class="account-card"><div class="account-head"><strong>${esc(account.phone)}</strong><span class="badge soft"><span class="status-dot ${account.status==='paired'?'live':account.status==='awaiting_code'?'wait':'off'}"></span>${status}</span></div>${account.status==='awaiting_code'&&remaining>0?`<div class="account-code" aria-label="Código de pareamento">${esc(formatPairCode(account.code))}</div><p class="mini-note" style="text-align:center" data-countdown="${esc(account.id)}">Expira em ${remaining}s</p><ol class="steps"><li>Abra <b>Aparelhos conectados</b>.</li><li>Toque em <b>Conectar um aparelho</b>.</li><li>Escolha <b>Conectar com número de telefone</b> e informe o código.</li></ol><div class="inline-actions"><button class="small-btn" data-action="pair-copy" data-id="${esc(account.id)}">${icon('copy',13)}Copiar código</button><button class="small-btn" data-action="pair-confirm" data-id="${esc(account.id)}">${icon('check',13)}Já vinculei</button></div>`:''}${account.status==='connecting'||account.status==='reconnecting'?`<p class="mini-note">O worker está confirmando a sessão. Você pode sair do aplicativo; o serviço continua em segundo plano.</p>`:''}${account.status==='paired'?`<p class="mini-note">Sessão pareada. A campanha ainda exige seleção de destinatários com permissão e confirmação.</p><div class="inline-actions"><button class="small-btn" data-action="session-refresh" data-id="${esc(account.id)}">${icon('repeat',13)}Atualizar status</button><button class="small-btn" data-action="session-disconnect" data-id="${esc(account.id)}">${icon('x',13)}Desconectar</button></div>`:''}${account.status==='disconnected'?`<div class="inline-actions"><button class="small-btn" data-action="pair-again" data-phone="${esc(account.phone)}">${icon('repeat',13)}Gerar novo código</button></div>`:''}</article>`}).join(''):'<div class="empty">Nenhuma conta vinculada.<br>Informe um número acima para solicitar o primeiro código.</div>'}<button class="action-btn ghost" style="width:100%;margin-top:12px" data-route="settings">${icon('settings',15)}Voltar para Ajustes</button></section>`;
+  return `<section class="page"><div class="page-head"><div class="eyebrow">Sessão delegada ao worker</div><h1>Contas WhatsApp</h1><p>Vincule com código de telefone de 8 dígitos. Não usamos QR para pareamento.</p></div><section class="settings-card"><h2>Adicionar conta</h2><form id="pairForm"><label class="label" for="pairPhone">Telefone com DDI e DDD</label><div style="display:flex;gap:7px"><input class="input" id="pairPhone" name="phone" type="tel" inputmode="tel" placeholder="Somente dígitos com DDI e DDD" required><button class="action-btn primary" type="submit" style="min-width:118px">${icon('key',15)}Gerar código</button></div><div class="error-text" id="pairError"></div></form><div class="notice">${icon('shield',15)}<span>Abra no telefone: <b>Aparelhos conectados → Conectar um aparelho → Conectar com número de telefone</b>. Digite o código gerado abaixo.</span></div><div class="notice">${icon('clock',15)}<span>Depois de pareada, a sessão e os disparos em segundo plano são gerenciados pelo worker, fora do app. Nenhum QR de pareamento é usado.</span></div></section><h2 class="section-title">Contas vinculadas</h2>${accounts.length?accounts.map(account=>{const status=stateNames[account.status]||'Desconectado',remaining=Math.max(0,Math.ceil((account.expiresAt-Date.now())/1000));return `<article class="account-card"><div class="account-head"><strong>${esc(account.phone)}</strong><span class="badge soft"><span class="status-dot ${account.status==='paired'?'live':account.status==='awaiting_code'?'wait':'off'}"></span>${status}</span></div>${account.status==='awaiting_code'&&remaining>0?`<div class="account-code" aria-label="Código de pareamento">${esc(formatPairCode(account.code))}</div><p class="mini-note" style="text-align:center" data-countdown="${esc(account.id)}">Expira em ${remaining}s</p><ol class="steps"><li>Abra <b>Aparelhos conectados</b>.</li><li>Toque em <b>Conectar um aparelho</b>.</li><li>Escolha <b>Conectar com número de telefone</b> e informe o código.</li></ol><div class="inline-actions"><button class="small-btn" data-action="pair-copy" data-id="${esc(account.id)}">${icon('copy',13)}Copiar código</button><button class="small-btn" data-action="pair-confirm" data-id="${esc(account.id)}">${icon('check',13)}Já vinculei</button></div>`:''}${account.status==='connecting'||account.status==='reconnecting'?`<p class="mini-note">O worker está confirmando a sessão. Você pode sair do aplicativo; o serviço continua em segundo plano.</p>`:''}${account.status==='paired'?`<p class="mini-note">Sessão pareada. A campanha ainda exige seleção de destinatários com permissão e confirmação.</p><div class="inline-actions"><button class="small-btn" data-action="session-refresh" data-id="${esc(account.id)}">${icon('repeat',13)}Atualizar status</button><button class="small-btn" data-action="session-disconnect" data-id="${esc(account.id)}">${icon('x',13)}Desconectar</button></div>`:''}${account.status==='disconnected'?`<div class="inline-actions"><button class="small-btn" data-action="pair-again" data-phone="${esc(account.phone)}">${icon('repeat',13)}Gerar novo código</button></div>`:''}</article>`}).join(''):'<div class="empty">Nenhuma conta vinculada.<br>Informe um número acima para solicitar o primeiro código.</div>'}<button class="action-btn ghost" style="width:100%;margin-top:12px" data-route="settings">${icon('settings',15)}Voltar para Ajustes</button></section>`;
 }
 function renderBrowser(){
   return `<section class="page"><div class="page-head"><div class="eyebrow">Atalho seguro</div><h1>Navegador Integrado</h1><p>Abre um destino por meio do plugin Browser do Capacitor quando instalado.</p></div><section class="settings-card"><label class="label" for="browserUrl">Endereço</label><input class="input" id="browserUrl" type="url" inputmode="url" value="https://www.google.com" placeholder="https://exemplo.com"><div class="inline-actions"><button class="action-btn primary" data-action="browser-open">${icon('globe',15)}Abrir endereço</button><button class="small-btn" data-action="browser-wa">WhatsApp Web</button></div><p class="mini-note">O navegador integrado não faz pareamento nem envia campanhas; essas tarefas ficam com o worker.</p></section></section>`;
 }
 function renderAbout(){
   const license=LicenseService.read();
-  return `<section class="page"><div class="page-head"><div class="eyebrow">Informações do aplicativo</div><h1>Was a Sender Mobile</h1><p>CRM mobile-first para montar contatos, mensagens e campanhas com execução delegada.</p></div><section class="settings-card"><h2>Arquitetura</h2><p class="card-sub">Este cliente organiza campanhas localmente. Sessões, códigos de pareamento e disparos são responsabilidade de um worker/backend externo configurado pelo administrador.</p><p class="card-sub">A interface não abre o WhatsApp para realizar envios e não mantém uma campanha simulada como se tivesse sido enviada.</p></section><section class="settings-card"><h2>Licença</h2><p class="card-sub">${license.active?`Ativa até ${datePt(license.record.exp)} · ${license.days} dias restantes`:'Sem licença ativa'}</p><button class="action-btn" data-action="renew-license">${icon('key',15)}Trocar ou renovar chave</button></section><section class="settings-card"><h2>Suporte</h2><a class="support-link" href="https://wa.me/5511977888609" target="_blank" rel="noopener">${icon('phone',16)}55 11 97788-8609</a><a class="support-link" href="mailto:smartmacro77@gmail.com">${icon('mail',16)}smartmacro77@gmail.com</a></section></section>`;
+  return `<section class="page"><div class="page-head"><div class="eyebrow">Informações do aplicativo</div><h1>Was a Sender Mobile</h1><p>CRM mobile-first para montar contatos, mensagens e campanhas com execução delegada.</p></div><section class="settings-card"><h2>Arquitetura</h2><p class="card-sub">Este cliente organiza campanhas localmente. Sessões, códigos de pareamento e envios são responsabilidade de um worker local (PC/Termux) ou remoto configurado no aparelho.</p><p class="card-sub">A interface não abre o WhatsApp para realizar envios e não mantém uma campanha simulada como se tivesse sido enviada.</p></section><section class="settings-card"><h2>Licença</h2><p class="card-sub">${license.active?`Ativa até ${datePt(license.record.exp)} · ${license.days} dias restantes`:'Sem licença ativa'}</p><button class="action-btn" data-action="renew-license">${icon('key',15)}Trocar ou renovar chave</button></section><section class="settings-card"><h2>Suporte</h2><a class="support-link" href="https://wa.me/5511977888609" target="_blank" rel="noopener">${icon('phone',16)}55 11 97788-8609</a><a class="support-link" href="mailto:smartmacro77@gmail.com">${icon('mail',16)}smartmacro77@gmail.com</a></section></section>`;
 }
 
 function renderScheduleModal(schedule=null,kind=AppStore.value.screen==='groups'?'groups':'chat'){
@@ -785,7 +815,8 @@ function renderScheduleModal(schedule=null,kind=AppStore.value.screen==='groups'
     if(!Number.isFinite(timestamp)||timestamp<=Date.now())return fail('Escolha uma data e hora futuras.');
     const source=clone(schedule?.campaign||AppStore.campaign(kind)),ids=new Set(source.selected),recipients=source.items.filter(item=>ids.has(item.id));
     if(!recipients.length)return fail(`Selecione ao menos um ${kind==='chat'?'contato':'grupo'} antes de agendar.`);
-    if(!source.messages.some(message=>message.text.trim()))return fail('Escreva pelo menos uma mensagem antes de agendar.');
+    const hasCampaignContent=source.messages.some(message=>message.text.trim()||(message.poll.question.trim()&&message.poll.options.filter(option=>option.text.trim()).length>=2))||!!source.attachment.dataUrl;
+    if(!hasCampaignContent)return fail('Escreva uma mensagem, complete uma enquete ou adicione um anexo antes de agendar.');
     if(kind==='chat'&&recipients.some(item=>item.consent!==true))return fail('Todos os contatos precisam ter opt-in confirmado antes de agendar.');
     if(kind==='groups'&&recipients.some(item=>item.canSend!=='Sim'))return fail('Remova da seleção os grupos marcados como “Não”.');
     const item=schedule||{id:makeId(),status:'Local · worker não conectado',workerScheduleId:''};
@@ -818,7 +849,7 @@ function addContactFromForm(){
   if(list.some(item=>phoneIdentity(item.number)===phoneIdentity(number))){$('#newError').textContent='Este número já está cadastrado.';return false}
   list.push({id:makeId(),number,name,consent});AppStore.campaign('chat').selected.push(list[list.length-1].id);AppStore.save();closeModal();renderCurrent();showToast('Contato adicionado.');return true;
 }
-function openAddContact(){showModal({title:'Adicionar contato',body:'<p class="modal-copy">Informe telefone e nome. Marque o opt-in somente se a pessoa autorizou o contato.</p><div class="form-group"><label class="label" for="newNumber">Número com DDI / DDD</label><input class="input" id="newNumber" type="tel" inputmode="tel" placeholder="+55 11 98765-4321"></div><div class="form-group"><label class="label" for="newName">Nome</label><input class="input" id="newName" maxlength="80" placeholder="Nome do contato"></div><label class="consent-row"><input id="newConsent" type="checkbox"><span>Este contato autorizou receber mensagens.</span></label><div class="error-text" id="newError"></div>',actions:[{label:'Adicionar',primary:true,run:addContactFromForm}]})}
+function openAddContact(){showModal({title:'Adicionar contato',body:'<p class="modal-copy">Informe telefone e nome. Marque o opt-in somente se a pessoa autorizou o contato.</p><div class="form-group"><label class="label" for="newNumber">Número com DDI / DDD</label><input class="input" id="newNumber" type="tel" inputmode="tel" placeholder="Somente dígitos com DDI e DDD"></div><div class="form-group"><label class="label" for="newName">Nome</label><input class="input" id="newName" maxlength="80" placeholder="Nome do contato"></div><label class="consent-row"><input id="newConsent" type="checkbox"><span>Este contato autorizou receber mensagens.</span></label><div class="error-text" id="newError"></div>',actions:[{label:'Adicionar',primary:true,run:addContactFromForm}]})}
 function clearList(type){
   const campaign=AppStore.campaign(type);if(!campaign.items.length){showToast('A lista já está vazia.');return}
   const oldItems=campaign.items,oldSelected=campaign.selected;
@@ -846,9 +877,9 @@ function removeDuplicates(){
 function downloadBlob(name,data,mime='application/octet-stream'){
   try{const blob=data instanceof Blob?data:new Blob([data],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.style.display='none';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);return true}catch{return false}
 }
-function downloadSample(type){
-  const text=type==='chat'?'numero;nome;consentimento\n+55 11 90000-0001;Contato Exemplo 1;nao\n+55 21 90000-0002;Contato Exemplo 2;sim\n':'nome;id_grupo;pode_enviar\nGrupo Exemplo;120363000000000000@g.us;Sim\n';
-  downloadBlob(type==='chat'?'exemplo_contatos.csv':'exemplo_grupos.csv',text,'text/csv;charset=utf-8');showToast('Arquivo de exemplo criado.');
+function downloadTemplate(type){
+  const text=type==='chat'?'numero;nome;consentimento\r\n':'nome;id_grupo;pode_enviar\r\n';
+  downloadBlob(type==='chat'?'modelo_contatos.csv':'modelo_grupos.csv',text,'text/csv;charset=utf-8');showToast('Modelo CSV vazio criado.');
 }
 function downloadContacts(){
   const rows=[['numero','nome','consentimento'],...AppStore.campaign('chat').items.map(c=>[c.number,c.name,c.consent?'sim':'nao'])];
@@ -856,7 +887,9 @@ function downloadContacts(){
   downloadBlob('contatos_was_mobile.csv','\ufeff'+csv,'text/csv;charset=utf-8');showToast('CSV de contatos exportado.');
 }
 function csvRows(text){
-  const delimiter=(text.split(/\r?\n/).find(Boolean)||'').split(';').length>1?';':((text.split(/\r?\n/).find(Boolean)||'').split('\t').length>1?'\t':',');
+  const firstLine=(text.split(/\r?\n/).find(line=>line.trim())||''),counts={';':0,',':0,'\t':0};let headerQuoted=false;
+  for(let i=0;i<firstLine.length;i++){const ch=firstLine[i];if(ch==='"'&&firstLine[i+1]==='"'&&headerQuoted){i++;continue}if(ch==='"'){headerQuoted=!headerQuoted;continue}if(!headerQuoted&&Object.hasOwn(counts,ch))counts[ch]++}
+  const candidates=Object.entries(counts).sort((a,b)=>b[1]-a[1]),delimiter=candidates[0][1]?candidates[0][0]:',';
   const rows=[];let row=[],field='',quoted=false;
   for(let i=0;i<text.length;i++){
     const ch=text[i];
@@ -884,76 +917,165 @@ function rowsToItems(rows,type){
     }else{
       const gi=find(['idgrupo','groupid','id','grupo'],1),namei=find(['nome','name','nomegrupo','groupname'],0),ci=find(['podeenviar','permitido','cansend'],2);
       const groupId=String(row[gi]||'').trim(),name=String(row[namei]||'').trim();if(!name||!groupId)continue;
-      result.push({id:makeId(),name,groupId,canSend:/^(nao|não|no|false|0)$/i.test(String(row[ci]||'Sim'))?'Não':'Sim'});
+      result.push({id:makeId(),name,groupId,canSend:consentValue(row[ci])?'Sim':'Não'});
     }
   }
   return result;
 }
-async function readZipEntry(buffer,entryName){
-  const bytes=new Uint8Array(buffer),view=new DataView(buffer);let eocd=-1;
-  for(let i=bytes.length-22;i>=Math.max(0,bytes.length-65558);i--){if(view.getUint32(i,true)===0x06054b50){eocd=i;break}}
-  if(eocd<0)throw new Error('Arquivo Excel inválido.');
-  const count=view.getUint16(eocd+10,true),central=view.getUint32(eocd+16,true);let offset=central;
-  for(let index=0;index<count;index++){
-    if(view.getUint32(offset,true)!==0x02014b50)break;
-    const method=view.getUint16(offset+10,true),packed=view.getUint32(offset+20,true),nameLen=view.getUint16(offset+28,true),extraLen=view.getUint16(offset+30,true),commentLen=view.getUint16(offset+32,true),local=view.getUint32(offset+42,true);
-    const name=new TextDecoder().decode(bytes.slice(offset+46,offset+46+nameLen));
-    if(name===entryName){
-      const localName=view.getUint16(local+26,true),localExtra=view.getUint16(local+28,true),start=local+30+localName+localExtra,compressed=bytes.slice(start,start+packed);
-      if(method===0)return compressed;
-      if(method!==8||typeof DecompressionStream!=='function')throw new Error('Este WebView não consegue abrir .xlsx. Salve a planilha como CSV.');
-      const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-      return new Uint8Array(await new Response(stream).arrayBuffer());
+async function readSpreadsheet(file, extension){
+  if(extension==='xlsx'||extension==='xls'){
+    const parser=window.XLSX;
+    if(!parser?.read||!parser?.utils?.sheet_to_json)throw new Error('O parser de planilhas offline não foi carregado. Rode npm run cap:sync e tente novamente.');
+    try{
+      const workbook=parser.read(await file.arrayBuffer(),{type:'array',cellDates:false,cellText:true,cellFormula:false});
+      const firstName=workbook.SheetNames?.[0],sheet=firstName?workbook.Sheets[firstName]:null;
+      if(!sheet)throw new Error('A primeira aba da planilha está vazia ou indisponível.');
+      return parser.utils.sheet_to_json(sheet,{header:1,raw:false,defval:'',blankrows:false});
+    }catch(error){
+      if(error instanceof Error&&/parser de planilhas|primeira aba/.test(error.message))throw error;
+      throw new Error('Não foi possível abrir a planilha. Verifique o arquivo .xlsx ou .xls e tente novamente.');
     }
-    offset+=46+nameLen+extraLen+commentLen;
   }
-  return null;
-}
-async function parseXlsx(file){
-  const buffer=await file.arrayBuffer(),strings=[];
-  const shared=await readZipEntry(buffer,'xl/sharedStrings.xml');
-  if(shared){const doc=new DOMParser().parseFromString(new TextDecoder().decode(shared),'application/xml');for(const node of [...doc.getElementsByTagName('si')])strings.push([...node.getElementsByTagName('t')].map(t=>t.textContent||'').join(''))}
-  const sheet=await readZipEntry(buffer,'xl/worksheets/sheet1.xml');if(!sheet)throw new Error('A primeira aba da planilha está vazia ou indisponível.');
-  const doc=new DOMParser().parseFromString(new TextDecoder().decode(sheet),'application/xml');
-  return [...doc.getElementsByTagName('row')].map(row=>{
-    const cells=[];
-    for(const cell of [...row.getElementsByTagName('c')]){
-      const ref=cell.getAttribute('r')||'A1',letters=(ref.match(/[A-Z]+/i)||['A'])[0].toUpperCase();let column=0;for(const c of letters)column=column*26+c.charCodeAt(0)-64;column--;
-      let value='';if(cell.getAttribute('t')==='s'){const i=Number(cell.getElementsByTagName('v')[0]?.textContent||0);value=strings[i]||''}else if(cell.getAttribute('t')==='inlineStr'){value=[...cell.getElementsByTagName('t')].map(t=>t.textContent||'').join('')}else value=cell.getElementsByTagName('v')[0]?.textContent||'';
-      cells[column]=value;
-    }
-    return cells.map(value=>value||'');
-  });
+  if(extension==='csv'||extension==='txt')return csvRows(await file.text());
+  throw new Error('Formato não suportado. Use .xlsx, .xls, .csv ou .txt.');
 }
 async function importList(type,file){
   try{
     const extension=file.name.split('.').pop().toLowerCase();
-    if(extension==='xls')throw new Error('Salve arquivos .xls como .xlsx ou CSV para importar.');
-    const rows=extension==='xlsx'?await parseXlsx(file):csvRows(await file.text());
+    if(file.size>20*1024*1024)throw new Error('A planilha deve ter até 20 MB.');
+    const rows=await readSpreadsheet(file,extension);
     const imported=rowsToItems(rows,type),campaign=AppStore.campaign(type),existing=type==='chat'?new Set(campaign.items.map(item=>phoneIdentity(item.number))):new Set(campaign.items.map(item=>item.groupId));
     const fresh=imported.filter(item=>{const key=type==='chat'?phoneIdentity(item.number):item.groupId;if(existing.has(key))return false;existing.add(key);return true});
     campaign.items.push(...fresh);campaign.selected=[...new Set([...campaign.selected,...fresh.map(item=>item.id)])];AppStore.save();renderCurrent();showToast(fresh.length?`${fresh.length} ${type==='chat'?'contatos':'grupos'} importados.`:'Nenhum registro novo válido encontrado.');
   }catch(error){showToast(error.message||'Não foi possível ler a planilha.')}
 }
-function exportWasmsg(type){
-  const campaign=AppStore.campaign(type),selected=new Set(campaign.selected);
-  const payload={app:APP_NAME,format:'wasmsg',version:1,savedAt:new Date().toISOString(),mode:type,campaign:clone(campaign),recipients:campaign.items.filter(item=>selected.has(item.id))};
-  downloadBlob(`was_mobile_${type}_${new Date().toISOString().slice(0,10)}.wasmsg`,JSON.stringify(payload,null,2),'application/json;charset=utf-8');showToast('Arquivo .wasmsg exportado.');
+function safeArchiveEntryName(value){
+  const name=String(value||'');
+  if(!name.startsWith('anexos/')||name.includes('..')||name.includes('\\')||name.includes(':')||name.slice(7).includes('/'))return '';
+  return name;
+}
+function inspectWasmsgZip(buffer){
+  const bytes=new Uint8Array(buffer),view=new DataView(buffer);let eocd=-1;
+  for(let i=bytes.length-22;i>=Math.max(0,bytes.length-65558);i--){if(view.getUint32(i,true)===0x06054b50){eocd=i;break}}
+  if(eocd<0)throw new Error('O .wasmsg não é um arquivo ZIP válido.');
+  const count=view.getUint16(eocd+10,true),centralSize=view.getUint32(eocd+12,true),centralOffset=view.getUint32(eocd+16,true);
+  if(count>150||centralOffset+centralSize>bytes.length)throw new Error('O .wasmsg excede os limites suportados pelo aplicativo.');
+  let offset=centralOffset,totalUnpacked=0;
+  for(let i=0;i<count;i++){
+    if(view.getUint32(offset,true)!==0x02014b50)throw new Error('Índice do arquivo .wasmsg inválido.');
+    const packed=view.getUint32(offset+20,true),unpacked=view.getUint32(offset+24,true),nameLength=view.getUint16(offset+28,true),extraLength=view.getUint16(offset+30,true),commentLength=view.getUint16(offset+32,true);
+    const name=new TextDecoder().decode(bytes.slice(offset+46,offset+46+nameLength));
+    if(name.startsWith('/')||name.split('/').includes('..')||name.includes('\\')||name.includes(':'))throw new Error('O .wasmsg contém um caminho de arquivo inválido.');
+    if(unpacked>15*1024*1024)throw new Error('Um anexo do .wasmsg excede 15 MB.');
+    totalUnpacked+=unpacked;if(totalUnpacked>20*1024*1024)throw new Error('O tamanho total do .wasmsg excede 20 MB.');
+    if(packed>buffer.byteLength)throw new Error('O .wasmsg contém uma entrada inválida.');
+    offset+=46+nameLength+extraLength+commentLength;
+  }
+  if(!window.fflate?.unzipSync)throw new Error('O leitor ZIP offline não foi carregado. Rode npm run cap:sync e tente novamente.');
+  return window.fflate.unzipSync(bytes);
+}
+function archiveFileName(value){
+  const clean=String(value||'anexo').split(/[\\/]/).pop().replace(/[^\p{L}\p{N}._ -]/gu,'_').trim().slice(0,100);
+  return clean||'anexo';
+}
+function dataUrlBytes(dataUrl){
+  const match=String(dataUrl||'').match(/^data:([^;,]+)?;base64,([A-Za-z0-9+/=\r\n]+)$/);
+  if(!match)throw new Error('O anexo salvo não está em um formato válido.');
+  const binary=atob(match[2].replace(/\s/g,'')),bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+  if(bytes.length>15*1024*1024)throw new Error('O anexo deve ter até 15 MB.');
+  return {bytes,mime:match[1]||'application/octet-stream'};
+}
+function bytesDataUrl(bytes,mime){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('Não foi possível restaurar o anexo do .wasmsg.'));
+    reader.readAsDataURL(new Blob([bytes],{type:mime||'application/octet-stream'}));
+  });
+}
+function mimeFromFileName(name){
+  const ext=String(name||'').split('.').pop().toLowerCase();
+  return ({png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',mp4:'video/mp4',mov:'video/quicktime',webm:'video/webm',mp3:'audio/mpeg',m4a:'audio/mp4',ogg:'audio/ogg',opus:'audio/ogg',wav:'audio/wav',pdf:'application/pdf',txt:'text/plain',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})[ext]||'application/octet-stream';
+}
+function normalizeWasmsgMessages(list){
+  return Array.from({length:5},(_,index)=>{const msg=list?.[index]||{};return {text:String(msg.text??msg.Message??msg.message??''),poll:{question:String(msg.poll?.question??msg.poll?.q??''),options:Array.isArray(msg.poll?.options)?msg.poll.options.slice(0,12).map(o=>({text:String(o.text??o.t??o??''),checked:!!(o.checked??o.c)})):Array.isArray(msg.poll?.opts)?msg.poll.opts.slice(0,12).map(o=>({text:String(o.text??o.t??o??''),checked:!!(o.checked??o.c)})):[]}}});
+}
+async function exportWasmsg(type){
+  try{
+    const campaign=AppStore.campaign(type),zip=window.fflate;
+    if(!zip?.zipSync||!zip?.strToU8)throw new Error('O criador ZIP offline não foi carregado. Rode npm run cap:sync e tente novamente.');
+    const messages=campaign.messages.map(message=>({text:String(message.text||''),poll:{question:String(message.poll?.question||''),options:(message.poll?.options||[]).filter(option=>option.text.trim()).map(option=>option.text)}}));
+    const attachment=campaign.attachment?.dataUrl?dataUrlBytes(campaign.attachment.dataUrl):null;
+    const populated=messages.map((message,index)=>({message,index})).filter(({message,index})=>message.text.trim()||message.poll.question.trim()||index===campaign.activeMessage&&attachment);
+    if(!populated.length&&!attachment)throw new Error('Escreva uma mensagem ou adicione um anexo antes de salvar.');
+    if(attachment&&!populated.some(item=>item.index===campaign.activeMessage))populated.unshift({message:messages[campaign.activeMessage]||messages[0],index:campaign.activeMessage});
+    const chosenIndex=attachment?(populated.some(item=>item.index===campaign.activeMessage)?campaign.activeMessage:populated[0].index):-1;
+    const archive={},desktopMessages=[];
+    for(const {message,index} of populated){
+      const files=[];
+      if(attachment&&index===chosenIndex){
+        const fileName=archiveFileName(campaign.attachment.name||'anexo');
+        const entryName='anexos/'+(populated.length===1?'000_':'m'+(index+1)+'_000_')+fileName;
+        archive[entryName]=attachment.bytes;
+        files.push({type:'media',filePath:entryName,fileName,Caption:String(campaign.attachment.caption||''),attachWithMainMessage:true});
+      }
+      desktopMessages.push({Index:index,Message:message.text,Files:files,Poll:message.poll});
+    }
+    const single=desktopMessages.length===1,manifest={Version:single?1:2,MobileCampaign:{mode:type,activeMessage:campaign.activeMessage,messages,delays:campaign.delays,attachment:attachment?{type:campaign.attachment.type,name:campaign.attachment.name,mime:campaign.attachment.mime||attachment.mime,caption:campaign.attachment.caption||'',filePath:archiveFileName(campaign.attachment.name||'anexo')}:null}};
+    if(single){manifest.Message=desktopMessages[0].Message;manifest.Files=desktopMessages[0].Files;}
+    else manifest.Messages=desktopMessages;
+    archive['mensagem.json']=zip.strToU8(JSON.stringify(manifest,null,2));
+    const bytes=zip.zipSync(archive,{level:6});
+    downloadBlob('was_mobile_'+type+'_'+new Date().toISOString().slice(0,10)+'.wasmsg',new Blob([bytes],{type:'application/zip'}),'application/zip');
+    showToast('Modelo .wasmsg compatível com Was a Sender Desktop exportado.');
+  }catch(error){showToast(error.message||'Não foi possível exportar o .wasmsg.')}
 }
 async function importWasmsg(type,file){
   try{
-    const data=JSON.parse(await file.text()),source=data.campaign||data;
-    if(!Array.isArray(source.messages)||source.messages.length<1)throw new Error('Arquivo .wasmsg inválido.');
+    if(file.size>20*1024*1024)throw new Error('O .wasmsg deve ter até 20 MB no aplicativo mobile.');
+    const buffer=await file.arrayBuffer(),header=new Uint8Array(buffer,0,Math.min(4,buffer.byteLength));
+    let data,entries=null;
+    if(header[0]===0x50&&header[1]===0x4b){
+      entries=inspectWasmsgZip(buffer);
+      const manifest=entries['mensagem.json'];if(!manifest)throw new Error('O .wasmsg não contém mensagem.json.');
+      data=JSON.parse(new TextDecoder().decode(manifest));
+    }else data=JSON.parse(new TextDecoder().decode(buffer));
     const campaign=AppStore.campaign(type);
-    campaign.messages=Array.from({length:5},(_,index)=>{const msg=source.messages[index]||{};return {text:String(msg.text||''),poll:{question:String(msg.poll?.question||msg.poll?.q||''),options:Array.isArray(msg.poll?.options)?msg.poll.options.slice(0,12).map(o=>({text:String(o.text||o.t||''),checked:!!(o.checked??o.c)})):Array.isArray(msg.poll?.opts)?msg.poll.opts.slice(0,12).map(o=>({text:String(o.text||o.t||''),checked:!!(o.checked??o.c)})):[]}}});
-    campaign.attachment={...campaign.attachment,...(source.attachment||{}),dataUrl:String(source.attachment?.dataUrl||'')};
-    campaign.delays={...campaign.delays,...(source.delays||{})};
-    const list=data.recipients||source.recipients||data[type==='chat'?'contacts':'groups'];
-    if(Array.isArray(list)){campaign.items=list.map(item=>type==='chat'?{id:makeId(),number:String(item.number||item.num||''),name:String(item.name||'Sem nome'),consent:!!item.consent}:{id:makeId(),name:String(item.name||''),groupId:String(item.groupId||item.gid||''),canSend:String(item.canSend||item.can||'Sim')});campaign.selected=campaign.items.map(item=>item.id)}
-    campaign.activeMessage=0;AppStore.save();Router.go(type);showToast('Campanha carregada do .wasmsg.');
+    if(data.format==='wasmsg'||data.campaign){
+      const source=data.campaign||data;
+      if(!Array.isArray(source.messages)||source.messages.length<1)throw new Error('Arquivo .wasmsg inválido.');
+      campaign.messages=normalizeWasmsgMessages(source.messages);
+      campaign.attachment={...campaign.attachment,...(source.attachment||{}),dataUrl:String(source.attachment?.dataUrl||'')};
+      campaign.delays={...campaign.delays,...(source.delays||{})};
+      const list=data.recipients||source.recipients||data[type==='chat'?'contacts':'groups'];
+      if(Array.isArray(list)){campaign.items=list.map(item=>type==='chat'?{id:makeId(),number:String(item.number||item.num||''),name:String(item.name||'Sem nome'),consent:item.consent===true}:{id:makeId(),name:String(item.name||''),groupId:String(item.groupId||item.gid||''),canSend:String(item.canSend||item.can||'Não')});campaign.selected=campaign.items.map(item=>item.id)}
+    }else{
+      const mobile=data.MobileCampaign||data.mobileCampaign||null;
+      if(mobile&&Array.isArray(mobile.messages))campaign.messages=normalizeWasmsgMessages(mobile.messages);
+      else if(Number(data.Version||data.version)===2&&Array.isArray(data.Messages||data.messages)){
+        const list=data.Messages||data.messages;campaign.messages=Array.from({length:5},()=>({text:'',poll:{question:'',options:[]}}));
+        for(const item of list){const index=Number(item.Index??item.index);if(Number.isInteger(index)&&index>=0&&index<5)campaign.messages[index]=normalizeWasmsgMessages([item])[0]}
+      }else if(Number(data.Version||data.version)===1){campaign.messages=Array.from({length:5},()=>({text:'',poll:{question:'',options:[]}}));campaign.messages[campaign.activeMessage]={text:String(data.Message||data.message||''),poll:{question:'',options:[]}}}
+      else throw new Error('Versão de .wasmsg não suportada.');
+      campaign.delays={...campaign.delays,...(mobile?.delays||data.delays||{})};
+      const mobileAttachment=mobile?.attachment||data.attachment||null;
+      const fileRecords=Number(data.Version||data.version)===1?(data.Files||data.files||[]):(data.Messages||data.messages||[]).flatMap(item=>item.Files||item.files||[]);
+      for(const item of fileRecords){const pathValue=String(item?.filePath||item?.FilePath||'');if(pathValue&&!safeArchiveEntryName(pathValue))throw new Error('O .wasmsg contém um caminho de anexo inválido.')}
+      let archivePath=safeArchiveEntryName(mobileAttachment?.filePath||'');
+      const fileRecord=fileRecords.find(item=>safeArchiveEntryName(item.filePath||item.FilePath));
+      if(!archivePath&&fileRecord)archivePath=safeArchiveEntryName(fileRecord.filePath||fileRecord.FilePath);
+      if(archivePath&&entries?.[archivePath]){
+        const bytes=entries[archivePath],name=archiveFileName(mobileAttachment?.name||fileRecord?.fileName||fileRecord?.FileName||archivePath.split('/').pop().replace(/^m\d+_\d+_/,'')),mime=String(mobileAttachment?.mime||mimeFromFileName(name));
+        const dataUrl=await bytesDataUrl(bytes,mime);
+        campaign.attachment={type:String(mobileAttachment?.type||(mime.startsWith('audio/')?'audio':mime.startsWith('image/')||mime.startsWith('video/')?'image':'doc')),name,mime,caption:String(mobileAttachment?.caption||fileRecord?.Caption||''),dataUrl};
+      }else if(mobileAttachment?.dataUrl){campaign.attachment={...campaign.attachment,...mobileAttachment,dataUrl:String(mobileAttachment.dataUrl)}}
+      else campaign.attachment={...campaign.attachment,type:'image',name:'',mime:'',caption:'',dataUrl:''};
+    }
+    campaign.activeMessage=Number.isInteger(Number(data.MobileCampaign?.activeMessage))?Math.max(0,Math.min(4,Number(data.MobileCampaign.activeMessage))):0;
+    AppStore.save();Router.go(type);showToast('Campanha carregada do .wasmsg. O mobile mantém um anexo por campanha.');
   }catch(error){showToast(error.message||'Arquivo .wasmsg inválido.')}
 }
 function exportBackup(){
+
   const data=clone(AppStore.value);for(const type of ['chat','groups'])data.campaigns[type].attachment.dataUrl='';
   data.scheduled=data.scheduled.map(item=>{if(item.campaign?.attachment)item.campaign.attachment.dataUrl='';return item});
   data.accounts=data.accounts.map(account=>({...account,code:'',expiresAt:0}));
@@ -988,7 +1110,7 @@ function showToast(message,actionLabel='',action=null){
 function closeSheet(){const layer=$('#sheetLayer');layer.classList.remove('open');layer.setAttribute('aria-hidden','true')}
 function openQuickMenu(){showModal({title:'Acesso rápido',body:'<div class="shortcut-grid"><button class="shortcut" data-route="accounts">Contas WhatsApp</button><button class="shortcut" data-route="automation">Agendamentos</button><button class="shortcut" data-route="support">Suporte e .wasmsg</button><button class="shortcut" data-route="about">Sobre</button></div>',actions:[{label:'Concluir',run:()=>true}]})}
 
-function openAddGroup(){showModal({title:'Adicionar grupo',body:'<div class="form-group"><label class="label" for="newGroupName">Nome do grupo</label><input class="input" id="newGroupName" maxlength="100" placeholder="Nome do grupo"></div><div class="form-group"><label class="label" for="newGroupId">ID do Grupo</label><input class="input" id="newGroupId" placeholder="120363...@g.us"></div><label class="consent-row"><input id="newGroupCan" type="checkbox" checked><span>Tenho autorização para enviar a este grupo.</span></label><div class="error-text" id="newGroupError"></div>',actions:[{label:'Adicionar grupo',primary:true,run:()=>{const name=$('#newGroupName').value.trim(),groupId=$('#newGroupId').value.trim();if(!name||!groupId){$('#newGroupError').textContent='Preencha nome e ID do grupo.';return false}const campaign=AppStore.campaign('groups'),item={id:makeId(),name,groupId,canSend:$('#newGroupCan').checked?'Sim':'Não'};campaign.items.push(item);campaign.selected.push(item.id);AppStore.save();closeModal();renderCurrent();showToast('Grupo adicionado.');return true}}]})}
+function openAddGroup(){showModal({title:'Adicionar grupo',body:'<div class="form-group"><label class="label" for="newGroupName">Nome do grupo</label><input class="input" id="newGroupName" maxlength="100" placeholder="Nome do grupo"></div><div class="form-group"><label class="label" for="newGroupId">ID do Grupo</label><input class="input" id="newGroupId" placeholder="ID fornecido pelo WhatsApp e terminado em @g.us"></div><label class="consent-row"><input id="newGroupCan" type="checkbox"><span>Tenho autorização para enviar a este grupo.</span></label><div class="error-text" id="newGroupError"></div>',actions:[{label:'Adicionar grupo',primary:true,run:()=>{const name=$('#newGroupName').value.trim(),groupId=$('#newGroupId').value.trim();if(!name||!/^\d{5,30}(?:-[\d-]+)?@g\.us$/.test(groupId)){$('#newGroupError').textContent='Informe o nome e um ID de grupo válido terminado em @g.us.';return false}const campaign=AppStore.campaign('groups'),item={id:makeId(),name,groupId,canSend:$('#newGroupCan').checked?'Sim':'Não'};campaign.items.push(item);campaign.selected.push(item.id);AppStore.save();closeModal();renderCurrent();showToast('Grupo adicionado.');return true}}]})}
 function openLicenseRenewal(){
   const current=LicenseService.read();
   showModal({title:'Trocar / renovar licença',body:`<p class="modal-copy">${current.active?`Licença ativa até ${datePt(current.record.exp)} · ${current.days} dias restantes.`:'Não há licença ativa neste aparelho.'}</p><label class="label" for="renewKey">Nova chave</label><input class="input" id="renewKey" autocomplete="off" autocapitalize="characters" maxlength="24" placeholder="WAS1-XXXX-XXXX-XXXX-XXXX"><p class="error-text" id="renewError"></p>`,actions:[{label:'Ativar nova chave',primary:true,run:async()=>{const button=$('[data-modal-primary]');try{if(button){button.disabled=true;button.textContent='Validando…'}await LicenseService.activate($('#renewKey').value);closeModal();renderCurrent();scheduleLicenseExpiry();showToast('Licença ativada.')}catch(error){$('#renewError').textContent=error.message;if(button){button.disabled=false;button.textContent='Ativar nova chave'}return false}return true}},{label:'Voltar',run:()=>true}]});
@@ -1006,19 +1128,38 @@ function closeDrawer(){const layer=$('#drawerLayer');layer.classList.remove('ope
 function routeFromDrawer(route){closeDrawer();Router.go(route)}
 function isLocalHttpHost(hostname){
   const host=String(hostname||'').toLowerCase().replace(/^\[|\]$/g,'');
-  if(['localhost','127.0.0.1','::1','10.0.2.2','10.0.3.2'].includes(host)||host.endsWith('.localhost'))return true;
+  if(['localhost','127.0.0.1','::1','10.0.2.2','10.0.3.2'].includes(host)||host.endsWith('.localhost')||host.endsWith('.local'))return true;
   const octets=host.split('.').map(Number);
   if(octets.length!==4||octets.some(value=>!Number.isInteger(value)||value<0||value>255))return false;
   const [a,b]=octets;
   return a===10||(a===172&&b>=16&&b<=31)||(a===192&&b===168)||(a===169&&b===254)||a===127;
 }
-function saveConfigForm(){
-  const workerUrl=$('#workerUrl').value.trim(),licenseUrl=$('#licenseUrl').value.trim();
+function saveConfigForm({silent=false}={}){
+  const workerUrl=$('#workerUrl').value.trim(),licenseUrl=$('#licenseUrl').value.trim(),workerToken=$('#workerToken').value.trim();
   try{
-    if(workerUrl){const u=new URL(workerUrl);if(!['https:','http:'].includes(u.protocol)||u.username||u.password)throw new Error('Informe uma URL HTTPS válida para o worker.');if(u.protocol==='http:'&&!isLocalHttpHost(u.hostname))throw new Error('O worker deve usar HTTPS fora da rede local.')}
-    if(licenseUrl){const u=new URL(licenseUrl);if(!['https:','http:'].includes(u.protocol)||u.username||u.password)throw new Error('Informe uma URL HTTPS válida para licença.');if(u.protocol==='http:'&&!isLocalHttpHost(u.hostname))throw new Error('A validação de licença deve usar HTTPS fora da rede local.')}
+    if(workerUrl){const u=new URL(workerUrl);if(!['https:','http:'].includes(u.protocol)||u.username||u.password)throw new Error('Informe uma URL HTTP ou HTTPS válida para o worker.');if(u.protocol==='http:'&&!isLocalHttpHost(u.hostname))throw new Error('HTTP só é permitido para localhost, emulador ou IP privado; use HTTPS para outros hosts.')}
+    if(licenseUrl){const u=new URL(licenseUrl);if(!['https:','http:'].includes(u.protocol)||u.username||u.password)throw new Error('Informe uma URL HTTP ou HTTPS válida para licença.');if(u.protocol==='http:'&&!isLocalHttpHost(u.hostname))throw new Error('A validação de licença deve usar HTTPS fora da rede local.')}
   }catch(error){showToast(error.message||'Confira o endereço informado.');return false}
-  ConfigService.save({workerBaseUrl:workerUrl,licenseEndpoint:licenseUrl});showToast('Conexões salvas neste aparelho.');return true;
+  ConfigService.save({workerBaseUrl:workerUrl,licenseEndpoint:licenseUrl,workerToken});
+  showWorkerStatus(workerUrl?'Worker salvo · ainda não testado':'Worker não configurado',false);
+  if(!silent)showToast('Conexões salvas neste aparelho.');
+  return true;
+}
+function showWorkerStatus(message,connected=false){
+  const row=$('#workerConnectionStatus');if(!row)return;
+  const dot=row.querySelector('.status-dot'),text=row.querySelector('span:last-child');
+  if(dot)dot.className='status-dot '+(connected?'live':'off');if(text)text.textContent=message;
+}
+async function testWorkerConnection(){
+  if(!saveConfigForm({silent:true}))return;
+  const button=$('[data-action="worker-test"]');if(button){button.disabled=true;button.textContent='Testando…'}
+  showWorkerStatus('Consultando GET /session/status…',false);
+  try{
+    const status=await SessionService.syncWorkerSession(),label=String(status.status||'desconhecido').toLowerCase();
+    showWorkerStatus(`Worker respondeu · sessão: ${SessionService.statusLabels[label]||label}`,true);
+    showToast('Conexão com o worker confirmada.');
+  }catch(error){showWorkerStatus(error.message||'Não foi possível conectar ao worker.',false);showToast(error.message||'Não foi possível conectar ao worker.')}
+  finally{if(button){button.disabled=false;button.innerHTML=`${icon('repeat',15)}Testar conexão`;hydrateIcons(button)}}
 }
 function startPairCountdowns(){
   $$('[data-countdown]').forEach(node=>{
@@ -1036,8 +1177,12 @@ async function pairGenerate(phoneValue){
 }
 async function extractGroups(){
   const button=$('[data-action="extract-groups"]');if(button)button.disabled=true;
-  try{const response=await WorkerService.extractGroups(),items=Array.isArray(response.groups)?response.groups:[];const campaign=AppStore.campaign('groups');for(const item of items){if(!item.name||!item.id)continue;const record={id:makeId(),name:String(item.name),groupId:String(item.id),canSend:item.can_send===false?'Não':'Sim'};campaign.items.push(record);campaign.selected.push(record.id)}AppStore.save();renderCurrent();showToast(items.length?`${items.length} grupo(s) recebidos do worker.`:'Worker conectado; nenhum grupo retornado.');}
-  catch(error){if(button)button.disabled=false;showToast(error.message||'Não foi possível acessar a lista de grupos.')}
+  try{
+    const response=await WorkerService.extractGroups(),items=Array.isArray(response.groups)?response.groups:[],campaign=AppStore.campaign('groups');
+    const known=new Set(campaign.items.map(item=>item.groupId));let added=0;
+    for(const item of items){if(!item.name||!item.id||known.has(item.id))continue;known.add(item.id);const record={id:makeId(),name:String(item.name),groupId:String(item.id),canSend:item.can_send===false?'Não':'Sim'};campaign.items.push(record);campaign.selected.push(record.id);added++}
+    AppStore.save();renderCurrent();showToast(added?`${added} grupo(s) recebidos do worker.`:'Nenhum grupo novo retornado pelo worker.');
+  }catch(error){if(button)button.disabled=false;showToast(error.message||'Não foi possível acessar a lista de grupos.')}
 }
 async function handleToolRun(id){
   const tool=TOOLS.find(item=>item.id===id);if(!tool)return;
@@ -1109,15 +1254,20 @@ document.addEventListener('click',async event=>{
     case 'add-country-code':applyDdi();break;
     case 'remove-duplicates':removeDuplicates();break;
     case 'clear-list':clearList(action.dataset.type||'chat');break;
-    case 'download-sample':downloadSample(action.dataset.type||'chat');break;
+    case 'download-template':downloadTemplate(action.dataset.type||'chat');break;
     case 'download-contacts':downloadContacts();break;
+    case 'worker-local-shortcut':{const input=$('#workerUrl');if(input)input.value='http://127.0.0.1:3000';break}
+    case 'worker-test':await testWorkerConnection();break;
+    case 'campaign-pause':await controlCampaignJob(action.dataset.jobId,'pause',action);break;
+    case 'campaign-resume':await controlCampaignJob(action.dataset.jobId,'resume',action);break;
+    case 'campaign-stop':await controlCampaignJob(action.dataset.jobId,'stop',action);break;
     case 'extract-groups':await extractGroups();break;
     case 'message-tab':{const campaign=AppStore.campaign(action.dataset.kind);campaign.activeMessage=Number(action.dataset.index);AppStore.save();renderCurrent();break}
     case 'format':{const campaign=AppStore.campaign(action.dataset.kind),ta=$(`#message-${action.dataset.kind}`),fmt=action.dataset.format,mark=fmt==='bold'?'*':fmt==='italic'?'_':'~';insertAtCursor(ta,ta?.value.slice(ta.selectionStart,ta.selectionEnd)||'texto',mark,mark);break}
     case 'variables':showModal({title:'Inserir variável',body:`<div class="shortcut-grid">${[['{nome}','Nome'],['{numero}','Número'],['{data}','Data'],['{hora}','Hora'],['{saudacao}','Saudação'],...(action.dataset.kind==='groups'?[['{grupo}','Grupo']]:[])].map(([value,label])=>`<button class="shortcut" data-insert-variable="${esc(value)}" data-kind="${action.dataset.kind}">${esc(value)} · ${label}</button>`).join('')}</div>`,actions:[{label:'Voltar',run:()=>true}]});break;
     case 'markers':showModal({title:'Marcadores',body:`<div class="shortcut-grid">${[['• Item 1\n• Item 2\n','Lista com marcadores'],['1. Item 1\n2. Item 2\n','Lista numerada'],['> Citação\n','Citação'],['\n\n','Quebra dupla']].map(([value,label])=>`<button class="shortcut" data-insert-text="${esc(value)}" data-kind="${action.dataset.kind}">${label}</button>`).join('')}</div>`,actions:[{label:'Concluir',run:()=>true}]});break;
-    case 'insert-random':insertAtCursor($(`#message-${action.dataset.kind}`),'{{random_num}}');break;
-    case 'message-more':showModal({title:'Mais opções da mensagem',body:`<div class="shortcut-grid"><button class="shortcut" data-insert-text=" 😊" data-kind="${action.dataset.kind}">Emoji 😊</button><button class="shortcut" data-insert-text="{{random_num}}" data-kind="${action.dataset.kind}">Número aleatório</button><button class="shortcut" data-action="copy-message" data-kind="${action.dataset.kind}">Copiar mensagem</button><button class="shortcut" data-action="clear-message" data-kind="${action.dataset.kind}">Limpar mensagem</button></div>`,actions:[{label:'Fechar',run:()=>true}]});break;
+    case 'insert-random':insertAtCursor($(`#message-${action.dataset.kind}`),'{random_num}');break;
+    case 'message-more':showModal({title:'Mais opções da mensagem',body:`<div class="shortcut-grid"><button class="shortcut" data-insert-text=" 😊" data-kind="${action.dataset.kind}">Emoji 😊</button><button class="shortcut" data-insert-text="{random_num}" data-kind="${action.dataset.kind}">Número aleatório</button><button class="shortcut" data-action="copy-message" data-kind="${action.dataset.kind}">Copiar mensagem</button><button class="shortcut" data-action="clear-message" data-kind="${action.dataset.kind}">Limpar mensagem</button></div>`,actions:[{label:'Fechar',run:()=>true}]});break;
     case 'copy-message':{const text=$(`#message-${action.dataset.kind}`)?.value||'';try{await navigator.clipboard.writeText(text);showToast('Mensagem copiada.')}catch{showToast('Não foi possível copiar; selecione o texto manualmente.')}closeModal();break}
     case 'clear-message':{const campaign=AppStore.campaign(action.dataset.kind);campaign.messages[campaign.activeMessage].text='';AppStore.save();closeModal();renderCurrent();showToast('Mensagem limpa.');break}
     case 'add-poll-option':{const msg=AppStore.campaign(action.dataset.kind).messages[AppStore.campaign(action.dataset.kind).activeMessage];if(msg.poll.options.length>=12){showToast('Máximo de 12 opções.');break}msg.poll.options.push({text:'',checked:false});AppStore.save();renderCurrent();break}
@@ -1146,7 +1296,7 @@ document.addEventListener('click',async event=>{
     case 'pair-confirm':{const record=AppStore.value.accounts.find(a=>a.id===action.dataset.id);if(!record)return;try{await SessionService.confirm(record)}catch(error){record.status='reconnecting';AppStore.save();renderCurrent();showToast(error.message||'A confirmação está aguardando o worker.')}break}
     case 'pair-again':Router.go('accounts');setTimeout(()=>{$('#pairPhone').value=action.dataset.phone||'';$('#pairPhone').focus()},0);break;
     case 'session-refresh':{const record=AppStore.value.accounts.find(a=>a.id===action.dataset.id);if(record)await SessionService.refresh(record);break}
-    case 'session-disconnect':{const record=AppStore.value.accounts.find(a=>a.id===action.dataset.id);if(record){record.status='disconnected';record.code='';AppStore.save();renderCurrent();showToast('Sessão marcada como desconectada.')}}break;
+    case 'session-disconnect':{const record=AppStore.value.accounts.find(a=>a.id===action.dataset.id);if(record){try{await SessionService.disconnect(record)}catch(error){showToast(error.message||'Não foi possível desconectar a sessão.')}}break;}
     case 'browser-open':await openBrowser($('#browserUrl')?.value);break;
     case 'browser-wa':await openBrowser('https://web.whatsapp.com');break;
     case 'consent-help':openConsentNotice();break;
@@ -1188,7 +1338,7 @@ document.addEventListener('change',async event=>{
   if(input.matches('[data-select-type]')){toggleSelection(input.dataset.selectType,input.dataset.id,input.checked);return}
   if(input.dataset.input==='poll-check'){const campaign=AppStore.campaign(input.dataset.kind);campaign.messages[campaign.activeMessage].poll.options[Number(input.dataset.index)].checked=input.checked;AppStore.save();return}
   if(input.dataset.input==='attachment-type'){AppStore.campaign(input.dataset.kind).attachment.type=input.value;AppStore.save();return}
-  if(input.dataset.delay){const campaign=AppStore.campaign(input.dataset.kind),key=input.dataset.delay,value=Math.max(key==='pause'?0:1,Number(input.value)||0);campaign.delays[key]=value;if(campaign.delays.min>campaign.delays.max)[campaign.delays.min,campaign.delays.max]=[campaign.delays.max,campaign.delays.min];AppStore.save();renderCurrent();return}
+  if(input.dataset.delay){const campaign=AppStore.campaign(input.dataset.kind),key=input.dataset.delay,limits={min:[8,3600],max:[8,3600],batch:[1,20],pause:[60,86400]}[key]||[1,86400],value=Math.min(limits[1],Math.max(limits[0],Number(input.value)||limits[0]));campaign.delays[key]=value;if(campaign.delays.min>campaign.delays.max)[campaign.delays.min,campaign.delays.max]=[campaign.delays.max,campaign.delays.min];AppStore.save();renderCurrent();return}
   if(input.type==='file'&&input.files?.[0]){
     const file=input.files[0];
     if(input.id==='file-chat'||input.id==='file-groups')await importList(input.id.slice(5),file);
@@ -1215,7 +1365,7 @@ $('#sheetLayer').addEventListener('click',event=>{if(event.target===$('#sheetLay
 $('#modalLayer').addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target.matches('input:not([type=checkbox])')){event.preventDefault();const button=$('[data-modal-primary]');button?.click()}});
 
 function normalizePairInput(value){return formatPhone(value)}
-function formatPairCode(value){const digits=String(value||'').replace(/\D/g,'').slice(0,8);return digits.length>4?digits.slice(0,4)+'-'+digits.slice(4):digits}
+function formatPairCode(value){const digits=String(value||'').replace(/-/g,'');return /^\d{8}$/.test(digits)?digits.slice(0,4)+'-'+digits.slice(4):''}
 function scheduleLicenseExpiry(){
   clearTimeout(expireTimer);const status=LicenseService.read();if(!status.active)return;
   const wait=Math.min(Math.max(250,status.record.exp-Date.now()+20),2147480000);

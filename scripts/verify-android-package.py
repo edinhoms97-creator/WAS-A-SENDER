@@ -40,6 +40,8 @@ def verify_project() -> str:
         fail("Capacitor appId must be com.wasasender.mobile")
     if config.get("appName") != "Was a Sender Mobile" or config.get("webDir") != "www":
         fail("Capacitor appName/webDir mismatch")
+    if config.get("server", {}).get("cleartext") is not True or config.get("android", {}).get("allowMixedContent") is not True:
+        fail("local HTTP worker support must be enabled in Capacitor")
 
     html_paths = [
         ROOT / "index.html",
@@ -57,6 +59,28 @@ def verify_project() -> str:
         fail("WAS1 was_lic boot gate is missing from the bundled HTML")
     if "viewport-fit=cover" not in html or "user-scalable=no" in html.lower():
         fail("viewport/safe-area settings are missing or locked")
+    if 'src="vendor/xlsx.full.min.js"' not in html or 'src="vendor/fflate.umd.js"' not in html:
+        fail("offline spreadsheet/ZIP vendor scripts are missing")
+    if "function isLocalHttpHost" not in html or "this.request('/session/status',{method:'GET'" not in html:
+        fail("local HTTP worker validation or connection test is missing")
+    tool_ids = set(re.findall(r"\{id:'((?:e|g|a|l)\d)',c:", html))
+    if len(tool_ids) != 20:
+        fail(f"expected 20 mobile tools, found {len(tool_ids)}")
+
+    for relative in (
+        "vendor/xlsx.full.min.js",
+        "vendor/XLSX-LICENSE.txt",
+        "vendor/fflate.umd.js",
+        "vendor/FFLATE-LICENSE.txt",
+    ):
+        source_asset = ROOT / relative
+        web_asset = ROOT / "www" / relative
+        android_asset = ROOT / "android/app/src/main/assets/public" / relative
+        if not source_asset.is_file() or not web_asset.is_file() or not android_asset.is_file():
+            fail(f"missing offline asset copy: {relative}")
+        expected_asset_hash = sha256(source_asset)
+        if sha256(web_asset) != expected_asset_hash or sha256(android_asset) != expected_asset_hash:
+            fail(f"offline asset copies differ: {relative}")
 
     manifest_path = ROOT / "android/app/src/main/AndroidManifest.xml"
     manifest = ET.parse(manifest_path).getroot()
@@ -68,8 +92,17 @@ def verify_project() -> str:
         fail(f"manifest permission set mismatch: {sorted(permissions)}")
     app = manifest.find("application")
     activity = app.find("activity") if app is not None else None
-    if app is None or app.attrib.get(ANDROID_NS + "usesCleartextTraffic") != "false":
-        fail("cleartext traffic must remain disabled")
+    if app is None or app.attrib.get(ANDROID_NS + "usesCleartextTraffic") != "true":
+        fail("Android must allow HTTP for a user-configured local worker")
+    if app.attrib.get(ANDROID_NS + "networkSecurityConfig") != "@xml/network_security_config":
+        fail("Android local-worker network security config is missing")
+    network_security = ET.parse(ROOT / "android/app/src/main/res/xml/network_security_config.xml").getroot()
+    base = network_security.find("base-config")
+    domains = {node.text for node in network_security.findall("./domain-config/domain")}
+    if base is None or base.attrib.get("cleartextTrafficPermitted") != "true":
+        fail("Android cleartext policy must support dynamic private LAN IPs")
+    if not {"localhost", "127.0.0.1", "10.0.2.2", "10.0.3.2"}.issubset(domains):
+        fail("Android network security config lacks explicit local worker hosts")
     if activity is None or activity.attrib.get(ANDROID_NS + "screenOrientation") != "portrait":
         fail("MainActivity must be portrait locked")
     strings = ET.parse(ROOT / "android/app/src/main/res/values/strings.xml").getroot()

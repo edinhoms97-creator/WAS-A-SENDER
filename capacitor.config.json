@@ -6,10 +6,10 @@
   "server": {
     "hostname": "localhost",
     "androidScheme": "https",
-    "cleartext": false
+    "cleartext": true
   },
   "android": {
     "backgroundColor": "#0B0D0C",
-    "allowMixedContent": false
+    "allowMixedContent": true
   }
 }

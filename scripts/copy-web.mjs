@@ -11,4 +11,26 @@ if (!sourceBytes.length || !sourceBytes.toString('utf8').includes('<title>Was a 
 }
 await mkdir(dirname(destination), { recursive: true });
 await copyFile(source, destination);
-console.log(`Web client synchronized: ${destination}`);
+
+const requiredAssets = [
+  ['vendor/xlsx.full.min.js', 'www/vendor/xlsx.full.min.js'],
+  ['vendor/XLSX-LICENSE.txt', 'www/vendor/XLSX-LICENSE.txt'],
+  ['vendor/fflate.umd.js', 'www/vendor/fflate.umd.js'],
+  ['vendor/FFLATE-LICENSE.txt', 'www/vendor/FFLATE-LICENSE.txt'],
+  ['www/assets/was-sender-mobile-logo.png', 'www/assets/was-sender-mobile-logo.png'],
+];
+for (const [sourcePath, destinationPath] of requiredAssets) {
+  const assetSource = resolve(root, sourcePath);
+  const assetDestination = resolve(root, destinationPath);
+  try {
+    const bytes = await readFile(assetSource);
+    if (!bytes.length) throw new Error('arquivo vazio');
+    if (assetSource !== assetDestination) {
+      await mkdir(dirname(assetDestination), { recursive: true });
+      await copyFile(assetSource, assetDestination);
+    }
+  } catch {
+    throw new Error(`Asset local obrigatório ausente ou inválido: ${sourcePath}`);
+  }
+}
+console.log(`Web client and bundled offline assets synchronized: ${destination}`);
