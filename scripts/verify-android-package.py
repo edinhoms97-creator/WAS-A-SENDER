@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 import zipfile
@@ -20,7 +21,12 @@ EXPECTED_PERMISSIONS = {
 
 
 def fail(message: str) -> None:
-    raise SystemExit(f"VERIFY FAILED: {message}")
+    detail = f"VERIFY FAILED: {message}"
+    print(detail, file=sys.stderr)
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        annotation = detail.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+        print(f"::error title=Android package verification::{annotation}", file=sys.stderr)
+    raise SystemExit(1)
 
 
 def sha256(path: Path) -> str:
