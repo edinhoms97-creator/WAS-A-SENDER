@@ -5,6 +5,7 @@ import pino from 'pino';
 import { randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HOST = String(process.env.HOST || '127.0.0.1');
 const PORT = Number(process.env.PORT || 3000);
@@ -12,12 +13,15 @@ const TOKEN = String(process.env.WORKER_TOKEN || '');
 const ROOT = process.cwd();
 const AUTH = path.join(ROOT, 'auth_info');
 const SCHEDULES = path.join(ROOT, 'schedules.json');
+const LOG_FILE = path.join(ROOT, 'worker.log');
 const MAX_RECIPIENTS = 25;
 const MAX_FILE = 15 * 1024 * 1024;
 const app = express();
 let socket, authState, starting, retryTimer, scheduleTimer, manual = false, pairing = false;
 let state = 'disconnected', phone = '', user = null, latestJob = null, activeJob = null;
 const jobs = new Map();
+const contactsCache = new Map();
+const chatsCache = new Map();
 let schedules = [];
 
 function privateHost(host) {
@@ -37,29 +41,95 @@ function loopbackOnly(host) {
 function corsOrigin(origin, callback) {
   if (!origin) return callback(null, true);
   if (String(process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).includes(origin)) return callback(null, true);
-  if (origin === 'capacitor://localhost' || origin === 'ionic://localhost') return callback(null, true);
+  if (['capacitor://localhost', 'ionic://localhost', 'http://localhost', 'http://127.0.0.1'].includes(origin)) return callback(null, true);
   try { return callback(null, ['http:', 'https:'].includes(new URL(origin).protocol) && privateHost(new URL(origin).hostname)); }
   catch { return callback(null, false); }
 }
 app.disable('x-powered-by');
 app.use(cors({ origin: corsOrigin, methods: ['GET', 'POST', 'PUT', 'OPTIONS'], allowedHeaders: ['Accept', 'Authorization', 'Content-Type'], maxAge: 600 }));
 app.use(express.json({ limit: '22mb', strict: true }));
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
   if (req.path === '/healthz' || !TOKEN) return next();
   const got = Buffer.from(String(req.get('authorization') || '').replace(/^Bearer\s+/i, ''));
   const want = Buffer.from(TOKEN);
-  if (!got.length || got.length !== want.length || !timingSafeEqual(got, want)) return res.status(401).json({ error: 'Token do worker inválido ou ausente.' });
+  if (!got.length || got.length !== want.length || !timingSafeEqual(got, want)) {
+    const failure = sendError('Token do worker inválido ou ausente.', 401, 'WORKER_TOKEN_REQUIRED');
+    if (req.path === '/send') {
+      console.error('[worker] POST /send authorization', failure);
+      await logWorkerError('POST /send authorization', failure, { status: 401, destination: String(req.body?.phone || req.body?.jid || '').slice(0, 100), userAgent: String(req.get('user-agent') || '').slice(0, 160) });
+      return res.status(401).json({ ok: false, error: failure.message, code: failure.code });
+    }
+    return res.status(401).json({ error: failure.message, code: failure.code });
+  }
   next();
 });
-function error(res, e, status = 400) { return res.status(status).json({ error: String(e?.message || 'Solicitação inválida.') }); }
+function error(res, e, status = 400) {
+  const message = String(e?.message || 'Solicitação inválida.');
+  const code = e?.code == null ? '' : String(e.code);
+  const details = typeof e?.details === 'string' ? e.details : '';
+  return res.status(status).json({ error: message, ...(code ? { code } : {}), ...(details ? { details } : {}) });
+}
+function sendError(message, status, code, details = '') {
+  return Object.assign(new Error(String(message || 'Falha desconhecida do worker.')), {
+    status: Number(status) || 500,
+    code: String(code || 'WORKER_ERROR'),
+    ...(details ? { details: String(details) } : {})
+  });
+}
+function diagnosticError(cause, stage, status = 502, fallbackCode = 'BAILEYS_ERROR', context = {}) {
+  const original = cause instanceof Error ? cause : new Error(String(cause ?? 'Erro sem mensagem'));
+  const originalCode = original.code ?? original.output?.statusCode ?? original.statusCode;
+  const code = originalCode == null ? fallbackCode : String(originalCode);
+  const details = [
+    `stage=${stage}`,
+    ...Object.entries(context).map(([key, value]) => `${key}=${String(value)}`),
+    `cause=${original.name || 'Error'}: ${original.message}`,
+    original.stack || ''
+  ].filter(Boolean).join('\n').slice(0, 12_000);
+  const wrapped = sendError(original.message || `Falha durante ${stage}.`, status, code, details);
+  wrapped.cause = original;
+  wrapped.stage = stage;
+  return wrapped;
+}
+async function logWorkerError(event, cause, context = {}, logPath = LOG_FILE) {
+  const original = cause instanceof Error ? cause : new Error(String(cause ?? 'Erro sem mensagem'));
+  const record = {
+    at: new Date().toISOString(),
+    level: 'error',
+    event: String(event),
+    context,
+    error: {
+      name: original.name || 'Error',
+      message: String(original.message || ''),
+      code: original.code == null ? null : String(original.code),
+      status: Number(original.status || original.statusCode || original.output?.statusCode) || null,
+      details: typeof original.details === 'string' ? original.details : null,
+      stack: String(original.stack || ''),
+      cause: original.cause ? {
+        name: String(original.cause.name || 'Error'),
+        message: String(original.cause.message || original.cause),
+        code: original.cause.code == null ? null : String(original.cause.code),
+        stack: String(original.cause.stack || '')
+      } : null
+    }
+  };
+  const line = JSON.stringify(record);
+  try {
+    await fs.appendFile(logPath, `${line}\n`, { encoding: 'utf8', mode: 0o600 });
+    await fs.chmod(logPath, 0o600).catch(() => {});
+  } catch (writeError) {
+    console.error('Não foi possível gravar worker.log:', writeError);
+  }
+  return record;
+}
 function phoneStatus() {
   const jid = String(user?.id || socket?.user?.id || '');
   const fromSession = jid ? jid.split(':')[0].split('@')[0] : '';
   return { status: state, session_id: 'local', phone: fromSession || phone || null, name: user?.name || user?.notify || null };
 }
-function numericCode(value) {
-  const code = String(value || '').replace(/-/g, '');
-  if (!/^\d{8}$/.test(code)) throw new Error('O WhatsApp não retornou código numérico de 8 dígitos.');
+function formatPairCode(value) {
+  const code = String(value || '').replace(/[-\s]/g, '').toUpperCase();
+  if (!/^[A-Z0-9]{8}$/.test(code)) throw new Error('O WhatsApp não retornou um código alfanumérico válido de 8 caracteres.');
   return `${code.slice(0, 4)}-${code.slice(4)}`;
 }
 function wait(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
@@ -95,14 +165,50 @@ async function ensureSocket() {
         if (!retryTimer) retryTimer = setTimeout(() => { retryTimer = null; void ensureSocket().catch(() => { state = 'reconnecting'; }); }, 2500);
       }
     });
+    client.ev.on('contacts.upsert', records => cacheContacts(records));
+    client.ev.on('contacts.update', records => cacheContacts(records));
+    client.ev.on('chats.upsert', records => cacheChats(records));
+    client.ev.on('messaging-history.set', event => {
+      cacheContacts(event?.contacts || []);
+      cacheChats(event?.chats || []);
+    });
     return client;
   })().finally(() => { starting = null; });
   return starting;
 }
+function requireConnected() {
+  if (!socket || state !== 'connected') throw sendError('Pareie uma conta antes de consultar os dados do WhatsApp.', 409, 'SESSION_NOT_CONNECTED');
+  return socket;
+}
+function cacheContacts(records) {
+  if (!Array.isArray(records)) return;
+  for (const record of records) {
+    const id = String(record?.id || record?.lid || record?.phoneNumber || '');
+    if (!id || id.endsWith('@g.us') || id.endsWith('@broadcast')) continue;
+    const phoneJid = String(record?.phoneNumber || (id.endsWith('@s.whatsapp.net') ? id : '')).split(':')[0];
+    contactsCache.set(id, {
+      id,
+      number: phoneJid ? phoneJid.split('@')[0].replace(/\D/g, '') : '',
+      name: String(record.name || record.notify || record.verifiedName || '')
+    });
+  }
+}
+function cacheChats(records) {
+  if (!Array.isArray(records)) return;
+  for (const record of records) {
+    const id = String(record?.id || '');
+    if (!id) continue;
+    chatsCache.set(id, {
+      id,
+      name: String(record.name || record.subject || record.id),
+      unread_count: Math.max(0, Number(record.unreadCount || 0))
+    });
+  }
+}
 async function groups() {
-  if (!socket || state !== 'connected') throw Object.assign(new Error('Pareie uma conta antes de extrair grupos.'), { status: 409 });
-  const values = await socket.groupFetchAllParticipating();
-  return Object.entries(values || {}).map(([id, g]) => ({ id, name: String(g.subject || g.name || id), participants_count: g.participants?.length || 0, can_send: true })).sort((a, b) => a.name.localeCompare(b.name));
+  const client = requireConnected();
+  const values = await client.groupFetchAllParticipating();
+  return Object.entries(values || {}).map(([id, group]) => ({ id, name: String(group.subject || group.name || id), participants_count: group.participants?.length || 0, can_send: true })).sort((a, b) => a.name.localeCompare(b.name));
 }
 function localDateParts() {
   const now = new Date();
@@ -111,8 +217,11 @@ function localDateParts() {
 }
 function template(text, recipient) {
   const parts = localDateParts();
-  const values = { nome: recipient.name || '', numero: recipient.number || recipient.groupId || '', grupo: recipient.name || '', ...parts, random_num: String(randomInt(1000, 10000)) };
-  return String(text || '').replace(/\{(nome|numero|grupo|data|hora|saudacao|random_num)\}/gi, (_m, key) => values[key.toLowerCase()] ?? '');
+  const values = { nome: recipient.name || '', numero: recipient.number || recipient.groupId || '', grupo: recipient.name || '', ...parts, random_num: String(randomInt(1000, 10000)), ...cleanVariables(recipient.variables) };
+  return String(text || '').replace(/\{([A-Za-z0-9_ -]{1,40})\}/g, (match, rawKey) => {
+    const key = String(rawKey).toLowerCase().replace(/[ -]+/g, '_');
+    return Object.hasOwn(values, key) ? values[key] : match;
+  });
 }
 function cleanPoll(poll) {
   if (!poll || typeof poll !== 'object') return null;
@@ -122,8 +231,16 @@ function cleanPoll(poll) {
   if (!question || options.length < 2) throw new Error('Enquete precisa de pergunta e duas opções.');
   return { question, options };
 }
+function cleanVariables(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const result = {};
+  for (const [rawKey, rawValue] of Object.entries(value).slice(0, 30)) {
+    const key = String(rawKey).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+    if (key && typeof rawValue !== 'object') result[key] = String(rawValue ?? '').slice(0, 200);
+  }
+  return result;
+}
 function prepare(body) {
-  if (body?.consent_confirmed !== true) throw new Error('Confirme a autorização antes de enviar.');
   const mode = body.mode;
   if (!['chat', 'groups'].includes(mode)) throw new Error('Modo inválido.');
   if (!Array.isArray(body.recipients) || !body.recipients.length || body.recipients.length > MAX_RECIPIENTS) throw new Error(`Selecione de 1 a ${MAX_RECIPIENTS} destinatários.`);
@@ -131,7 +248,7 @@ function prepare(body) {
     if (mode === 'chat') {
       const number = String(item.number || '').replace(/\D/g, '');
       if (!/^\d{10,15}$/.test(number) || item.consent !== true) throw new Error(`Telefone ou opt-in inválido no contato ${i + 1}.`);
-      return { jid: `${number}@s.whatsapp.net`, number, name: String(item.name || '').slice(0, 80) };
+      return { jid: `${number}@s.whatsapp.net`, number, name: String(item.name || '').slice(0, 80), variables: cleanVariables(item.variables) };
     }
     const groupId = String(item.group_id || '');
     if (!/^\d{5,30}(?:-[\d-]+)?@g\.us$/.test(groupId) || item.can_send !== true) throw new Error(`Grupo ou autorização inválido no item ${i + 1}.`);
@@ -151,6 +268,96 @@ function prepare(body) {
   const d = body.delays || {}, min = Math.min(3600, Math.max(8, Number(d.min) || 8)), max = Math.min(3600, Math.max(8, Number(d.max) || 15));
   return { mode, recipients, messages, attachment, name: String(body.name || '').slice(0, 80), delays: { min: Math.min(min, max), max: Math.max(min, max), batch: Math.min(20, Math.max(1, Number(d.batch) || 15)), pause: Math.min(86400, Math.max(60, Number(d.pause) || 60)) }, scheduled_at: body.scheduled_at || null };
 }
+function normalizeMediaUrl(value) {
+  if (value == null || String(value).trim() === '') return '';
+  let url;
+  try { url = new URL(String(value).trim()); } catch { throw sendError('mediaUrl precisa ser uma URL HTTPS válida.', 400, 'INVALID_MEDIA_URL'); }
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (url.protocol !== 'https:' || url.username || url.password || url.href.length > 2048 || privateHost(host) || host.includes(':')) throw sendError('mediaUrl precisa ser uma URL HTTPS pública, sem credenciais nem endereço local.', 400, 'INVALID_MEDIA_URL');
+  return url.toString();
+}
+function directMediaPayload(mediaUrl, caption) {
+  const url = new URL(mediaUrl), name = path.basename(url.pathname) || 'arquivo', ext = name.split('.').pop().toLowerCase();
+  if (['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext)) return { image: { url: mediaUrl }, caption };
+  if (['mp4', 'mov', 'webm', '3gp'].includes(ext)) return { video: { url: mediaUrl }, caption };
+  if (['mp3', 'm4a', 'ogg', 'opus', 'wav', 'aac'].includes(ext)) return { audio: { url: mediaUrl }, ptt: false };
+  return { document: { url: mediaUrl }, fileName: name.slice(0, 120), caption };
+}
+function normalizeSendDestination(value) {
+  const input = String(value ?? '').trim();
+  const lidMatch = input.match(/^([0-9a-z._-]+)(?::\d+)?@lid$/i);
+  if (lidMatch) return { kind: 'lid', phone: '', jid: `${lidMatch[1]}@lid` };
+  if (/@(?:g\.us|broadcast|newsletter)$/i.test(input)) throw sendError('Este endpoint aceita somente destinatários individuais, não grupos ou broadcasts.', 400, 'INVALID_DESTINATION');
+  if (input.includes('@') && !/@s\.whatsapp\.net$/i.test(input)) throw sendError('JID não suportado. Use um número de telefone, @s.whatsapp.net ou @lid.', 400, 'INVALID_DESTINATION');
+
+  const explicitJid = /@s\.whatsapp\.net$/i.test(input);
+  const userPart = explicitJid ? input.slice(0, input.lastIndexOf('@')).split(':')[0] : input;
+  const prefixedWithPlus = userPart.startsWith('+');
+  let digits = userPart.replace(/\D/g, '');
+  const prefixedWithInternationalExit = digits.startsWith('00');
+  if (prefixedWithInternationalExit) digits = digits.slice(2);
+  if (!explicitJid && !prefixedWithPlus && !prefixedWithInternationalExit && (digits.length === 10 || digits.length === 11)) digits = `55${digits}`;
+  if (!/^\d{10,15}$/.test(digits)) throw sendError('Informe um número válido com DDI e DDD ou um JID pessoal @s.whatsapp.net/@lid.', 400, 'INVALID_DESTINATION');
+  return { kind: 'phone', phone: digits, jid: `${digits}@s.whatsapp.net` };
+}
+export async function resolveSendJid(client, destination) {
+  if (destination.kind === 'lid' || typeof client.onWhatsApp !== 'function') return destination.jid;
+  let matches;
+  try {
+    matches = await client.onWhatsApp(destination.phone);
+  } catch (cause) {
+    throw diagnosticError(cause, 'sock.onWhatsApp', 502, 'WHATSAPP_LOOKUP_FAILED', { destination: destination.jid });
+  }
+  const match = Array.isArray(matches) ? matches.find(item => item?.exists === true && typeof item.jid === 'string') : null;
+  if (!match) throw sendError(`O número ${destination.phone} não foi encontrado no WhatsApp (onWhatsApp exists=false ou sem correspondência).`, 404, 'WHATSAPP_NUMBER_NOT_REGISTERED', `lookupJid=${destination.jid}; result=${JSON.stringify(matches ?? null)}`);
+  const resolved = normalizeSendDestination(match.jid);
+  if (resolved.kind === 'lid') return resolved.jid;
+  if (resolved.phone !== destination.phone) throw sendError('onWhatsApp retornou um JID que não corresponde ao número consultado.', 502, 'WHATSAPP_LOOKUP_MISMATCH', `requested=${destination.jid}; returned=${String(match.jid)}`);
+  return resolved.jid;
+}
+async function sendDirectMessage(payload, clientOverride = null) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw sendError('Corpo de envio inválido.', 400, 'INVALID_BODY');
+  const destination = normalizeSendDestination(payload.phone || payload.jid);
+  const message = String(payload.message || '').slice(0, 3000);
+  const mediaUrl = normalizeMediaUrl(payload.mediaUrl);
+  let poll;
+  try { poll = cleanPoll(payload.poll); }
+  catch (cause) { throw diagnosticError(cause, 'validar poll', 400, 'INVALID_POLL'); }
+  if (!message.trim() && !mediaUrl && !poll) throw sendError('Inclua uma mensagem, mediaUrl ou enquete.', 400, 'EMPTY_MESSAGE');
+  const client = clientOverride || requireConnected();
+  const jid = await resolveSendJid(client, destination);
+  let result = null;
+  const send = async (content, stage) => {
+    try { return await client.sendMessage(jid, content); }
+    catch (cause) { throw diagnosticError(cause, `sock.sendMessage (${stage})`, 502, 'BAILEYS_SEND_FAILED', { destination: jid, stage }); }
+  };
+  if (mediaUrl) result = await send(directMediaPayload(mediaUrl, message), 'media');
+  else if (message.trim()) result = await send({ text: message }, 'text');
+  if (poll) result = await send({ poll: { name: poll.question, values: poll.options, selectableCount: 1 } }, 'poll');
+  return { ok: true, ...(result?.key?.id ? { messageId: String(result.key.id) } : {}) };
+}
+async function sendEndpoint(payload, { client = null, logger = logWorkerError, context = {} } = {}) {
+  try {
+    return { status: 200, body: await sendDirectMessage(payload, client) };
+  } catch (cause) {
+    const failure = cause instanceof Error ? cause : new Error(String(cause ?? 'Erro sem mensagem'));
+    const status = Number(failure.status || 500);
+    const code = String(failure.code || 'WORKER_SEND_FAILED');
+    failure.code = code;
+    console.error('[worker] POST /send', failure, { code, details: failure.details || '', cause: failure.cause || null });
+    await logger('POST /send', failure, { ...context, status });
+    return {
+      status,
+      body: {
+        ok: false,
+        error: String(failure.message || 'Falha ao enviar a mensagem pelo worker.'),
+        code,
+        ...(failure.details ? { details: String(failure.details).slice(0, 12_000) } : {})
+      }
+    };
+  }
+}
+
 function publicJob(job) {
   return job ? { job_id: job.id, status: job.status, sent: job.sent, failed: job.failed, total: job.total, progress: job.total ? Math.round((job.sent + job.failed) * 100 / job.total) : 0, message: job.message } : { status: 'idle', sent: 0, failed: 0, total: 0, progress: 0 };
 }
@@ -222,22 +429,96 @@ async function scheduleTick() {
     if (item.status === 'running' && job && ['completed', 'completed_with_errors', 'stopped', 'failed'].includes(job.status)) { item.status = job.status; await saveSchedules(); }
   }
 }
+async function getGroupMembers(groupId) {
+  const normalized = String(groupId || '').trim();
+  if (!/^\d{5,30}(?:-[\d-]+)?@g\.us$/.test(normalized)) throw sendError('Informe um ID de grupo válido terminado em @g.us.', 400, 'INVALID_GROUP_JID');
+  const client = requireConnected();
+  const joined = await client.groupFetchAllParticipating();
+  if (!Object.hasOwn(joined || {}, normalized)) throw sendError('A sessão conectada não participa deste grupo; nenhum membro foi consultado.', 403, 'GROUP_NOT_JOINED');
+  let metadata;
+  try { metadata = await client.groupMetadata(normalized); }
+  catch (cause) { throw diagnosticError(cause, 'sock.groupMetadata', 502, 'GROUP_METADATA_FAILED', { groupId: normalized }); }
+  const members = Array.isArray(metadata?.participants) ? metadata.participants.map(participant => {
+    const jid = String(participant?.id || participant?.lid || participant?.phoneNumber || '');
+    const phoneJid = String(participant?.phoneNumber || (jid.endsWith('@s.whatsapp.net') ? jid : '')).split(':')[0];
+    return {
+      jid,
+      phone: phoneJid ? phoneJid.split('@')[0].replace(/\D/g, '') : '',
+      name: String(participant?.name || participant?.notify || participant?.verifiedName || ''),
+      role: participant?.admin === 'superadmin' || participant?.isSuperAdmin ? 'admin' : participant?.admin || participant?.isAdmin ? 'admin' : 'member'
+    };
+  }) : [];
+  return { groupId: normalized, groupName: String(metadata?.subject || normalized), members };
+}
+async function handleTool(toolId, body = {}) {
+  const known = new Set(['e1','e2','e3','e4','e5','g1','g2','g3','g4','g5','a1','a2','a3','a4','a5','l1','l2','l3','l4','l5']);
+  if (!known.has(toolId)) throw sendError(`A ferramenta “${String(toolId).slice(0, 40)}” não está mapeada no worker local.`, 501, 'TOOL_NOT_IMPLEMENTED');
+  if (toolId === 'e1') return { ...await getGroupMembers(body.group_id), message: 'Membros retornados somente de um grupo em que a sessão participa.' };
+  if (toolId === 'e2' || toolId === 'a5') {
+    requireConnected();
+    return { contacts: [...contactsCache.values()], message: 'Contatos disponíveis no cache da sessão conectada.' };
+  }
+  if (toolId === 'e4') {
+    requireConnected();
+    return { conversations: [...chatsCache.values()], message: 'Conversas disponíveis no cache da sessão conectada.' };
+  }
+  if (toolId === 'g4') {
+    const query = String(body.query || '').trim().toLowerCase();
+    const available = await groups();
+    return { groups: query ? available.filter(group => group.name.toLowerCase().includes(query)) : available, message: 'Grupos em que a sessão conectada já participa.' };
+  }
+  if (toolId === 'a2') {
+    const input = Array.isArray(body.numbers) ? body.numbers : [];
+    const seen = new Set(), valid = [], invalid = [];
+    for (const raw of input) {
+      const digits = String(raw || '').replace(/\D/g, '');
+      if (!/^\d{10,15}$/.test(digits) || seen.has(digits)) invalid.push(String(raw || ''));
+      else { seen.add(digits); valid.push(digits); }
+    }
+    return { valid, invalid, message: `${valid.length} número(s) válido(s), ${invalid.length} inválido(s) ou duplicado(s).` };
+  }
+  if (toolId === 'l5') {
+    await fs.access(SCHEDULES).catch(() => {});
+    try { schedules = JSON.parse(await fs.readFile(SCHEDULES, 'utf8')); if (!Array.isArray(schedules)) schedules = []; } catch { schedules = []; }
+    return { schedules: schedules.map(schedulePublic), message: 'Agendamentos persistidos pelo worker.' };
+  }
+  if (toolId === 'a3' || toolId === 'a4') return { message: 'A ferramenta está disponível como orientação de cadência responsável; não simula atividade nem contorna limites.' };
+  const descriptions = {
+    e3: 'A Baileys não fornece presença ou histórico de atividade confiável para esse relatório.',
+    e5: 'O worker não persiste respostas de enquetes; conecte uma fonte autorizada de histórico para gerar o relatório.',
+    g1: 'Busca na Web não é executada pelo worker local; nenhum scraping será simulado.',
+    g2: 'Entrada automática em grupos não é executada; use confirmação manual no WhatsApp.',
+    g3: 'Adição em massa de membros não é executada pelo worker local.',
+    g5: 'Criação em massa de grupos não é executada pelo worker local.',
+    a1: 'O worker não possui regras de resposta automática configuradas.',
+    l1: 'Esta automação exige um serviço adicional autorizado, ainda não configurado.',
+    l2: 'Esta automação exige um serviço adicional autorizado, ainda não configurado.',
+    l3: 'Esta automação exige um serviço adicional autorizado, ainda não configurado.',
+    l4: 'Validação de convites não está exposta nesta build do worker local.'
+  };
+  throw sendError(descriptions[toolId] || `A ferramenta ${toolId} não está implementada neste worker local.`, 501, 'TOOL_NOT_IMPLEMENTED', `tool_id=${toolId}; supported=false; implementation=not_available_in_local_worker`);
+}
 app.get('/healthz', (_req, res) => res.json({ ok: true, service: 'was-a-sender-worker', version: 'termux-1.0' }));
 app.get(['/session/status', '/v1/session/status', '/v1/sessions/:id'], (_req, res) => res.json(phoneStatus()));
 app.post(['/pair-code', '/v1/sessions/pairing-code'], async (req, res) => {
   try {
     const digits = String(req.body?.phone || '').replace(/\D/g, '');
-    if (!/^\d{10,15}$/.test(digits)) return error(res, new Error('Informe o telefone com DDI e apenas dígitos.'));
-    if (state === 'connected' || authState?.creds?.registered) return error(res, new Error('Já há uma conta WhatsApp vinculada.'), 409);
-    if (pairing) return error(res, new Error('Uma solicitação de pareamento já está em andamento.'), 409);
+    if (!/^\d{10,15}$/.test(digits)) return error(res, sendError('Informe o telefone com DDI e apenas dígitos.', 400, 'INVALID_PHONE'));
+    if (state === 'connected' || authState?.creds?.registered) return error(res, sendError('Já há uma conta WhatsApp vinculada.', 409, 'SESSION_ALREADY_CONNECTED'));
+    if (pairing) return error(res, sendError('Uma solicitação de pareamento já está em andamento.', 409, 'PAIRING_IN_PROGRESS'));
     pairing = true; phone = digits; state = 'connecting';
     const client = await ensureSocket();
     await timed(client.waitForSocketOpen(), 25000, 'Tempo esgotado ao conectar ao WhatsApp.');
-    const code = numericCode(await client.requestPairingCode(digits, String(randomInt(10_000_000, 100_000_000))));
+    const code = formatPairCode(await client.requestPairingCode(digits));
     state = 'awaiting_code';
     res.status(202).json({ code, status: state, phone: digits, session_id: 'local', expires_in: 60 });
-  } catch (e) { state = socket ? 'connecting' : 'disconnected'; error(res, e, e.status || 502); }
-  finally { pairing = false; }
+  } catch (cause) {
+    state = socket ? 'connecting' : 'disconnected';
+    const failure = cause?.code ? cause : diagnosticError(cause, 'POST /pair-code', Number(cause?.status || 502), 'PAIRING_FAILED', { phone });
+    const status = Number(failure.status || 502);
+    await logWorkerError('POST /pair-code', failure, { phone, status });
+    return error(res, failure, status);
+  } finally { pairing = false; }
 });
 app.post(['/session/disconnect', '/v1/sessions/:id/disconnect'], async (_req, res) => {
   manual = true; clearTimeout(retryTimer); retryTimer = null; const old = socket; socket = null; user = null; phone = ''; state = 'disconnected';
@@ -248,6 +529,25 @@ app.post(['/session/disconnect', '/v1/sessions/:id/disconnect'], async (_req, re
 app.post('/v1/sessions/:id/confirm', (_req, res) => res.status(state === 'connected' ? 200 : 202).json(phoneStatus()));
 app.get(['/groups', '/v1/groups'], async (_req, res) => { try { res.json({ groups: await groups() }); } catch (e) { error(res, e, e.status || 500); } });
 app.post('/v1/groups/extract', async (_req, res) => { try { res.json({ groups: await groups() }); } catch (e) { error(res, e, e.status || 500); } });
+app.get(['/contacts', '/v1/contacts'], (_req, res) => {
+  try { requireConnected(); return res.json({ contacts: [...contactsCache.values()] }); }
+  catch (e) { return error(res, e, e.status || 500); }
+});
+app.get(['/conversations', '/v1/conversations'], (_req, res) => {
+  try { requireConnected(); return res.json({ conversations: [...chatsCache.values()] }); }
+  catch (e) { return error(res, e, e.status || 500); }
+});
+app.post('/v1/groups/participants', async (req, res) => {
+  try { return res.json(await getGroupMembers(req.body?.group_id)); }
+  catch (e) { return error(res, e, e.status || 500); }
+});
+app.post('/send', async (req, res) => {
+  const result = await sendEndpoint(req.body, { context: {
+    destination: String(req.body?.phone || req.body?.jid || '').slice(0, 100),
+    userAgent: String(req.get('user-agent') || '').slice(0, 160)
+  } });
+  return res.status(result.status).json(result.body);
+});
 app.post(['/campaigns/start', '/v1/campaigns'], (req, res) => { try { const job = createJob(req.body); res.status(202).json({ job_id: job.id, id: job.id, status: job.status }); } catch (e) { error(res, e, e.status || 400); } });
 app.get(['/campaigns/status', '/v1/campaigns/status'], (_req, res) => res.json(publicJob(latestJob)));
 app.get('/v1/campaigns/:id', (req, res) => { const job = jobs.get(req.params.id); return job ? res.json(publicJob(job)) : error(res, new Error('Campanha não encontrada.'), 404); });
@@ -275,13 +575,34 @@ app.post('/v1/schedules/:id/run', async (req, res) => {
   try { const item = schedules.find(value => value.id === req.params.id); if (!item) return error(res, new Error('Agendamento não encontrado.'), 404); const job = createJob(item.payload); item.job_id = job.id; item.status = 'running'; await saveSchedules(); res.status(202).json({ ...schedulePublic(item), job_id: job.id }); }
   catch (e) { error(res, e, e.status || 400); }
 });
-const toolIds = new Set(['e1','e2','e3','e4','e5','g1','g2','g3','g4','g5','a1','a2','a3','a4','a5','l1','l2','l3','l4','l5']);
 app.post('/v1/tools/:id', async (req, res) => {
-  if (!toolIds.has(req.params.id)) return error(res, new Error('Ferramenta desconhecida.'), 404);
-  if (req.params.id === 'e1') { try { return res.json({ groups: await groups(), message: 'Grupos da sessão conectada.' }); } catch (e) { return error(res, e, e.status || 500); } }
-  return error(res, new Error('Esta ferramenta precisa de uma integração autorizada adicional; o worker não simula scraping nem ingresso em grupos.'), 501);
+  try { return res.json(await handleTool(String(req.params.id), req.body || {})); }
+  catch (e) {
+    const status = Number(e?.status || 500);
+    if (status === 501) return res.status(501).json({ ok: false, error: 'Endpoint não implementado no worker' });
+    return error(res, e, status);
+  }
 });
-app.use((e, _req, res, _next) => error(res, e, e.status || (e.type === 'entity.too.large' ? 413 : 500)));
+app.use('/v1/tools', (_req, res) => res.status(501).json({ ok: false, error: 'Endpoint não implementado no worker' }));
+app.use(async (e, req, res, _next) => {
+  const status = Number(e?.status || (e?.type === 'entity.too.large' ? 413 : 500));
+  if (req.path === '/send') {
+    const failure = e instanceof Error ? e : new Error(String(e ?? 'Erro sem mensagem'));
+    if (!failure.code) failure.code = String(e?.type || (status >= 500 ? 'WORKER_INTERNAL_ERROR' : 'INVALID_REQUEST'));
+    if (!failure.details) failure.details = String(failure.stack || failure.message || '');
+    console.error('[worker] POST /send middleware', failure);
+    await logWorkerError('POST /send middleware', failure, { status, path: req.path });
+    return res.status(status).json({
+      ok: false,
+      error: String(failure.message || 'Falha ao enviar a mensagem pelo worker.'),
+      code: String(failure.code),
+      ...(failure.details ? { details: String(failure.details).slice(0, 12_000) } : {})
+    });
+  }
+  return error(res, e, status);
+});
+
+export { app, formatPairCode, normalizeMediaUrl, normalizeSendDestination, sendDirectMessage, sendEndpoint, logWorkerError, prepare as prepareCampaign, template as renderTemplate, start as startTermuxWorker };
 
 async function start() {
   if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error('PORT inválida.');
@@ -294,4 +615,5 @@ async function start() {
   const stop = async () => { manual = true; clearInterval(scheduleTimer); clearTimeout(retryTimer); if (activeJob) activeJob.stop = true; try { await socket?.end(new Error('Worker encerrado.')); } catch {} server.close(() => process.exit(0)); };
   process.once('SIGINT', stop); process.once('SIGTERM', stop);
 }
-start().catch(e => { console.error(String(e.message || e)); process.exitCode = 1; });
+const isMain = process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
+if (isMain) start().catch(e => { console.error(String(e.message || e)); process.exitCode = 1; });

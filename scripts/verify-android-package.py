@@ -63,6 +63,22 @@ def verify_project() -> str:
         fail("offline spreadsheet/ZIP vendor scripts are missing")
     if "function isLocalHttpHost" not in html or "this.request('/session/status',{method:'GET'" not in html:
         fail("local HTTP worker validation or connection test is missing")
+    if "import { Clipboard, TermuxLauncher } from './vendor/capacitor-clipboard.mjs'" not in html or "buildPairingCommand" not in html or "pollSessionStatus" not in html:
+        fail("Termux clipboard, command, or session polling bridge is missing")
+    if "this.request('/send'" not in html or "copy-last-worker-error" not in html:
+        fail("direct send endpoint or worker error recovery UI is missing")
+    if "sendConsent" in html or "Confirme a permissão de contato" in html:
+        fail("obsolete contact opt-in blocker modal must be removed")
+    for worker_path in (ROOT / "worker/index.js", ROOT / "worker/termux-index.js"):
+        worker = worker_path.read_text(encoding="utf-8")
+        for origin in ("capacitor://localhost", "http://localhost", "http:"):
+            if origin not in worker:
+                fail(f"worker CORS support is missing expected origin marker: {origin}")
+        if "app.post('/send'" not in worker or "ok: false" not in worker:
+            fail(f"POST /send JSON error contract is missing: {worker_path.relative_to(ROOT)}")
+    package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+    if "@capacitor/clipboard" not in package.get("dependencies", {}):
+        fail("@capacitor/clipboard must be installed for native pairing command copy")
     tool_ids = set(re.findall(r"\{id:'((?:e|g|a|l)\d)',c:", html))
     if len(tool_ids) != 20:
         fail(f"expected 20 mobile tools, found {len(tool_ids)}")
@@ -72,6 +88,9 @@ def verify_project() -> str:
         "vendor/XLSX-LICENSE.txt",
         "vendor/fflate.umd.js",
         "vendor/FFLATE-LICENSE.txt",
+        "vendor/capacitor-clipboard.mjs",
+        "vendor/CAPACITOR-PLUGINS-LICENSES.txt",
+        "src/services/termux-bridge.mjs",
     ):
         source_asset = ROOT / relative
         web_asset = ROOT / "www" / relative
@@ -90,6 +109,14 @@ def verify_project() -> str:
     }
     if permissions != EXPECTED_PERMISSIONS:
         fail(f"manifest permission set mismatch: {sorted(permissions)}")
+    queries = manifest.find("queries")
+    queried_packages = {node.attrib.get(ANDROID_NS + "name", "") for node in queries.findall("package")} if queries is not None else set()
+    if "com.termux" not in queried_packages:
+        fail("Android package visibility query for com.termux is missing")
+    main_activity = (ROOT / "android/app/src/main/java/com/wasasender/mobile/MainActivity.java").read_text(encoding="utf-8")
+    termux_plugin = (ROOT / "android/app/src/main/java/com/wasasender/mobile/TermuxLauncherPlugin.java").read_text(encoding="utf-8")
+    if "registerPlugin(TermuxLauncherPlugin.class)" not in main_activity or "intent://#Intent;package=com.termux;end" not in termux_plugin:
+        fail("native Termux intent launcher plugin is missing")
     app = manifest.find("application")
     activity = app.find("activity") if app is not None else None
     if app is None or app.attrib.get(ANDROID_NS + "usesCleartextTraffic") != "true":

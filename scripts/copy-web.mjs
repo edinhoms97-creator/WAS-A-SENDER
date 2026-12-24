@@ -17,6 +17,9 @@ const requiredAssets = [
   ['vendor/XLSX-LICENSE.txt', 'www/vendor/XLSX-LICENSE.txt'],
   ['vendor/fflate.umd.js', 'www/vendor/fflate.umd.js'],
   ['vendor/FFLATE-LICENSE.txt', 'www/vendor/FFLATE-LICENSE.txt'],
+  ['vendor/capacitor-clipboard.mjs', 'www/vendor/capacitor-clipboard.mjs'],
+  ['vendor/CAPACITOR-PLUGINS-LICENSES.txt', 'www/vendor/CAPACITOR-PLUGINS-LICENSES.txt'],
+  ['src/services/termux-bridge.mjs', 'www/src/services/termux-bridge.mjs'],
   ['www/assets/was-sender-mobile-logo.png', 'www/assets/was-sender-mobile-logo.png'],
 ];
 for (const [sourcePath, destinationPath] of requiredAssets) {

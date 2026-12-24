@@ -69,7 +69,7 @@ function allowOrigin(origin) {
   if (!origin) return true;
   const configured = String(process.env.ALLOWED_ORIGINS || '').split(',').map(value => value.trim()).filter(Boolean);
   if (configured.includes(origin)) return true;
-  if (origin === 'capacitor://localhost' || origin === 'ionic://localhost') return true;
+  if (['capacitor://localhost', 'ionic://localhost', 'http://localhost', 'http://127.0.0.1'].includes(origin)) return true;
   try {
     const parsed = new URL(origin);
     return ['http:', 'https:'].includes(parsed.protocol) && isLoopbackHost(parsed.hostname);
@@ -95,7 +95,7 @@ app.use((req, res, next) => {
   const expectedBytes = Buffer.from(WORKER_TOKEN);
   const providedBytes = Buffer.from(provided);
   if (!provided || expectedBytes.length !== providedBytes.length || !timingSafeEqual(expectedBytes, providedBytes)) {
-    return res.status(401).json({ error: 'Token do worker inválido ou ausente.' });
+    return res.status(401).json(req.path === '/send' ? { ok: false, error: 'Token do worker inválido ou ausente.' } : { error: 'Token do worker inválido ou ausente.' });
   }
   return next();
 });
@@ -112,8 +112,8 @@ function normalizePhone(value) {
 }
 
 function formatPairCode(value) {
-  const code = String(value || '').replace(/-/g, '');
-  if (!/^\d{8}$/.test(code)) throw new HttpError(502, 'O WhatsApp não retornou um código numérico de 8 dígitos.');
+  const code = String(value || '').replace(/[-\s]/g, '').toUpperCase();
+  if (!/^[A-Z0-9]{8}$/.test(code)) throw new HttpError(502, 'O WhatsApp não retornou um código de pareamento alfanumérico válido de 8 caracteres.');
   return `${code.slice(0, 4)}-${code.slice(4)}`;
 }
 
@@ -281,9 +281,18 @@ function cleanAttachment(attachment) {
   };
 }
 
+function cleanVariables(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const result = {};
+  for (const [rawKey, rawValue] of Object.entries(value).slice(0, 30)) {
+    const key = String(rawKey).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+    if (key && typeof rawValue !== 'object') result[key] = String(rawValue ?? '').slice(0, 200);
+  }
+  return result;
+}
+
 function prepareCampaign(payload) {
   if (!payload || typeof payload !== 'object') throw new HttpError(400, 'Corpo da campanha inválido.');
-  if (payload.consent_confirmed !== true) throw new HttpError(400, 'Confirme a autorização dos destinatários antes de enviar.');
   const mode = payload.mode === 'groups' ? 'groups' : payload.mode === 'chat' ? 'chat' : '';
   if (!mode) throw new HttpError(400, 'Modo da campanha inválido.');
   if (!Array.isArray(payload.recipients) || payload.recipients.length === 0) throw new HttpError(400, 'Selecione ao menos um destinatário.');
@@ -294,7 +303,7 @@ function prepareCampaign(payload) {
       const number = String(item.number || '').replace(/\D/g, '');
       if (!/^\d{10,15}$/.test(number)) throw new HttpError(400, `Telefone inválido no destinatário ${index + 1}.`);
       if (item.consent !== true) throw new HttpError(403, `O destinatário ${index + 1} não tem opt-in confirmado.`);
-      return { jid: `${number}@s.whatsapp.net`, number, name: String(item.name || '').slice(0, 80), groupId: '' };
+      return { jid: `${number}@s.whatsapp.net`, number, name: String(item.name || '').slice(0, 80), groupId: '', variables: cleanVariables(item.variables) };
     }
     const groupId = String(item.group_id || '');
     if (!/^\d{5,30}(?:-[\d-]+)?@g\.us$/.test(groupId)) throw new HttpError(400, `ID de grupo inválido no destinatário ${index + 1}.`);
@@ -344,9 +353,13 @@ function renderTemplate(text, recipient, now = new Date()) {
     hora: local.hora,
     saudacao: local.saudacao,
     random_num: String(randomInt(1000, 10_000)),
-    grupo: recipient.name || ''
+    grupo: recipient.name || '',
+    ...cleanVariables(recipient.variables)
   };
-  return String(text || '').replace(/\{(nome|numero|data|hora|saudacao|random_num|grupo)\}/gi, (match, key) => values[key.toLowerCase()] ?? match);
+  return String(text || '').replace(/\{([A-Za-z0-9_ -]{1,40})\}/g, (match, rawKey) => {
+    const key = String(rawKey).toLowerCase().replace(/[ -]+/g, '_');
+    return Object.hasOwn(values, key) ? values[key] : match;
+  });
 }
 
 function buildMediaContent(attachment, caption) {
@@ -621,6 +634,45 @@ async function handleTool(toolId, body) {
   return { message: 'Ação recebida.' };
 }
 
+function normalizeMediaUrl(value) {
+  if (value == null || String(value).trim() === '') return '';
+  let url;
+  try { url = new URL(String(value).trim()); } catch { throw new HttpError(400, 'mediaUrl precisa ser uma URL HTTPS válida.'); }
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (url.protocol !== 'https:' || url.username || url.password || url.href.length > 2048 || isLoopbackHost(host) || host.endsWith('.local') || host.includes(':')) {
+    throw new HttpError(400, 'mediaUrl precisa ser uma URL HTTPS pública, sem credenciais nem endereço local.');
+  }
+  return url.toString();
+}
+
+function directMediaPayload(mediaUrl, caption) {
+  const url = new URL(mediaUrl);
+  const name = path.basename(url.pathname) || 'arquivo';
+  const ext = name.split('.').pop().toLowerCase();
+  if (['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext)) return { image: { url: mediaUrl }, caption };
+  if (['mp4', 'mov', 'webm', '3gp'].includes(ext)) return { video: { url: mediaUrl }, caption };
+  if (['mp3', 'm4a', 'ogg', 'opus', 'wav', 'aac'].includes(ext)) return { audio: { url: mediaUrl }, ptt: false };
+  return { document: { url: mediaUrl }, fileName: name.slice(0, 120), caption };
+}
+
+async function sendDirectMessage(payload) {
+  if (!payload || typeof payload !== 'object') throw new HttpError(400, 'Corpo de envio inválido.');
+  const phone = normalizePhone(String(payload.phone || '').replace(/\D/g, ''));
+  const message = String(payload.message || '').slice(0, MAX_MESSAGE_LENGTH);
+  const mediaUrl = normalizeMediaUrl(payload.mediaUrl);
+  const poll = cleanPoll(payload.poll);
+  if (!message.trim() && !mediaUrl && !poll) throw new HttpError(400, 'Inclua uma mensagem, mediaUrl ou enquete.');
+  const client = requireConnected();
+  const jid = `${phone}@s.whatsapp.net`;
+  let result = null;
+  if (mediaUrl) result = await client.sendMessage(jid, directMediaPayload(mediaUrl, message));
+  else if (message.trim()) result = await client.sendMessage(jid, { text: message });
+  if (poll) {
+    result = await client.sendMessage(jid, { poll: { name: poll.question, values: poll.options, selectableCount: 1 } });
+  }
+  return { ok: true, ...(result?.key?.id ? { messageId: String(result.key.id) } : {}) };
+}
+
 async function disconnectSession() {
   manualDisconnect = true;
   pairingRequested = false;
@@ -648,8 +700,7 @@ app.post(['/pair-code', '/v1/sessions/pairing-code'], asyncRoute(async (req, res
     const client = await ensureSocket();
     if (authState?.creds?.registered || client.user) throw new HttpError(409, 'A sessão já possui uma conta vinculada.');
     await withTimeout(client.waitForSocketOpen(), 25_000, 'Tempo esgotado ao conectar ao WhatsApp. Confira a rede e tente novamente.');
-    const requestedCode = String(randomInt(10_000_000, 100_000_000));
-    const rawCode = await client.requestPairingCode(phone, requestedCode);
+    const rawCode = await client.requestPairingCode(phone);
     const code = formatPairCode(rawCode);
     requestedPhone = phone;
     pairingRequested = true;
@@ -668,6 +719,14 @@ app.post('/v1/sessions/:id/confirm', (_req, res) => res.status(connectionState =
 
 app.get(['/groups', '/v1/groups'], asyncRoute(async (_req, res) => res.json({ groups: await getGroups() })));
 app.post('/v1/groups/extract', asyncRoute(async (_req, res) => res.json({ groups: await getGroups() })));
+
+app.post('/send', async (req, res) => {
+  try { return res.json(await sendDirectMessage(req.body)); }
+  catch (error) {
+    const status = Number(error?.status || 502);
+    return res.status(status).json({ ok: false, error: String(error?.message || 'Falha ao enviar a mensagem pelo worker.') });
+  }
+});
 
 app.post(['/campaigns/start', '/v1/campaigns'], asyncRoute(async (req, res) => {
   const job = createJob(req.body);
@@ -711,7 +770,7 @@ app.post('/v1/schedules', asyncRoute(async (req, res) => {
   const item = {
     id: randomUUID(), name: campaign.name || 'Campanha agendada', scheduled_at: campaign.scheduledAt,
     status: 'scheduled', job_id: null, error: null,
-    payload: { ...req.body, scheduled_at: campaign.scheduledAt, consent_confirmed: true }
+    payload: { ...req.body, scheduled_at: campaign.scheduledAt }
   };
   schedules.push(item);
   await saveSchedules();
@@ -725,7 +784,7 @@ app.put('/v1/schedules/:id', asyncRoute(async (req, res) => {
   const campaign = scheduleInput(req.body);
   item.name = campaign.name || item.name;
   item.scheduled_at = campaign.scheduledAt;
-  item.payload = { ...req.body, scheduled_at: campaign.scheduledAt, consent_confirmed: true };
+  item.payload = { ...req.body, scheduled_at: campaign.scheduledAt };
   item.status = 'scheduled';
   item.job_id = null;
   item.error = null;
@@ -749,14 +808,16 @@ app.post('/v1/tools/:id', asyncRoute(async (req, res) => {
   res.json(result);
 }));
 
-app.use((error, _req, res, _next) => {
+app.use((error, req, res, _next) => {
   const status = Number(error?.status || (error?.type === 'entity.too.large' ? 413 : 500));
-  const message = status >= 500 ? 'O worker local não conseguiu concluir a solicitação.' : String(error?.message || 'Solicitação inválida.');
-  if (status >= 500) console.error('Worker request failed:', String(error?.message || 'unknown'));
+  const exactMessage = String(error?.message || 'Solicitação inválida.');
+  const message = status >= 500 ? 'O worker local não conseguiu concluir a solicitação.' : exactMessage;
+  if (status >= 500) console.error('Worker request failed:', exactMessage);
+  if (req.path === '/send') return res.status(status).json({ ok: false, error: exactMessage });
   res.status(status).json({ error: message });
 });
 
-export { app, normalizePhone, formatPairCode, prepareCampaign, renderTemplate, isPrivateIpv4, sessionStatus, publicJob, startWorker, stopWorker };
+export { app, normalizePhone, formatPairCode, normalizeMediaUrl, prepareCampaign, renderTemplate, isPrivateIpv4, sessionStatus, publicJob, startWorker, stopWorker };
 
 async function startWorker() {
   if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error('PORT precisa estar entre 1 e 65535.');
