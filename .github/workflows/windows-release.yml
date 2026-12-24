@@ -1,0 +1,50 @@
+name: WAS A SENDER - release Windows
+on:
+  push:
+    branches: [arena/0bac8e66-was-a-sender]
+    paths: [.github/workflows/windows-release.yml, windows/release.ps1, windows/test-release.ps1, branding/**]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  release:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Obter a versão já testada pelo cliente
+        uses: actions/download-artifact@v4
+        with:
+          name: WAS-A-SENDER-TESTE
+          path: ${{ runner.temp }}/previous-build
+          github-token: ${{ github.token }}
+          run-id: 49659036296
+      - name: Aplicar logo e substituir identidade visual
+        shell: pwsh
+        run: ./windows/release.ps1
+      - name: Testar o pacote em Windows
+        shell: pwsh
+        run: ./windows/test-release.ps1
+      - name: Criar ZIP de distribuição
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'was-release'
+          @'
+          WAS A SENDER — PACOTE WINDOWS
+          1. No computador do administrador, abra GERADOR PRIVADO/Keygen.exe e gere uma chave.
+          2. Envie ao cliente somente a pasta WAS A SENDER completa. Abra WAS A SENDER.exe e digite a chave.
+          3. Este pacote preserva o gerador e o lote da versão de teste anterior. Guarde backup do gerador e do histórico em %LOCALAPPDATA%\WAS A SENDER Keygen.
+          4. A chave vale por 30 dias a partir da ativação. O controle é local e não existe servidor de licenças nesta versão.
+          5. Mantenha DiasSender.exe e seu arquivo de configuração: o agendador original utiliza esse nome internamente.
+          Testes automatizados verificam inicialização e ativação; integrações externas, contas e envio de mensagens exigem teste no ambiente do usuário.
+          '@ | Set-Content -LiteralPath (Join-Path $root 'LEIA-ME.txt') -Encoding utf8
+          $zip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-RELEASE.zip'
+          Compress-Archive -Path (Join-Path $root '*') -DestinationPath $zip -CompressionLevel Optimal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WAS-A-SENDER-RELEASE
+          path: ${{ runner.temp }}/WAS-A-SENDER-RELEASE.zip
+          if-no-files-found: error
+          retention-days: 30

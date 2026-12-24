@@ -1,0 +1,521 @@
+/* WAS A SENDER — Catálogo de Ferramentas Úteis
+ * Grade 4x5 e estrutura dos cards mantidas idênticas à versão anterior;
+ * paleta harmonizada com a nova skin Zinc / Grafite / Prata Escovado
+ * e tamanho padrão em 95% (ajustável de 70% a 140%).
+ * Compatível com WebBrowser IE11 (Trident 11001).
+ */
+
+html {
+  margin: 0 !important;
+  padding: 0 !important;
+  background: #131316 !important;
+  background-color: #131316 !important;
+  zoom: 0.95;
+  overflow-x: hidden !important;
+}
+
+body {
+  margin: 0 !important;
+  padding: 0 !important;
+  background: #131316 !important;
+  background-color: #131316 !important;
+  color: #f4f4f5 !important;
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden !important;
+  scrollbar-base-color: #17171a;
+  scrollbar-face-color: #2f2f36;
+  scrollbar-track-color: #131316;
+  scrollbar-arrow-color: #a1a1aa;
+  scrollbar-highlight-color: #3f3f46;
+  scrollbar-shadow-color: #131316;
+  scrollbar-3dlight-color: #1e1e22;
+  scrollbar-darkshadow-color: #0b0b0d;
+  zoom: 1 !important;
+}
+
+* {
+  box-sizing: border-box !important;
+}
+
+/* Remove Chrome-extension / zoom legado se existir */
+.was-zoom, #zoomControls, .zoom-controls, body > .box,
+.m-drainage, #wa-total, .rocket-marquee, .wa-update-banner, .wa-leads-root {
+  display: none !important;
+}
+
+/* Container principal */
+.was-catalog-bar {
+  display: -ms-flexbox !important;
+  display: flex !important;
+  -ms-flex-align: center !important;
+  align-items: center !important;
+  -ms-flex-pack: justify !important;
+  justify-content: space-between !important;
+  -ms-flex-wrap: wrap !important;
+  flex-wrap: wrap !important;
+  padding: 6px 14px 14px 14px !important;
+  margin: 0 0 6px 0 !important;
+  border-bottom: 1px solid #2b2b30 !important;
+}
+
+.was-catalog-title-wrap {
+  display: -ms-flexbox !important;
+  display: flex !important;
+  -ms-flex-align: center !important;
+  align-items: center !important;
+}
+
+.was-catalog-title {
+  margin: 0 !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  color: #f4f4f5 !important;
+  letter-spacing: -0.01em !important;
+}
+
+.was-catalog-count {
+  display: inline-block !important;
+  margin-left: 10px !important;
+  padding: 3px 10px !important;
+  border-radius: 999px !important;
+  background: #27272c !important;
+  border: 1px solid #4f4f58 !important;
+  color: #e4e4e7 !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+}
+
+.was-scale-pill {
+  display: -ms-inline-flexbox !important;
+  display: inline-flex !important;
+  -ms-flex-align: center !important;
+  align-items: center !important;
+  margin-left: 10px !important;
+  padding: 2px 6px !important;
+  border-radius: 999px !important;
+  background: #1b1b1f !important;
+  border: 1px solid #2b2b30 !important;
+  color: #a1a1aa !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+}
+
+.was-scale-btn {
+  display: inline-block !important;
+  width: 20px !important;
+  height: 20px !important;
+  line-height: 18px !important;
+  text-align: center !important;
+  border-radius: 999px !important;
+  background: #26262b !important;
+  border: 1px solid #343439 !important;
+  color: #e4e4e7 !important;
+  cursor: pointer !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  -ms-user-select: none !important;
+  user-select: none !important;
+}
+
+.was-scale-btn:hover {
+  background: #323239 !important;
+  border-color: #4f4f58 !important;
+  color: #ffffff !important;
+}
+
+.was-scale-val {
+  display: inline-block !important;
+  min-width: 38px !important;
+  text-align: center !important;
+  color: #f4f4f5 !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+}
+
+.was-filter-chips {
+  display: -ms-flexbox !important;
+  display: flex !important;
+  -ms-flex-wrap: wrap !important;
+  flex-wrap: wrap !important;
+  -ms-flex-align: center !important;
+  align-items: center !important;
+}
+
+.was-chip {
+  display: inline-block !important;
+  margin: 2px 0 2px 6px !important;
+  padding: 6px 13px !important;
+  border-radius: 999px !important;
+  background: #1b1b1f !important;
+  border: 1px solid #2b2b30 !important;
+  color: #a1a1aa !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  outline: none !important;
+  text-decoration: none !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.was-chip:hover {
+  background: #232328 !important;
+  border-color: #3f3f46 !important;
+  color: #e4e4e7 !important;
+}
+
+.was-chip.is-active {
+  background: #27272c !important;
+  border-color: #63636e !important;
+  color: #ffffff !important;
+}
+
+/* Wrapper do catálogo */
+.container, .container-fluid, .mainsection {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 12px 10px 26px 10px !important;
+  background: #131316 !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+.mainsection .mainsection {
+  padding: 0 !important;
+}
+
+.was-sec {
+  margin: 14px 4px 10px 4px !important;
+  padding: 0 !important;
+}
+
+.was-sec-head {
+  display: -ms-flexbox !important;
+  display: flex !important;
+  -ms-flex-align: center !important;
+  align-items: center !important;
+  margin: 0 6px 10px 6px !important;
+}
+
+.was-sec-dot {
+  display: inline-block !important;
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 999px !important;
+  background: #b8b8c2 !important;
+  margin-right: 9px !important;
+  -ms-flex-negative: 0 !important;
+  flex-shrink: 0 !important;
+}
+
+.was-sec-head h1,
+.was-sec-head h2,
+.was-sec-head h3,
+.was-sec-head h4,
+.was-sec-head h5,
+.was-sec-head h6,
+.was-sec-head .was-sec-title,
+#txt_DataExtractor,
+#txt_Grouptools,
+#txt_Automations_n_Filtrations,
+#txt_LeadGenerationtools {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: #f4f4f5 !important;
+  letter-spacing: 0.02em !important;
+  text-transform: uppercase !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  white-space: nowrap !important;
+}
+
+.was-sec-line {
+  -ms-flex: 1 1 auto !important;
+  flex: 1 1 auto !important;
+  height: 1px !important;
+  background: #2b2b30 !important;
+  margin: 0 12px !important;
+}
+
+.was-sec-badge {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: #71717a !important;
+  white-space: nowrap !important;
+}
+
+/* Linha de 5 cards (compatível com test-tools-dashboard e IE11) */
+.was-grid-row {
+  display: -ms-flexbox !important;
+  display: flex !important;
+  -ms-flex-wrap: wrap !important;
+  flex-wrap: wrap !important;
+  -ms-flex-align: stretch !important;
+  align-items: stretch !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100% !important;
+}
+
+.was-grid-row > div[id^="Box_"] {
+  width: 20% !important;
+  max-width: 20% !important;
+  min-width: 0 !important;
+  -ms-flex: 0 0 20% !important;
+  flex: 0 0 20% !important;
+  padding: 6px !important;
+  margin: 0 !important;
+  float: none !important;
+  display: -ms-flexbox !important;
+  display: flex !important;
+  -ms-flex-direction: column !important;
+  flex-direction: column !important;
+}
+
+@media screen and (max-width: 920px) {
+  .was-grid-row > div[id^="Box_"] {
+    width: 25% !important;
+    max-width: 25% !important;
+    -ms-flex: 0 0 25% !important;
+    flex: 0 0 25% !important;
+  }
+}
+
+@media screen and (max-width: 720px) {
+  .was-grid-row > div[id^="Box_"] {
+    width: 33.3333% !important;
+    max-width: 33.3333% !important;
+    -ms-flex: 0 0 33.3333% !important;
+    flex: 0 0 33.3333% !important;
+  }
+}
+
+/* Card individual — preserva class="card" e dimensões exatas */
+.mainsection .card {
+  position: relative !important;
+  display: -ms-flexbox !important;
+  display: flex !important;
+  -ms-flex-direction: column !important;
+  flex-direction: column !important;
+  -ms-flex: 1 1 auto !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-height: 196px !important;
+  margin: 0 !important;
+  padding: 15px 14px 14px 14px !important;
+  background: #1e1e22 !important;
+  background-image: none !important;
+  border: 1px solid #343439 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.03) !important;
+  color: #f4f4f5 !important;
+  cursor: pointer !important;
+  overflow: hidden !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.mainsection .card:hover {
+  background: #232328 !important;
+  border-color: #63636e !important;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.10) !important;
+}
+
+/* Oculta elementos MDB/Bootstrap legados que sobrarem */
+.mainsection .card .card-body,
+.mainsection .card .view,
+.mainsection .card .mask,
+.mainsection .card .rgba-white-slight,
+.mainsection .card .card-footer,
+.mainsection .card .card-header {
+  display: block !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.mainsection .card .was-card-top {
+  display: -ms-flexbox !important;
+  display: flex !important;
+  -ms-flex-align: center !important;
+  align-items: center !important;
+  -ms-flex-pack: justify !important;
+  justify-content: space-between !important;
+  margin-bottom: 11px !important;
+  width: 100% !important;
+}
+
+.mainsection .card .was-icon-wrap {
+  width: 42px !important;
+  height: 42px !important;
+  border-radius: 12px !important;
+  background: #242429 !important;
+  border: 1px solid #343439 !important;
+  display: -ms-flexbox !important;
+  display: flex !important;
+  -ms-flex-align: center !important;
+  align-items: center !important;
+  -ms-flex-pack: center !important;
+  justify-content: center !important;
+  -ms-flex-negative: 0 !important;
+  flex-shrink: 0 !important;
+}
+
+.mainsection .card:hover .was-icon-wrap {
+  background: #2d2d34 !important;
+  border-color: #4f4f58 !important;
+}
+
+.mainsection .card img {
+  width: 24px !important;
+  height: 24px !important;
+  max-width: 24px !important;
+  max-height: 24px !important;
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+.mainsection .card .was-cat-tag {
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  color: #a1a1aa !important;
+  background: #17171a !important;
+  border: 1px solid #2b2b30 !important;
+  border-radius: 999px !important;
+  padding: 2px 8px !important;
+  letter-spacing: 0.02em !important;
+  white-space: nowrap !important;
+}
+
+.mainsection .card:hover .was-cat-tag {
+  color: #e4e4e7 !important;
+  border-color: #4f4f58 !important;
+}
+
+/* Título da ferramenta */
+.mainsection .card h5,
+.mainsection .card h5[id^="txt"],
+.mainsection .card .card-title {
+  margin: 0 0 6px 0 !important;
+  padding: 0 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  color: #f4f4f5 !important;
+  text-align: left !important;
+  background: transparent !important;
+  border: none !important;
+  min-height: 34px !important;
+  word-wrap: break-word !important;
+}
+
+/* Descrição curta */
+.mainsection .card .was-card-desc {
+  margin: 0 0 12px 0 !important;
+  padding: 0 !important;
+  font-size: 11.2px !important;
+  line-height: 1.38 !important;
+  color: #a1a1aa !important;
+  text-align: left !important;
+  -ms-flex: 1 1 auto !important;
+  flex: 1 1 auto !important;
+}
+
+/* Oculta listas/parágrafos antigos quebrados de passos 1) 2) 3) se ainda existirem */
+.mainsection .card .was-legacy-hidden {
+  display: none !important;
+}
+
+/* Botão CTA */
+.mainsection .card button,
+.mainsection .card .btn {
+  display: block !important;
+  width: 100% !important;
+  margin: auto 0 0 0 !important;
+  padding: 8px 10px !important;
+  border-radius: 999px !important;
+  background: #424249 !important;
+  background-color: #424249 !important;
+  background-image: linear-gradient(180deg, #4b4b52 0%, #3a3a40 100%) !important;
+  border: 1px solid #52525c !important;
+  color: #f4f4f5 !important;
+  font-family: "Segoe UI", Arial, sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.03em !important;
+  text-transform: uppercase !important;
+  text-align: center !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  outline: none !important;
+  line-height: 1.2 !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.mainsection .card:hover button,
+.mainsection .card button:hover,
+.mainsection .card .btn:hover {
+  background: #787881 !important;
+  background-color: #787881 !important;
+  background-image: linear-gradient(180deg, #8f8f98 0%, #62626a 100%) !important;
+  border-color: #a3a3ab !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35) !important;
+}
+
+.mainsection .card button:active,
+.mainsection .card .btn:active {
+  background: #62626a !important;
+  background-color: #62626a !important;
+  background-image: linear-gradient(180deg, #7a7a84 0%, #55555d 100%) !important;
+  color: #ffffff !important;
+}
+
+.mainsection .card button i,
+.mainsection .card button span {
+  display: none !important;
+}
+
+/* Oculta linhas/divisores antigos vazios fora do grid montado */
+.was-hidden-legacy {
+  display: none !important;
+}
+
+.was-is-filtered-out {
+  display: none !important;
+}
+
+.was-empty-state {
+  display: none;
+  margin: 28px 12px;
+  padding: 28px 20px;
+  text-align: center;
+  background: #1e1e22;
+  border: 1px dashed #3f3f46;
+  border-radius: 16px;
+  color: #a1a1aa;
+  font-size: 13px;
+}
+
+.was-empty-state.is-visible {
+  display: block !important;
+}
+
+.was-empty-state strong {
+  color: #f4f4f5;
+}

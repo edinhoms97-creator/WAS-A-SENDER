@@ -1,0 +1,367 @@
+name: Inspeção inicial no Windows
+on:
+  push:
+    branches: [arena/0bac8e66-was-a-sender]
+    paths: [.github/workflows/windows-inspecao.yml, windows/**]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspecao:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - name: Obter implementação em desenvolvimento
+        uses: actions/checkout@v4
+      - name: Compilar e testar ativação própria no Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          trap { Write-Host ("::error title=Diagnóstico::" + $_.Exception.Message); throw }
+          $work = Join-Path $env:RUNNER_TEMP 'was-license-test'
+          New-Item -ItemType Directory -Path $work | Out-Null
+          # Lote aleatório gerado apenas nesta execução; aplicativo e gerador compartilham o lote.
+          $hashes = New-Object System.Collections.Generic.List[string]
+          $keys = New-Object System.Collections.Generic.List[string]
+          $sha = [System.Security.Cryptography.SHA256]::Create()
+          $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+          $seen = New-Object System.Collections.Generic.HashSet[string]
+          try {
+            while ($keys.Count -lt 2000) {
+              $random = New-Object byte[] 16
+              $rng.GetBytes($random)
+              $hex = [BitConverter]::ToString($random).Replace('-','')
+              if (-not $seen.Add($hex)) { continue }
+              $key = 'WAS1' + $hex
+              $parts = for ($j=4; $j -lt 36; $j += 4) { $key.Substring($j,4) }
+              $keys.Add('WAS1-' + ($parts -join '-'))
+              $bytes = [Text.Encoding]::ASCII.GetBytes($key)
+              $hashes.Add([BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-','').ToLowerInvariant())
+            }
+          } finally { $sha.Dispose(); $rng.Dispose() }
+          $manifest = Join-Path $work 'manifest.txt'
+          [IO.File]::WriteAllLines($manifest, $hashes, [Text.UTF8Encoding]::new($false))
+          $keyfile = Join-Path $work 'keys.txt'
+          [IO.File]::WriteAllLines($keyfile, $keys, [Text.UTF8Encoding]::new($false))
+          $csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+          $dll = Join-Path $work 'WasLicensing.dll'
+          $compileResult = & $csc /nologo /target:library /out:$dll /reference:System.dll /reference:System.Core.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Security.dll /reference:System.Web.Extensions.dll "/resource:$manifest,WasLicensing.Manifest" (Join-Path $env:GITHUB_WORKSPACE "windows\LicenseApiClient.cs") (Join-Path $env:GITHUB_WORKSPACE "windows\LicenseGate.cs") 2>&1
+          if ($LASTEXITCODE -ne 0) { $compileResult | ForEach-Object { Write-Host ("::error title=Compilação::$_") } }
+          if ($LASTEXITCODE -ne 0) { throw 'Compilação da biblioteca falhou.' }
+          @'
+          using System;
+          using System.Collections.Generic;
+          using System.Reflection;
+          using WasLicensing;
+          public static class TestGate {
+            static object Call(string name, params object[] args) { return typeof(LicenseGate).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, args); }
+            public static int Main(string[] args) {
+              Type t = typeof(LicenseGate).GetNestedType("State", BindingFlags.NonPublic);
+              object state = Activator.CreateInstance(t, true);
+              string hash = (string)Call("Digest", System.IO.File.ReadAllLines(args[0])[0]);
+              DateTime now = DateTime.UtcNow;
+              t.GetField("Hash").SetValue(state, hash);
+              t.GetField("StartUtc").SetValue(state, now);
+              t.GetField("LastUtc").SetValue(state, now);
+              ((HashSet<string>)t.GetField("Used").GetValue(state)).Add(hash);
+              if (!(bool)Call("ValidLegacy", state, now.AddDays(29))) return 1;
+              if ((bool)Call("ValidLegacy", state, now.AddDays(30))) return 2;
+              if ((bool)Call("ValidLegacy", state, now.AddSeconds(-1))) return 3;
+              Call("Save", state);
+              return LicenseGate.IsActive() ? 0 : 4;
+            }
+          }
+          '@ | Set-Content -Encoding utf8 (Join-Path $work 'TestGate.cs')
+          $testExe = Join-Path $work 'TestGate.exe'
+          & $csc /nologo /target:exe /out:$testExe /reference:$dll (Join-Path $work 'TestGate.cs')
+          if ($LASTEXITCODE -ne 0) { throw 'Compilação do teste falhou.' }
+          & $testExe $keyfile
+          if ($LASTEXITCODE -ne 0) { throw "Teste de validação falhou com código $LASTEXITCODE." }
+          $keygen = Join-Path $work 'Keygen.exe'
+          $compileKeygen = & $csc /nologo /target:winexe /out:$keygen /reference:System.dll /reference:System.Core.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Security.dll /reference:System.Web.Extensions.dll "/resource:$keyfile,WasKeygen.Keys" (Join-Path $env:GITHUB_WORKSPACE 'windows\LicenseApiClient.cs') (Join-Path $env:GITHUB_WORKSPACE 'windows\Keygen.cs') 2>&1
+          if ($LASTEXITCODE -ne 0) { $compileKeygen | ForEach-Object { Write-Host ("::error title=Keygen::$_") }; throw 'Compilação do gerador falhou.' }
+          @'
+          using System;
+          using System.IO;
+          using WasKeygen;
+          public static class TestKeygen {
+            public static int Main(string[] args) {
+              string path = Path.Combine(args[0], "issue-test.dat");
+              var one = new KeyStore(path).Issue();
+              var two = new KeyStore(path).Issue();
+              var expected = File.ReadAllLines(args[1]);
+              if (one == two || one != expected[0] || two != expected[1]) return 1;
+              File.Delete(path);
+              return 0;
+            }
+          }
+          '@ | Set-Content -Encoding utf8 (Join-Path $work 'TestKeygen.cs')
+          $testKeygen = Join-Path $work 'TestKeygen.exe'
+          & $csc /nologo /target:exe /out:$testKeygen /reference:$keygen (Join-Path $work 'TestKeygen.cs')
+          if ($LASTEXITCODE -ne 0) { throw 'Compilação do teste do gerador falhou.' }
+          & $testKeygen $work $keyfile
+          if ($LASTEXITCODE -ne 0) { throw "Teste do gerador falhou com código $LASTEXITCODE." }
+          # Testa a tela de chave com a própria fila de eventos do WinForms.
+          $licenseState = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'WAS A SENDER/license.dat'
+          Remove-Item -LiteralPath $licenseState -Force -ErrorAction SilentlyContinue
+          @'
+          using System;
+          using System.IO;
+          using System.Windows.Forms;
+          using WasLicensing;
+          public static class TestUi {
+            [STAThread] public static int Main(string[] args) {
+              string key = File.ReadAllLines(args[0])[0];
+              bool invoked = false;
+              Application.Idle += delegate {
+                if (invoked) return;
+                foreach (Form form in Application.OpenForms) {
+                  if (form.Text != "Ativar WAS A SENDER") continue;
+                  TextBox input = null; Button button = null;
+                  foreach (Control control in form.Controls) {
+                    if (control is TextBox) input = (TextBox)control;
+                    if (control is Button && control.Text == "Ativar") button = (Button)control;
+                  }
+                  if (input != null && button != null) { invoked = true; input.Text = key; button.PerformClick(); }
+                  break;
+                }
+              };
+              return LicenseGate.EnsureActivated() && invoked && LicenseGate.IsActive() ? 0 : 1;
+            }
+          }
+          '@ | Set-Content -Encoding utf8 (Join-Path $work 'TestUi.cs')
+          $testUi = Join-Path $work 'TestUi.exe'
+          & $csc /nologo /target:exe /out:$testUi /reference:$dll /reference:System.Windows.Forms.dll (Join-Path $work 'TestUi.cs')
+          if ($LASTEXITCODE -ne 0) { throw 'Compilação do teste da tela falhou.' }
+          $uiProcess = Start-Process -FilePath $testUi -WorkingDirectory $work -ArgumentList ('"' + $keyfile + '"') -PassThru
+          if (-not $uiProcess.WaitForExit(30000)) { Stop-Process -Id $uiProcess.Id -Force; throw 'Teste da tela de ativação expirou.' }
+          if ($uiProcess.ExitCode -ne 0) { throw "Teste da tela falhou com código $($uiProcess.ExitCode)." }
+          Write-Host '::notice title=Tela de ativação::Chave inserida e validada na interface de teste.'
+          Write-Host '::notice title=Gerador::EXE compilado; emissão sequencial e histórico persistido passaram no Windows.'
+          Write-Host '::notice title=Licenciamento::Biblioteca compilada; testes de 30 dias, retrocesso de relógio e persistência DPAPI passaram no Windows.'
+      - name: Baixar pacote do link indicado
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $file = Invoke-RestMethod 'https://api.github.com/repos/edinhoms97-creator/WAS_ZIP_URL/contents/App'
+          $link = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($file.content)).Trim()
+          $uri = [Uri]$link
+          if ($uri.Scheme -ne 'https' -or $uri.Host -ne 'www.dropbox.com' -or -not $uri.AbsolutePath.StartsWith('/scl/fi/')) { throw 'Link do arquivo App não é um link de arquivo esperado do Dropbox.' }
+          $builder = [UriBuilder]$uri
+          $query = [System.Web.HttpUtility]::ParseQueryString($builder.Query)
+          $query.Set('dl','1')
+          $builder.Query = $query.ToString()
+          $target = Join-Path $env:RUNNER_TEMP 'original.zip'
+          Invoke-WebRequest -Uri $builder.Uri.AbsoluteUri -OutFile $target
+          $hash = (Get-FileHash $target -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne 'adfa6aa384e6250cd19f56804297688a004dcbf5da31791c4e9a65c1ce334246') { throw 'O ZIP recebido não corresponde ao arquivo analisado.' }
+          Expand-Archive -LiteralPath $target -DestinationPath (Join-Path $env:RUNNER_TEMP 'original')
+          Write-Host 'ZIP baixado e verificado.'
+      - name: Preparar cópia temporária para inspeção da interface
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $package = Join-Path $env:RUNNER_TEMP 'cecil.zip'
+          Invoke-WebRequest -Uri 'https://api.nuget.org/v3-flatcontainer/mono.cecil/0.11.6/mono.cecil.0.11.6.nupkg' -OutFile $package
+          $cecilFolder = Join-Path $env:RUNNER_TEMP 'cecil'
+          Expand-Archive -LiteralPath $package -DestinationPath $cecilFolder
+          Add-Type -Path (Join-Path $cecilFolder 'lib/netstandard2.0/Mono.Cecil.dll')
+          $folder = Join-Path $env:RUNNER_TEMP 'original/@diasdotrafego/AppHere/DiasSender'
+          $gatePath = Join-Path $env:RUNNER_TEMP 'was-license-test/WasLicensing.dll'
+          Copy-Item -LiteralPath $gatePath -Destination (Join-Path $folder 'WasLicensing.dll')
+          $gateModule = [Mono.Cecil.ModuleDefinition]::ReadModule($gatePath)
+          try {
+            $gateType = $gateModule.Types | Where-Object { $_.FullName -eq 'WasLicensing.LicenseGate' }
+            $active = $gateType.Methods | Where-Object { $_.Name -eq 'IsActive' }
+            $ensure = $gateType.Methods | Where-Object { $_.Name -eq 'EnsureActivated' }
+            $commonPath = Join-Path $folder 'ProjectCommon.dll'
+            $module = [Mono.Cecil.ModuleDefinition]::ReadModule($commonPath)
+            try {
+              $type = $module.Types | Where-Object { $_.FullName -eq 'WASender.Config' }
+              $initializer = $type.Methods | Where-Object { $_.Name -eq '.cctor' }
+              $appNameField = $type.Fields | Where-Object { $_.Name -eq 'AppName' }
+              $assignment = $initializer.Body.Instructions | Where-Object { $_.OpCode.Code -eq [Mono.Cecil.Cil.Code]::Stsfld -and $_.Operand.FullName -eq $appNameField.FullName } | Select-Object -First 1
+              if ($null -eq $assignment -or $assignment.Previous.OpCode.Code -ne [Mono.Cecil.Cil.Code]::Ldstr) { throw 'Nome do aplicativo não encontrado.' }
+              $assignment.Previous.Operand = 'WAS A SENDER'
+              $method = $type.Methods | Where-Object { $_.Name -eq 'IsProductActive' -and $_.Parameters.Count -eq 0 }
+              if ($null -eq $method -or $method.ReturnType.FullName -ne 'System.Boolean') { throw 'Verificação de licença esperada não encontrada.' }
+              $method.Body.ExceptionHandlers.Clear(); $method.Body.Instructions.Clear(); $method.Body.Variables.Clear()
+              $il = $method.Body.GetILProcessor()
+              $il.Append($il.Create([Mono.Cecil.Cil.OpCodes]::Call, $module.ImportReference($active)))
+              $il.Append($il.Create([Mono.Cecil.Cil.OpCodes]::Ret))
+              $module.Write("$commonPath.test")
+            } finally { $module.Dispose() }
+            Move-Item -LiteralPath "$commonPath.test" -Destination $commonPath -Force
+            $exePath = Join-Path $folder 'DiasSender.exe'
+            $module = [Mono.Cecil.ModuleDefinition]::ReadModule($exePath)
+            try {
+              $type = $module.Types | Where-Object { $_.FullName -eq 'WASender.WaSenderForm' }
+              $method = $type.Methods | Where-Object { $_.Name -eq 'CHeckForActivation' -and $_.Parameters.Count -eq 0 }
+              $exit = $module.GetMemberReferences() | Where-Object { $_.Name -eq 'Exit' -and $_.DeclaringType.FullName -eq 'System.Environment' } | Select-Object -First 1
+              if ($null -eq $method -or $null -eq $exit) { throw 'Inicialização esperada não encontrada.' }
+              $method.Body.ExceptionHandlers.Clear(); $method.Body.Instructions.Clear(); $method.Body.Variables.Clear()
+              $il = $method.Body.GetILProcessor()
+              $ret = $il.Create([Mono.Cecil.Cil.OpCodes]::Ret)
+              $il.Append($il.Create([Mono.Cecil.Cil.OpCodes]::Call, $module.ImportReference($ensure)))
+              $il.Append($il.Create([Mono.Cecil.Cil.OpCodes]::Brtrue_S, $ret))
+              $il.Append($il.Create([Mono.Cecil.Cil.OpCodes]::Ldc_I4_0))
+              $il.Append($il.Create([Mono.Cecil.Cil.OpCodes]::Call, $exit))
+              $il.Append($ret)
+              # Esquemas de cores são definidos em Utils.SetColorScheme.
+              $util = $module.Types | Where-Object { $_.FullName -eq 'WASender.Utils' }
+              $scheme = $util.Methods | Where-Object { $_.Name -eq 'SetColorScheme' }
+              $instructions = $scheme.Body.Instructions
+              $changed = 0
+              for ($i = 5; $i -lt $instructions.Count; $i++) {
+                $ins = $instructions[$i]
+                if ($ins.OpCode.Code -eq [Mono.Cecil.Cil.Code]::Newobj -and $ins.Operand.DeclaringType.FullName -eq 'MaterialSkin.ColorScheme') {
+                  $palette = @(0x121212, 0x080808, 0x333333, 0x222222, 0xffffff)
+                  for ($j = 0; $j -lt 5; $j++) {
+                    $target = $instructions[$i - 5 + $j]
+                    if ($target.OpCode.Code -notin @([Mono.Cecil.Cil.Code]::Ldc_I4, [Mono.Cecil.Cil.Code]::Ldc_I4_S, [Mono.Cecil.Cil.Code]::Ldc_I4_0, [Mono.Cecil.Cil.Code]::Ldc_I4_1, [Mono.Cecil.Cil.Code]::Ldc_I4_2, [Mono.Cecil.Cil.Code]::Ldc_I4_3, [Mono.Cecil.Cil.Code]::Ldc_I4_4, [Mono.Cecil.Cil.Code]::Ldc_I4_5, [Mono.Cecil.Cil.Code]::Ldc_I4_6, [Mono.Cecil.Cil.Code]::Ldc_I4_7, [Mono.Cecil.Cil.Code]::Ldc_I4_8)) { throw 'Esquema de cor em formato inesperado.' }
+                    $target.OpCode = [Mono.Cecil.Cil.OpCodes]::Ldc_I4
+                    $target.Operand = [int]$palette[$j]
+                  }
+                  $changed++
+                }
+              }
+              if ($changed -eq 0) { throw 'Nenhum esquema de cores foi encontrado.' }
+              Write-Host ("::notice title=Tema::Esquemas convertidos para tons pretos: $changed")
+              $module.Write("$exePath.test")
+            } finally { $module.Dispose() }
+            Move-Item -LiteralPath "$exePath.test" -Destination $exePath -Force
+            # Na cópia de teste, remove a camada adicional de ícones e links sociais.
+            $brandPath = Join-Path $folder 'DiasBranding.dll'
+            $module = [Mono.Cecil.ModuleDefinition]::ReadModule($brandPath)
+            try {
+              $brand = $module.Types | Where-Object { $_.FullName -eq 'DiasBranding.Branding' }
+              foreach ($name in @('Attach', 'AttachActivation')) {
+                $m = $brand.Methods | Where-Object { $_.Name -eq $name }
+                if ($null -eq $m) { throw "Método de marca não encontrado: $name" }
+                $m.Body.ExceptionHandlers.Clear(); $m.Body.Instructions.Clear(); $m.Body.Variables.Clear()
+                $processor = $m.Body.GetILProcessor()
+                $processor.Append($processor.Create([Mono.Cecil.Cil.OpCodes]::Ret))
+              }
+              $module.Write("$brandPath.test")
+            } finally { $module.Dispose() }
+            Move-Item -LiteralPath "$brandPath.test" -Destination $brandPath -Force
+          } finally { $gateModule.Dispose() }
+          # Altera somente os valores visíveis, preservando as chaves de tradução.
+          $languages = Join-Path $folder 'languages'
+          Get-ChildItem -LiteralPath $languages -Filter '*.json' -File -Recurse | ForEach-Object {
+            $path = $_.FullName
+            $translations = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
+            foreach ($item in $translations) {
+              if ($null -ne $item.value -and $item.value -is [string]) {
+                if ($item.name -eq 'AppName') { $item.value = 'WAS A SENDER' }
+                else { $item.value = [regex]::Replace($item.value, '(?i)whats\s*app|instagram', 'plataforma') }
+              }
+            }
+            $json = ConvertTo-Json -InputObject @($translations) -Depth 30
+            [IO.File]::WriteAllText($path, $json, [Text.UTF8Encoding]::new($false))
+          }
+          $dashboard = Join-Path $folder 'HelpDocs/Dashboard.html'
+          if (Test-Path -LiteralPath $dashboard) {
+            $html = [IO.File]::ReadAllText($dashboard)
+            $pattern = '(?is)<script\b[^>]*>.*?</script\s*>|<style\b[^>]*>.*?</style\s*>|(?<text>>[^<]+<)'
+            $html = [regex]::Replace($html, $pattern, [System.Text.RegularExpressions.MatchEvaluator]{
+              param($match)
+              if (-not $match.Groups['text'].Success) { return $match.Value }
+              return [regex]::Replace($match.Value, '(?i)whats\s*app|instagram', 'plataforma')
+            })
+            [IO.File]::WriteAllText($dashboard, $html, [Text.UTF8Encoding]::new($false))
+          }
+          Write-Host 'Integração experimental aplicada somente à cópia temporária.'
+      - name: Tentar abrir e identificar telas
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName UIAutomationClient
+          Add-Type -AssemblyName UIAutomationTypes
+          $folder = Join-Path $env:RUNNER_TEMP 'original\@diasdotrafego\AppHere\DiasSender'
+          $exe = Join-Path $folder 'DiasSender.exe'
+          if (!(Test-Path -LiteralPath $exe)) { throw 'Executável não encontrado no pacote.' }
+          $proc = Start-Process -FilePath $exe -WorkingDirectory $folder -PassThru
+          Start-Sleep -Seconds 35
+          $proc.Refresh()
+          Write-Host ('::notice title=Processo::Em execução: ' + (-not $proc.HasExited))
+          if ($proc.HasExited) { Write-Host ('Código de saída: ' + $proc.ExitCode) }
+          $root = [System.Windows.Automation.AutomationElement]::RootElement
+          $condition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $proc.Id)
+          $windows = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $condition)
+          Write-Host ('::notice title=Janelas::Quantidade: ' + $windows.Count)
+          # Captura reduzida para inspeção visual; só da janela do aplicativo.
+          if ($windows.Count -gt 0) {
+            Add-Type -AssemblyName System.Drawing
+            $rect = $windows.Item(0).Current.BoundingRectangle
+            if ($rect.Width -gt 0 -and $rect.Height -gt 0) {
+              $image = [System.Drawing.Bitmap]::new([int]$rect.Width, [int]$rect.Height)
+              $graphics = [System.Drawing.Graphics]::FromImage($image)
+              try {
+                $graphics.CopyFromScreen([int]$rect.X, [int]$rect.Y, 0, 0, $image.Size)
+                $scaled = [System.Drawing.Bitmap]::new($image, 480, [int](480 * $rect.Height / $rect.Width))
+                try {
+                  $stream = [System.IO.MemoryStream]::new()
+                  try {
+                    $encoder = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
+                    $parameters = [System.Drawing.Imaging.EncoderParameters]::new(1)
+                    $parameters.Param[0] = [System.Drawing.Imaging.EncoderParameter]::new([System.Drawing.Imaging.Encoder]::Quality, [long]30)
+                    $scaled.Save($stream, $encoder, $parameters)
+                    $encoded = [Convert]::ToBase64String($stream.ToArray())
+                    $chunks = [int][Math]::Ceiling($encoded.Length / 3800.0)
+                    if ($chunks -le 8) {
+                      for ($n=0; $n -lt $chunks; $n++) {
+                        $start = $n * 3800
+                        $size = [Math]::Min(3800, $encoded.Length - $start)
+                        Write-Host ("::notice title=Imagem-$n-$chunks::" + $encoded.Substring($start, $size))
+                      }
+                    } else { Write-Host ('::warning::Imagem muito grande para retorno pela API.') }
+                  } finally { $stream.Dispose() }
+                } finally { $scaled.Dispose() }
+              } finally { $graphics.Dispose(); $image.Dispose() }
+            }
+          }
+          foreach ($window in $windows) {
+            Write-Host ('::notice title=Janela::' + $window.Current.Name)
+            $items = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+            $limit = [Math]::Min($items.Count, 100)
+            for ($i=0; $i -lt $limit; $i++) {
+              $item = $items.Item($i)
+              $kind = $item.Current.ControlType.ProgrammaticName
+              # Não registrar valores de caixas editáveis nem códigos de ativação.
+              if ($kind -notin @('ControlType.Edit', 'ControlType.Text')) { Write-Host ('::notice title=Controle::' + $kind + ' ' + $item.Current.Name) }
+            }
+          }
+          if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+          if ($windows.Count -eq 0) { throw 'Nenhuma janela detectada; pode haver falha de inicialização ou limitação da sessão gráfica.' }
+      - name: Montar pacote de teste
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = Join-Path $env:RUNNER_TEMP 'was-package'
+          New-Item -ItemType Directory -Path $out | Out-Null
+          $source = Join-Path $env:RUNNER_TEMP 'original/@diasdotrafego/AppHere/DiasSender'
+          Copy-Item -LiteralPath $source -Destination (Join-Path $out 'WAS A SENDER') -Recurse
+          New-Item -ItemType Directory -Path (Join-Path $out 'GERADOR PRIVADO') | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'was-license-test/Keygen.exe') -Destination (Join-Path $out 'GERADOR PRIVADO/Keygen.exe')
+          @'
+          WAS A SENDER — PACOTE PRELIMINAR DE TESTE
+
+          Este não é o produto final: as funções internas, traduções e remoção de referências ainda não foram verificadas por completo.
+          1. Abra GERADOR PRIVADO/Keygen.exe. Gere e copie uma chave. Guarde o gerador somente com o administrador.
+          2. Entregue ao cliente a pasta WAS A SENDER completa, não apenas o EXE. Abra DiasSender.exe e insira a chave.
+          3. Cada lote gerado pelo processo de construção é diferente: utilize juntos apenas o aplicativo e o gerador deste mesmo ZIP.
+          4. A licença local dura 30 dias. Não há servidor de licenças nem proteção garantida contra alterações do estado local ou relógio.
+          O gerador guarda o histórico de emissão no perfil do Windows do administrador; mantenha um backup seguro do gerador e do histórico.
+          Requisitos: Windows x64 e .NET Framework 4.6.1 ou posterior, além das dependências usuais do aplicativo original.
+          '@ | Set-Content -LiteralPath (Join-Path $out 'LEIA-ME.txt') -Encoding utf8
+          $zip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-TESTE.zip'
+          Compress-Archive -Path (Join-Path $out '*') -DestinationPath $zip -CompressionLevel Optimal
+          Write-Host 'Pacote preliminar criado.'
+      - name: Disponibilizar ZIP de teste
+        uses: actions/upload-artifact@v4
+        with:
+          name: WAS-A-SENDER-TESTE
+          path: ${{ runner.temp }}/WAS-A-SENDER-TESTE.zip
+          if-no-files-found: error
+          retention-days: 7

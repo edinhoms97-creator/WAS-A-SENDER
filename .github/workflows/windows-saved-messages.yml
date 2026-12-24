@@ -1,0 +1,56 @@
+name: WAS A SENDER - mensagens salvas
+on:
+  push:
+    branches: [arena/0bac8e66-was-a-sender]
+    paths: [.github/workflows/windows-saved-messages.yml, windows/SavedMessages.cs, windows/build-saved-messages.ps1, windows/test-saved-messages.ps1, windows/test-saved-ui.ps1]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: WAS-A-SENDER-RELEASE
+          path: ${{ runner.temp }}/download
+          github-token: ${{ github.token }}
+          run-id: 49668533426
+      - name: Adicionar botões de modelos preservando a versão anterior
+        shell: pwsh
+        run: ./windows/build-saved-messages.ps1
+      - name: Testar salvamento e abertura de mensagens e anexos
+        shell: pwsh
+        run: ./windows/test-saved-messages.ps1
+      - name: Testar ativação e abertura do aplicativo
+        shell: pwsh
+        run: ./windows/test-release.ps1
+      - name: Verificar botões no aplicativo em execução
+        shell: pwsh
+        run: ./windows/test-saved-ui.ps1
+      - name: Empacotar versão com mensagens salvas
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'was-release'
+          @'
+          WAS A SENDER — MENSAGENS SALVAS
+          Em cada aba de mensagem, use SALVAR para guardar o texto e os anexos em um arquivo .wasmsg.
+          Use ABRIR para restaurar o texto e os anexos na aba atual. Ao abrir, confirme a substituição da mensagem atual.
+          O arquivo .wasmsg inclui cópias dos anexos. Guarde-o em local seguro e faça backup.
+          As enquetes e botões interativos não fazem parte deste modelo de mensagem.
+          O gerador e a licença são os mesmos da versão anterior; preserve o Keygen e o histórico de emissão.
+          Envie a pasta WAS A SENDER completa ao cliente, não o gerador privado. Abra WAS A SENDER.exe.
+          Mantenha DiasSender.exe e seu arquivo de configuração, utilizados internamente pelo agendador.
+          A licença é local e dura 30 dias a partir da ativação.
+          '@ | Set-Content -LiteralPath (Join-Path $root 'LEIA-ME.txt') -Encoding utf8
+          Compress-Archive -Path (Join-Path $root '*') -DestinationPath (Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-MENSAGENS.zip') -CompressionLevel Optimal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WAS-A-SENDER-MENSAGENS
+          path: ${{ runner.temp }}/WAS-A-SENDER-MENSAGENS.zip
+          if-no-files-found: error
+          retention-days: 30

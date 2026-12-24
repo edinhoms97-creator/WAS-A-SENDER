@@ -1,0 +1,189 @@
+name: Was a Sender Mobile — Android APK
+
+on:
+  push:
+    branches:
+      - arena/f7f0ef3b-was-a-sender
+    paths:
+      - '.github/workflows/android-apk.yml'
+      - 'ANDROID-CAPACITOR.md'
+      - 'capacitor.config.json'
+      - 'index.html'
+      - 'www/index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/**'
+      - 'android/**'
+  pull_request:
+    paths:
+      - '.github/workflows/android-apk.yml'
+      - 'ANDROID-CAPACITOR.md'
+      - 'capacitor.config.json'
+      - 'index.html'
+      - 'www/index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/**'
+      - 'android/**'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional: create/update a GitHub Release with this tag (for example was-mobile-v1.0.0)'
+        required: false
+        type: string
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug-apk:
+    name: Build and verify debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Sync Capacitor web assets
+        run: npm run cap:sync
+
+      - name: Verify app identity, manifest, gate, and synchronized hashes
+        run: python3 scripts/verify-android-package.py
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Scan APK assets and credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          if [[ ! -f "$APK" ]]; then
+            echo "::error title=APK missing::Expected $APK after assembleDebug."
+            exit 1
+          fi
+          python3 scripts/verify-android-package.py --apk "$APK"
+
+      - name: Verify merged Android permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          if [[ -z "$SDK_ROOT" || ! -d "$SDK_ROOT/build-tools" ]]; then
+            echo "::error title=Android SDK missing::Could not find Android build-tools under ANDROID_SDK_ROOT or ANDROID_HOME."
+            exit 1
+          fi
+          BUILD_TOOLS="$(find "$SDK_ROOT/build-tools" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -V | tail -n 1)"
+          if [[ -z "$BUILD_TOOLS" ]]; then
+            echo "::error title=Android build-tools missing::No build-tools version was installed."
+            exit 1
+          fi
+          AAPT="$SDK_ROOT/build-tools/$BUILD_TOOLS/aapt"
+          if [[ ! -x "$AAPT" ]]; then
+            echo "::error title=aapt missing::Expected executable $AAPT."
+            exit 1
+          fi
+          if ! PERMISSIONS_DUMP="$("$AAPT" dump permissions "$APK" 2>&1)"; then
+            ERROR_TEXT="${PERMISSIONS_DUMP//$'\n'/%0A}"
+            echo "::error title=aapt permission inspection failed::$ERROR_TEXT"
+            printf '%s\n' "$PERMISSIONS_DUMP" >&2
+            exit 1
+          fi
+          ACTUAL_PERMISSIONS="$(printf '%s\n' "$PERMISSIONS_DUMP" | sed -n "s/.*uses-permission: name='\([^']*\)'.*/\1/p" | sort -u)"
+          # AndroidX Core adds this app-scoped signature permission for unexported dynamic receivers.
+          EXPECTED_PERMISSIONS="$(printf '%s\n' android.permission.ACCESS_NETWORK_STATE android.permission.INTERNET com.wasasender.mobile.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION | sort -u)"
+          if [[ "$ACTUAL_PERMISSIONS" != "$EXPECTED_PERMISSIONS" ]]; then
+            ACTUAL_DISPLAY="${ACTUAL_PERMISSIONS//$'\n'/, }"
+            EXPECTED_DISPLAY="${EXPECTED_PERMISSIONS//$'\n'/, }"
+            echo "::error title=Unexpected APK permissions::Expected: $EXPECTED_DISPLAY; actual: $ACTUAL_DISPLAY"
+            printf 'Expected permissions:\n%s\n' "$EXPECTED_PERMISSIONS" >&2
+            printf 'Actual permissions:\n%s\n' "$ACTUAL_PERMISSIONS" >&2
+            exit 1
+          fi
+          echo "Merged APK permissions PASS: ${ACTUAL_PERMISSIONS//$'\n'/, }"
+
+      - name: Upload APK artifact
+        id: upload-apk
+        uses: actions/upload-artifact@v7
+        with:
+          name: Was-a-Sender-Mobile-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Report artifact download
+        env:
+          ARTIFACT_URL: ${{ steps.upload-apk.outputs.artifact-url }}
+        run: |
+          {
+            echo '## Was a Sender Mobile — debug APK'
+            echo '- File: `android/app/build/outputs/apk/debug/app-debug.apk`'
+            echo "- Actions artifact: ${ARTIFACT_URL}"
+            echo '- Retention: 30 days'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  publish-release-asset:
+    name: Attach APK to GitHub Release
+    needs: build-debug-apk
+    if: ${{ github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified APK artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: Was-a-Sender-Mobile-debug
+          path: release-files
+
+      - name: Create/update Release and attach APK
+        uses: softprops/action-gh-release@v3
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          tag_name: ${{ github.event.release.tag_name || inputs.release_tag }}
+          target_commitish: ${{ github.sha }}
+          name: Was a Sender Mobile ${{ github.event.release.tag_name || inputs.release_tag }}
+          body: Debug APK build for Was a Sender Mobile (`com.wasasender.mobile`).
+          files: release-files/app-debug.apk
+          fail_on_unmatched_files: true
+          make_latest: false
+
+      - name: Report direct download URL
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+          REPOSITORY: ${{ github.repository }}
+          SERVER_URL: ${{ github.server_url }}
+        run: |
+          APK_URL="${SERVER_URL}/${REPOSITORY}/releases/download/${RELEASE_TAG}/app-debug.apk"
+          {
+            echo '## Release APK'
+            echo "- Direct download: ${APK_URL}"
+          } >> "$GITHUB_STEP_SUMMARY"

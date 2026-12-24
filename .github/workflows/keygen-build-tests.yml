@@ -1,0 +1,47 @@
+name: Compilar/testar Keygen online (privado)
+on:
+  push:
+    branches: [arena/f7f0ef3b-was-a-sender]
+    paths:
+      - .github/workflows/keygen-build-tests.yml
+      - windows/Keygen.cs
+      - windows/LicenseApiClient.cs
+      - windows/build-online-keygen.ps1
+      - windows/test-online-keygen.ps1
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  keygen:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    env:
+      WAS_LICENSE_SUPABASE_URL: ${{ vars.WAS_LICENSE_SUPABASE_URL }}
+      WAS_LICENSE_SUPABASE_ANON_KEY: ${{ vars.WAS_LICENSE_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/f7f0ef3b-was-a-sender
+      - uses: actions/download-artifact@v4
+        with:
+          name: WAS-A-SENDER-MENSAGENS
+          path: ${{ runner.temp }}/base-package
+          github-token: ${{ github.token }}
+          run-id: 49673743809
+      - name: Compilar Keygen Online e preservar o lote legado (sem publicar artefato)
+        shell: powershell
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'base-package/WAS-A-SENDER-MENSAGENS.zip'
+          $out = Join-Path $env:RUNNER_TEMP 'keygen-private-test'
+          & ./windows/build-online-keygen.ps1 -BaseZip $zip -OutDir $out
+      - name: Testar emissão legada, planos online e proteção do token administrativo
+        shell: powershell
+        timeout-minutes: 3
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP 'keygen-private-test/Keygen.exe'
+          & ./windows/test-online-keygen.ps1 -KeygenPath $exe
+      - name: Limpar binários e lote privado do runner
+        if: always()
+        shell: pwsh
+        run: Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'keygen-private-test'), (Join-Path $env:RUNNER_TEMP 'base-package') -Recurse -Force -ErrorAction SilentlyContinue

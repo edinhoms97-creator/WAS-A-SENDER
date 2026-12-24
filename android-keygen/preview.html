@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WAS Keygen — Preview Android</title>
+<link rel="stylesheet" href="preview-tailwind.css" />
+<style>
+  :root {
+    --background: #050505;
+    --foreground: #F3F4F4;
+    --card: #0F0F10;
+    --border: #2A2B2B;
+    --muted-foreground: #909292;
+    --primary: #C8CACA;
+    --primary-foreground: #0D0D0D;
+  }
+  .phone-shell {
+    width: 318px;
+    height: 672px;
+    border-radius: 38px;
+    background: #050505;
+    padding: 8px;
+    border: 1px solid #303232;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.45), 0 0 0 1px rgba(200,202,202,0.08);
+    flex-shrink: 0;
+  }
+  .phone-screen {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 30px;
+    overflow: hidden;
+    background:
+      radial-gradient(240px 240px at 88% 5%, rgba(144,146,146,0.22), transparent 72%),
+      radial-gradient(220px 220px at 10% 88%, rgba(144,146,146,0.14), transparent 72%),
+      #090909;
+    color: #F3F4F4;
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  .spot-card {
+    background: #161717;
+    border: 1px solid #2A2B2B;
+    border-radius: 20px;
+  }
+  .spot-card-glow {
+    background:
+      radial-gradient(180px 110px at 95% 98%, rgba(182,184,184,0.28), transparent 72%),
+      linear-gradient(145deg, #1A1B1B 0%, #121313 55%, #242525 100%);
+    border: 1px solid #3C3E3E;
+    border-radius: 20px;
+  }
+  .spot-feature-glow {
+    background:
+      radial-gradient(180px 95px at 50% 112%, rgba(200,202,202,0.42), rgba(124,126,126,0.18) 55%, transparent 80%),
+      #101010;
+    border: 1px solid rgba(200,202,202,0.34);
+    border-radius: 22px;
+  }
+  .spot-btn-primary {
+    background: linear-gradient(90deg, #C8CACA 0%, #B6B8B8 52%, #909292 100%);
+    color: #0D0D0D;
+    border-radius: 9999px;
+    font-weight: 600;
+  }
+  .spot-pill {
+    background: #121313;
+    border: 1px solid #2A2B2B;
+    color: #B6B8B8;
+    border-radius: 9999px;
+  }
+  .spot-pill-active {
+    background: linear-gradient(90deg, #909292 0%, #555757 100%);
+    border: 1px solid #A6A8A8;
+    color: #F3F4F4;
+    border-radius: 9999px;
+    font-weight: 600;
+  }
+  .spot-badge-ok {
+    background: rgba(61,213,152,0.12);
+    border: 1px solid rgba(61,213,152,0.28);
+    color: #3DD598;
+    border-radius: 9999px;
+  }
+  .spot-badge-accent {
+    background: rgba(144,146,146,0.18);
+    border: 1px solid rgba(200,202,202,0.34);
+    color: #C8CACA;
+    border-radius: 9999px;
+  }
+  .spot-scroll::-webkit-scrollbar { width: 0px; height: 0px; }
+  .spot-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 md:p-6">
+  <div class="max-w-7xl mx-auto space-y-5">
+    <!-- Barra superior do preview -->
+    <header class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--border)]">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl flex items-center justify-center font-extrabold text-sm"><img src="res/drawable-nodpi/was_logo.png" alt="WAS" class="w-full h-full object-contain" /></div>
+          <h1 class="text-lg font-bold tracking-tight">WAS Keygen Android — Preview das Telas</h1>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] mt-1">
+          Identidade visual dark grafite + cinza adaptada de <strong>SPOT.jpg</strong> para Kotlin + Jetpack Compose (6 telas completas)
+        </p>
+      </div>
+      <div class="flex items-center gap-2 bg-[var(--card)] border border-[var(--border)] rounded-full p-1">
+        <button id="modeGalleryBtn" onclick="setMode('gallery')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition bg-[var(--primary)] text-[var(--primary-foreground)]">
+          Galeria (Todas)
+        </button>
+        <button id="modeSimBtn" onclick="setMode('sim')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+          Simulador Interativo
+        </button>
+      </div>
+    </header>
+
+    <!-- Paleta de referência -->
+    <div class="flex flex-wrap items-center gap-2.5 text-xs">
+      <span class="text-[var(--muted-foreground)] font-medium">Tokens de cor:</span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)]"><i class="w-3 h-3 rounded-full" style="background:#090909;border:1px solid #3C3E3E;"></i>#090909</span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)]"><i class="w-3 h-3 rounded-full" style="background:#161717;border:1px solid #3C3E3E;"></i>#161717</span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)]"><i class="w-3 h-3 rounded-full" style="background:#B6B8B8;"></i>#B6B8B8</span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)]"><i class="w-3 h-3 rounded-full" style="background:#C8CACA;"></i>#C8CACA</span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)]"><i class="w-3 h-3 rounded-full" style="background:#3DD598;"></i>#3DD598</span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)]"><i class="w-3 h-3 rounded-full" style="background:#F28B8B;"></i>#F28B8B</span>
+    </div>
+
+    <!-- GALERIA: TODAS AS 6 TELAS -->
+    <section id="galleryView" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7 justify-items-center pt-1"></section>
+
+    <!-- SIMULADOR INTERATIVO -->
+    <section id="simView" class="hidden">
+      <div class="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-8 pt-2">
+        <div id="simMount"></div>
+        <div class="max-w-sm w-full space-y-4">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+            <h2 class="text-sm font-semibold">Ir direto para uma tela</h2>
+            <div class="grid grid-cols-2 gap-2" id="simJumpBtns"></div>
+          </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2 text-xs text-[var(--muted-foreground)]">
+            <h3 class="text-sm font-semibold text-[var(--foreground)]">O que você pode testar</h3>
+            <ul class="space-y-1.5 list-disc pl-4">
+              <li>Na tela <strong>PIN</strong>: digite qualquer 4 dígitos (ex.: <code>1234</code>) ou clique em desbloquear rápido.</li>
+              <li>No <strong>Início</strong>: alterne o período do gráfico (<code>7D / 1M / 6M / 1A</code>), clique nos pontos para ver o tooltip e gere uma chave offline real de exemplo.</li>
+              <li>Em <strong>Online</strong>: escolha um plano (<code>T7</code> a <code>M12</code>) e teste o fluxo do token administrativo efêmero.</li>
+              <li>No <strong>Histórico</strong>: busque por cliente, <code>#número</code> ou chave, filtre e toque num item para ver ações.</li>
+              <li>Em <strong>Ajustes</strong>: alterne <code>FLAG_SECURE</code> e template de WhatsApp.</li>
+            </ul>
+          </div>
+          <div id="simToast" class="hidden rounded-xl border border-[var(--border)] bg-[var(--card)] px-3.5 py-2.5 text-xs font-medium text-[var(--foreground)]"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+<script>
+const SCREENS = [
+  { id: 'lock', title: '1. Bloqueio (PIN)', subtitle: 'PBKDF2-HMAC-SHA256 • 5 tentativas' },
+  { id: 'import', title: '2. Importar Lote', subtitle: 'Keygen.exe / .zip / .txt (2.000)' },
+  { id: 'dashboard', title: '3. Início / Gerar', subtitle: 'Hero KPI, gráfico e última chave' },
+  { id: 'online', title: '4. Licenças Online', subtitle: 'Supabase HTTPS • Token efêmero' },
+  { id: 'history', title: '5. Histórico', subtitle: 'Busca, filtros e ações rápidas' },
+  { id: 'settings', title: '6. Ajustes & Cofre', subtitle: 'Ordem, PC, backup e segurança' }
+];
+
+const PLANS = [
+  { code: 'T7', label: 'Teste', badge: '7D', detail: '7 dias a partir da 1ª ativação' },
+  { code: 'M1', label: '1m', badge: '1M', detail: '1 mês de calendário' },
+  { code: 'M3', label: '3m', badge: '3M', detail: '3 meses de calendário' },
+  { code: 'M6', label: '6m', badge: '6M', detail: '6 meses de calendário' },
+  { code: 'M12', label: '12m', badge: '1A', detail: '12 meses de calendário' }
+];
+
+const CHART_DATA = {
+  '7D': [
+    { l: 'Seg', d: 'Seg • últ. sem.', v: 12, t: '+6%' },
+    { l: 'Ter', d: 'Ter • últ. sem.', v: 19, t: '+14%' },
+    { l: 'Qua', d: 'Qua • últ. sem.', v: 15, t: '+8%' },
+    { l: 'Qui', d: 'Qui • últ. sem.', v: 26, t: '+21%' },
+    { l: 'Sex', d: 'Sex • últ. sem.', v: 23, t: '+12%' },
+    { l: 'Sáb', d: 'Sáb • últ. sem.', v: 31, t: '+19%' },
+    { l: 'Dom', d: 'Dom • últ. sem.', v: 35, t: '+11%' }
+  ],
+  '1M': [
+    { l: 'S1', d: 'Semana 1', v: 38, t: '+8%' },
+    { l: 'S2', d: 'Semana 2', v: 74, t: '+18%' },
+    { l: 'S3', d: 'Semana 3', v: 109, t: '+11%' },
+    { l: 'S4', d: 'Semana 4', v: 158, t: '+15%' }
+  ],
+  '6M': [
+    { l: 'Jul', d: 'Jul 2026', v: 54, t: '+9%' },
+    { l: 'Ago', d: 'Ago 2026', v: 79, t: '+15%' },
+    { l: 'Set', d: 'Set 2026', v: 68, t: '+4%' },
+    { l: 'Out', d: 'Out 2026', v: 112, t: '+22%' },
+    { l: 'Nov', d: 'Nov 2026', v: 136, t: '+13%' },
+    { l: 'Dez', d: 'Dez 2026', v: 158, t: '+17%' }
+  ],
+  '1A': [
+    { l: 'Jan', d: 'Jan 2026', v: 18, t: '+5%' },
+    { l: 'Mar', d: 'Mar 2026', v: 46, t: '+14%' },
+    { l: 'Mai', d: 'Mai 2026', v: 72, t: '+12%' },
+    { l: 'Jul', d: 'Jul 2026', v: 98, t: '+16%' },
+    { l: 'Set', d: 'Set 2026', v: 129, t: '+9%' },
+    { l: 'Dez', d: 'Dez 2026', v: 158, t: '+18%' }
+  ]
+};
+
+const state = {
+  mode: 'gallery',
+  simScreen: 'dashboard',
+  pinEntered: '12',
+  importMode: 'reverse',
+  chartRange: '6M',
+  chartSelectedIdx: 3,
+  selectedPlan: 'M1',
+  onlineModal: false,
+  onlineLast: { key: 'WAS-M1-7K9P-2R4X-8N3Q', plan: '1m' },
+  historyFilter: 'Todas',
+  historySearch: '',
+  historySelected: null,
+  noteDraft: '',
+  secureScreen: true,
+  waTpl: true,
+  remaining: 1842,
+  issuedCount: 158,
+  entries: [
+    { num: 1843, key: 'WAS1-9F4A-72C1-B8E0-3D55', note: 'João Silva - Pix', date: '19/12 22:14', tag: 'recent' },
+    { num: 1844, key: 'WAS1-4C19-A0D2-6E71-F2B8', note: 'Marina Costa - Loja', date: '19/12 19:40', tag: 'recent' },
+    { num: 1845, key: 'WAS1-7E82-31B5-9C04-A12F', note: 'Carlos Tech', date: '18/12 16:05', tag: 'recent' },
+    { num: 49, key: 'WAS1-1A0B-55E9-2D84-C761', note: 'Emitida no PC', date: '12/12 10:22', tag: 'pc' },
+    { num: 1846, key: 'WAS1-6B31-D9F0-44A2-81CE', note: '', date: '10/12 09:11', tag: 'plain' }
+  ]
+};
+
+function statusBar() {
+  return `
+    <div class="flex items-center justify-between px-5 pt-2.5 pb-1 text-[11px] font-medium" style="color:#C8CACA;">
+      <span>23:24</span>
+      <div class="w-16 h-4 rounded-full bg-black/80 border border-white/10"></div>
+      <div class="flex items-center gap-1.5">
+        <span>5G</span>
+        <span class="inline-block w-4 h-2.5 rounded-[3px] border border-[#C8CACA] relative"><i class="block absolute inset-[1.5px] right-[3px] rounded-[1px] bg-[#C8CACA]"></i></span>
+      </div>
+    </div>`;
+}
+
+function bottomNav(active, isSim) {
+  const items = [
+    { id: 'dashboard', label: 'Início', path: 'M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' },
+    { id: 'online', label: 'Online', path: 'M6 19a4 4 0 0 1-.8-7.9A5.5 5.5 0 0 1 16 9a3.5 3.5 0 0 1 1 6.9V19H6z' },
+    { id: 'history', label: 'Histórico', path: 'M12 8v4l3 2M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v4h4' },
+    { id: 'settings', label: 'Ajustes', path: 'M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm7.4-3.5l1.6-1.2-1.6-2.8-1.9.4a6 6 0 0 0-1.5-.9L15.7 5h-3.4l-.3 1.9a6 6 0 0 0-1.5.9l-1.9-.4-1.6 2.8L8.6 12l-1.6 1.2 1.6 2.8 1.9-.4c.4.4 1 .7 1.5.9l.3 1.9h3.4l.3-1.9c.5-.2 1.1-.5 1.5-.9l1.9.4 1.6-2.8L19.4 12z' }
+  ];
+  return `
+    <div class="absolute bottom-2.5 left-3 right-3 z-20">
+      <div class="h-14 rounded-[22px] px-2 flex items-center justify-around" style="background:rgba(16,16,16,0.92);border:1px solid #2A2B2B;backdrop-filter:blur(12px);">
+        ${items.map(it => {
+          const sel = it.id === active;
+          const act = isSim ? `onclick="goSim('${it.id}')"` : '';
+          return `
+            <button ${act} class="h-9 px-3 rounded-full flex items-center gap-1.5 transition" style="${sel ? 'background:linear-gradient(90deg,rgba(170,172,172,0.42),rgba(82,84,84,0.18));border:1px solid rgba(200,202,202,0.38);color:#F3F4F4;' : 'color:#909292;'}">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="${sel ? '#C8CACA' : '#909292'}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${it.path}"/></svg>
+              ${sel ? `<span class="text-[11px] font-semibold">${it.label}</span>` : ''}
+            </button>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+
+function buildAreaChartSvg(range, selectedIdx, isSim) {
+  const pts = CHART_DATA[range];
+  const idx = Math.min(selectedIdx, pts.length - 1);
+  const w = 250, h = 92, topPad = 10;
+  const maxV = Math.max(...pts.map(p => p.v)) * 1.2;
+  const stepX = w / (pts.length - 1);
+  const coords = pts.map((p, i) => ({
+    x: i * stepX,
+    y: topPad + (h - topPad) * (1 - p.v / maxV)
+  }));
+  let d = `M ${coords[0].x} ${coords[0].y}`;
+  for (let i = 0; i < coords.length - 1; i++) {
+    const cx = (coords[i].x + coords[i + 1].x) / 2;
+    d += ` C ${cx} ${coords[i].y}, ${cx} ${coords[i + 1].y}, ${coords[i + 1].x} ${coords[i + 1].y}`;
+  }
+  const area = `${d} L ${coords[coords.length - 1].x} ${h} L ${coords[0].x} ${h} Z`;
+  const sel = coords[idx];
+  const p = pts[idx];
+  const gid = `g_${range}_${isSim ? 'sim' : 'gal'}`;
+
+  return `
+    <div class="space-y-2">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl" style="background:#1B1C1C;border:1px solid #3C3E3E;">
+          <div>
+            <div class="text-[9.5px]" style="color:#909292;">${p.d}</div>
+            <div class="text-[11.5px] font-bold" style="color:#F3F4F4;">${p.v} emissões</div>
+          </div>
+          <span class="spot-badge-ok px-1.5 py-0.5 text-[9.5px] font-semibold">${p.t}</span>
+        </div>
+        <span class="text-[9.5px]" style="color:#909292;">${isSim ? 'Toque nos pontos' : 'Interativo'}</span>
+      </div>
+      <svg viewBox="0 0 ${w} ${h + 4}" class="w-full overflow-visible">
+        <defs>
+          <linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#C0C2C2" stop-opacity="0.36"/>
+            <stop offset="65%" stop-color="#7A7C7C" stop-opacity="0.12"/>
+            <stop offset="100%" stop-color="#7A7C7C" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <line x1="0" y1="16" x2="${w}" y2="16" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+        <line x1="0" y1="42" x2="${w}" y2="42" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+        <line x1="0" y1="68" x2="${w}" y2="68" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+        <path d="${area}" fill="url(#${gid})"/>
+        <path d="${d}" fill="none" stroke="#C8CACA" stroke-width="2" stroke-linecap="round"/>
+        <line x1="${sel.x}" y1="${sel.y}" x2="${sel.x}" y2="${h}" stroke="rgba(255,255,255,0.4)" stroke-dasharray="3 3" stroke-width="1"/>
+        <circle cx="${sel.x}" cy="${sel.y}" r="8" fill="rgba(200,202,202,0.28)"/>
+        <circle cx="${sel.x}" cy="${sel.y}" r="3.8" fill="#C8CACA"/>
+        ${isSim ? coords.map((c, i) => `<circle cx="${c.x}" cy="${c.y}" r="11" fill="transparent" style="cursor:pointer;" onclick="selectChartPoint(${i})"/>`).join('') : ''}
+      </svg>
+      <div class="flex justify-between text-[9.5px] px-0.5">
+        ${pts.map((pt, i) => `<span style="color:${i === idx ? '#C8CACA' : '#909292'};font-weight:${i === idx ? '600' : '400'};${isSim ? 'cursor:pointer;' : ''}" ${isSim ? `onclick="selectChartPoint(${i})"` : ''}>${pt.l}</span>`).join('')}
+      </div>
+    </div>`;
+}
+
+function renderLock(isSim) {
+  const entered = isSim ? state.pinEntered.length : 2;
+  const rows = [['1','2','3'],['4','5','6'],['7','8','9'],['','0','⌫']];
+  return `
+    ${statusBar()}
+    <div class="px-5 pt-3 pb-4 h-[calc(100%-30px)] flex flex-col justify-between">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl flex items-center justify-center font-extrabold text-sm"><img src="res/drawable-nodpi/was_logo.png" alt="WAS" class="w-full h-full object-contain" /></div>
+          <span class="text-sm font-semibold">WAS Keygen</span>
+        </div>
+        <span class="spot-badge-accent px-2.5 py-0.5 text-[10px] font-semibold">Cofre AES-256</span>
+      </div>
+      <div class="flex flex-col items-center text-center">
+        <div class="w-14 h-14 rounded-full flex items-center justify-center mb-3.5" style="background:radial-gradient(circle,rgba(192,194,194,0.34),rgba(24,24,24,0.3));border:1px solid rgba(200,202,202,0.38);">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#C8CACA" stroke-width="1.9" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        </div>
+        <h2 class="text-lg font-semibold">Digite o PIN de acesso</h2>
+        <p class="text-[11px] mt-1" style="color:#B6B8B8;">Protegido por PBKDF2-HMAC-SHA256</p>
+        <div class="flex items-center gap-3.5 my-5">
+          ${[0,1,2,3].map(i => `<span class="w-3.5 h-3.5 rounded-full transition" style="${i < entered ? 'background:linear-gradient(135deg,#C8CACA,#7A7C7C);border:1.5px solid #C8CACA;box-shadow:0 0 10px rgba(200,202,202,0.5);' : 'background:#191A1A;border:1.5px solid #3C3E3E;'}"></span>`).join('')}
+        </div>
+        ${isSim ? `<button onclick="goSim('dashboard')" class="text-[10.5px] font-medium px-3 py-1 rounded-full spot-pill">Entrar direto (demo)</button>` : ''}
+      </div>
+      <div class="space-y-2.5 pb-1">
+        ${rows.map(r => `
+          <div class="flex justify-center gap-3.5">
+            ${r.map(k => !k ? `<div class="w-14 h-14"></div>` : `
+              <button ${isSim ? `onclick="tapPin('${k}')"` : ''} class="w-14 h-14 rounded-full flex items-center justify-center text-lg font-medium transition active:scale-95" style="background:${k==='⌫' ? '#121313' : '#161717'};border:1px solid #2A2B2B;color:${k==='⌫' ? '#B6B8B8' : '#F3F4F4'};">${k}</button>
+            `).join('')}
+          </div>`).join('')}
+        <p class="text-[9.5px] text-center pt-1" style="color:#909292;">WAS Keygen v1.2.0 • online + offline • sem token embutido</p>
+      </div>
+    </div>`;
+}
+
+function renderImport(isSim) {
+  const mode = isSim ? state.importMode : 'reverse';
+  const opts = [
+    { id: 'reverse', t: 'Do #2000 para baixo', s: 'Recomendado com PC', b: 'Padrão' },
+    { id: 'forward', t: 'Do #1 para cima', s: 'Mesma ordem do PC', b: '' },
+    { id: 'custom', t: 'Número específico', s: 'Escolha início (1 a 2000)', b: '' }
+  ];
+  return `
+    ${statusBar()}
+    <div class="px-4 pt-2.5 pb-5 h-[calc(100%-30px)] overflow-y-auto spot-scroll space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-semibold">Importar Lote</h2>
+          <p class="text-[11px]" style="color:#B6B8B8;">Offline WAS1 + Online Supabase</p>
+        </div>
+        <button ${isSim ? `onclick="goSim('lock')"` : ''} class="w-8 h-8 rounded-full flex items-center justify-center" style="background:#161717;border:1px solid #2A2B2B;color:#B6B8B8;">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        </button>
+      </div>
+      <div class="spot-card-glow p-3.5 space-y-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background:rgba(144,146,146,0.2);border:1px solid rgba(200,202,202,0.34);">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="#C8CACA" stroke-width="2"><path d="M12 3l8 4v5c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V7l8-4z"/></svg>
+          </div>
+          <div>
+            <div class="text-xs font-semibold">Cofre sem chaves embutidas</div>
+            <div class="text-[10.5px]" style="color:#C8CACA;">AES-256-GCM local</div>
+          </div>
+        </div>
+        <p class="text-[10.5px] leading-relaxed" style="color:#B6B8B8;">Selecione seu <strong>Keygen.exe</strong> oficial (SHA-256 verificado), <strong>WAS-A-SENDER-MENSAGENS.zip</strong> ou um <strong>.txt</strong> com as 2.000 chaves.</p>
+      </div>
+      <div class="spot-card p-3.5 space-y-2">
+        <div class="text-xs font-semibold">Ordem inicial de emissão</div>
+        ${opts.map(o => {
+          const sel = o.id === mode;
+          return `
+            <div ${isSim ? `onclick="state.importMode='${o.id}';renderSim();"` : ''} class="flex items-center gap-2.5 p-2.5 rounded-xl cursor-pointer" style="${sel ? 'background:rgba(144,146,146,0.18);border:1px solid rgba(200,202,202,0.36);' : 'background:#101010;border:1px solid #2A2B2B;'}">
+              <span class="w-4 h-4 rounded-full flex items-center justify-center shrink-0" style="border:2px solid ${sel ? '#C8CACA' : '#909292'};">${sel ? `<i class="w-2 h-2 rounded-full" style="background:#C8CACA;"></i>` : ''}</span>
+              <div class="flex-1 min-w-0">
+                <div class="text-[11.5px] font-medium truncate">${o.t}</div>
+                <div class="text-[10px] truncate" style="color:#909292;">${o.s}</div>
+              </div>
+              ${o.b ? `<span class="spot-badge-accent px-2 py-0.5 text-[9.5px] font-semibold">${o.b}</span>` : ''}
+            </div>`;
+        }).join('')}
+      </div>
+      <button ${isSim ? `onclick="showSimToast('Seletor SAF aberto: Keygen.exe / .zip / .txt');goSim('dashboard');"` : ''} class="spot-btn-primary w-full py-2.5 text-xs">Selecionar Keygen.exe / .txt / .zip</button>
+      <div class="spot-feature-glow p-3.5 text-center space-y-2">
+        <div class="text-xs font-semibold">Emitir Online sem Lote</div>
+        <p class="text-[10px]" style="color:#B6B8B8;">Planos Teste (7 dias), 1m, 3m, 6m e 12m direto via Supabase HTTPS.</p>
+        <button ${isSim ? `onclick="goSim('online')"` : ''} class="spot-btn-primary px-4 py-1.5 text-[11px]">Escolher plano online</button>
+      </div>
+    </div>`;
+}
+
+function renderDashboard(isSim) {
+  const latest = state.entries[0];
+  const ranges = ['7D','1M','6M','1A'];
+  const progress = Math.round((state.issuedCount / 2000) * 100);
+  return `
+    ${statusBar()}
+    <div class="px-4 pt-2 pb-20 h-[calc(100%-30px)] overflow-y-auto spot-scroll space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="text-lg font-bold leading-tight">WAS <span style="color:#B6B8B8;">Keygen</span></div>
+          <div class="text-[10.5px]" style="color:#B6B8B8;">Online + offline • Cofre AES-256</div>
+        </div>
+        <div class="flex gap-1.5">
+          <button ${isSim ? `onclick="goSim('settings')"` : ''} class="w-8 h-8 rounded-full flex items-center justify-center" style="background:#161717;border:1px solid #2A2B2B;color:#B6B8B8;">⚙</button>
+          <button ${isSim ? `onclick="goSim('lock')"` : ''} class="w-8 h-8 rounded-full flex items-center justify-center" style="background:#161717;border:1px solid #2A2B2B;color:#B6B8B8;">🔒</button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <span class="spot-pill-active px-3 py-1 text-[10.5px]">Offline</span>
+        <button ${isSim ? `onclick="goSim('online')"` : ''} class="spot-pill px-3 py-1 text-[10.5px]">Online</button>
+        <button ${isSim ? `onclick="goSim('import')"` : ''} class="spot-pill px-3 py-1 text-[10.5px]">Lote</button>
+        <span class="ml-auto spot-badge-ok px-2 py-0.5 text-[9.5px] font-semibold">SHA-256</span>
+      </div>
+
+      <div class="spot-card-glow p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px]" style="color:#B6B8B8;">Chaves restantes</span>
+          <span class="spot-pill-active px-2.5 py-0.5 text-[10px]">Próx. #${state.remaining} ↓</span>
+        </div>
+        <div class="text-[28px] font-bold leading-none tracking-tight">${state.remaining.toLocaleString('pt-BR')}</div>
+        <div class="h-1.5 w-full rounded-full overflow-hidden" style="background:#242626;">
+          <div class="h-full rounded-full" style="width:${Math.max(8, progress)}%;background:linear-gradient(90deg,#7A7C7C,#C8CACA);"></div>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <div class="rounded-xl p-2" style="background:rgba(16,16,16,0.65);border:1px solid #2A2B2B;">
+            <div class="text-[9.5px]" style="color:#909292;">Total</div>
+            <div class="text-xs font-bold">2.000</div>
+          </div>
+          <div class="rounded-xl p-2" style="background:rgba(16,16,16,0.65);border:1px solid #2A2B2B;">
+            <div class="text-[9.5px]" style="color:#909292;">Emitidas</div>
+            <div class="text-xs font-bold">${state.issuedCount}</div>
+          </div>
+          <div class="rounded-xl p-2" style="background:rgba(16,16,16,0.65);border:1px solid #2A2B2B;">
+            <div class="text-[9.5px]" style="color:#909292;">Ordem</div>
+            <div class="text-xs font-bold">#2000 ↓</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="spot-card p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold">Gerar chave offline</span>
+          <span class="text-[9.5px]" style="color:#C8CACA;">WAS1</span>
+        </div>
+        <input id="${isSim ? 'simNoteInput' : ''}" placeholder="Cliente / observação (ex.: Pix)" class="w-full h-9 px-3 rounded-full text-[11px] outline-none" style="background:#101010;border:1px solid #2A2B2B;color:#F3F4F4;" />
+        <button ${isSim ? `onclick="generateDemoKey()"` : ''} class="spot-btn-primary w-full py-2 text-[11.5px]">Gerar próxima chave (#${state.remaining})</button>
+      </div>
+
+      <div class="spot-card-glow p-3 space-y-2" style="border-color:rgba(200,202,202,0.34);">
+        <div class="flex items-center justify-between">
+          <span class="text-[9.5px] font-semibold tracking-wider" style="color:#C8CACA;">ÚLTIMA EMITIDA • #${latest.num}</span>
+          <span class="spot-badge-ok px-2 py-0.5 text-[9.5px] font-semibold">Emitida</span>
+        </div>
+        <div class="font-mono text-[11.5px] font-bold px-2.5 py-2 rounded-xl truncate" style="background:#101010;border:1px solid #3C3E3E;">${latest.key}</div>
+        <div class="flex gap-1.5">
+          <button ${isSim ? `onclick="showSimToast('Chave copiada!')"` : ''} class="flex-1 py-1.5 rounded-full text-[10px] font-medium" style="background:#161717;border:1px solid #3C3E3E;">Copiar</button>
+          <button ${isSim ? `onclick="showSimToast('Abrindo WhatsApp com mensagem pronta...')"` : ''} class="flex-1 py-1.5 rounded-full text-[10px] font-medium" style="background:#161717;border:1px solid rgba(61,213,152,0.35);color:#3DD598;">WhatsApp</button>
+          <button ${isSim ? `onclick="showSimToast('Menu de compartilhamento aberto.')"` : ''} class="flex-1 py-1.5 rounded-full text-[10px] font-medium" style="background:#161717;border:1px solid #3C3E3E;">Enviar</button>
+        </div>
+      </div>
+
+      <div class="spot-card p-3 space-y-2">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-[11.5px] font-semibold">Emissões</span>
+          <div class="flex gap-1">
+            ${ranges.map(r => `<button ${isSim ? `onclick="setChartRange('${r}')"` : ''} class="${state.chartRange === r ? 'spot-pill-active' : 'spot-pill'} px-2 py-0.5 text-[9.5px]">${r}</button>`).join('')}
+          </div>
+        </div>
+        ${buildAreaChartSvg(isSim ? state.chartRange : '6M', isSim ? state.chartSelectedIdx : 3, isSim)}
+      </div>
+
+      <div class="spot-feature-glow p-3.5 text-center space-y-2">
+        <div class="text-xs font-semibold">Licenças Online via Supabase</div>
+        <p class="text-[10px]" style="color:#B6B8B8;">Emita planos Teste, 1m, 3m, 6m ou 12m por HTTPS sem salvar o token.</p>
+        <button ${isSim ? `onclick="goSim('online')"` : ''} class="spot-btn-primary px-4 py-1.5 text-[11px]">Emitir licença online</button>
+      </div>
+    </div>
+    ${bottomNav('dashboard', isSim)}`;
+}
+
+function renderOnline(isSim) {
+  const selPlan = isSim ? state.selectedPlan : 'M1';
+  const curLabel = PLANS.find(p => p.code === selPlan)?.label || '1m';
+  return `
+    ${statusBar()}
+    <div class="px-4 pt-2 pb-20 h-[calc(100%-30px)] overflow-y-auto spot-scroll space-y-3">
+      <div>
+        <h2 class="text-lg font-bold">Licenças Online</h2>
+        <p class="text-[10.5px]" style="color:#B6B8B8;">Emissão direta via Supabase HTTPS</p>
+      </div>
+      <div class="spot-card-glow p-3 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <div class="text-xs font-semibold">Endpoint Supabase</div>
+          <span class="spot-badge-ok px-2 py-0.5 text-[9.5px] font-semibold">HTTPS OK</span>
+        </div>
+        <div class="font-mono text-[10px] truncate" style="color:#909292;">/functions/v1/license-admin</div>
+        <p class="text-[10px]" style="color:#B6B8B8;">O token administrativo é pedido a cada emissão e nunca é salvo no celular.</p>
+      </div>
+      <div class="spot-card p-3 space-y-2">
+        <div class="text-xs font-semibold">Selecione o plano</div>
+        ${PLANS.map(p => {
+          const sel = p.code === selPlan;
+          return `
+            <div ${isSim ? `onclick="state.selectedPlan='${p.code}';renderSim();"` : ''} class="flex items-center gap-2.5 px-2.5 py-2 rounded-xl cursor-pointer" style="${sel ? 'background:rgba(144,146,146,0.18);border:1px solid rgba(200,202,202,0.36);' : 'background:#101010;border:1px solid #2A2B2B;'}">
+              <span class="w-9 h-8 rounded-lg flex items-center justify-center text-[10.5px] font-bold" style="${sel ? 'background:rgba(200,202,202,0.28);color:#C8CACA;' : 'background:#1C1D1D;color:#B6B8B8;'}">${p.badge}</span>
+              <div class="flex-1 min-w-0">
+                <div class="text-[11.5px] font-semibold">Plano ${p.label}</div>
+                <div class="text-[9.5px] truncate" style="color:#909292;">${p.detail}</div>
+              </div>
+              <span class="font-mono text-[10px]" style="color:${sel ? '#C8CACA' : '#909292'};">${p.code}</span>
+            </div>`;
+        }).join('')}
+        <button ${isSim ? `onclick="state.onlineModal=true;renderSim();"` : ''} class="spot-btn-primary w-full py-2 text-[11.5px] mt-1">Autorizar emissão (${curLabel})</button>
+      </div>
+      <div class="spot-card-glow p-3 space-y-1.5" style="border-color:rgba(200,202,202,0.34);">
+        <div class="flex items-center justify-between">
+          <span class="text-[9.5px] font-semibold" style="color:#C8CACA;">ÚLTIMA LICENÇA ONLINE</span>
+          <span class="spot-badge-ok px-2 py-0.5 text-[9.5px] font-semibold">Plano ${state.onlineLast.plan}</span>
+        </div>
+        <div class="font-mono text-[11px] font-bold px-2.5 py-2 rounded-xl" style="background:#101010;border:1px solid #3C3E3E;">${state.onlineLast.key}</div>
+      </div>
+    </div>
+    ${isSim && state.onlineModal ? `
+      <div class="absolute inset-0 z-30 flex items-center justify-center p-4" style="background:rgba(0,0,0,0.68);backdrop-filter:blur(4px);">
+        <div class="w-full rounded-2xl p-4 space-y-3" style="background:#1C1D1D;border:1px solid #3C3E3E;">
+          <div class="text-sm font-semibold">Autorizar emissão online</div>
+          <p class="text-[10.5px]" style="color:#B6B8B8;">Digite o token administrativo (≥ 32 caracteres). Ele não será persistido.</p>
+          <input type="password" value="••••••••••••••••••••••••••••••••" class="w-full h-9 px-3 rounded-xl text-xs outline-none" style="background:#101010;border:1px solid #B6B8B8;color:#F3F4F4;" />
+          <div class="flex justify-end gap-2">
+            <button onclick="state.onlineModal=false;renderSim();" class="px-3 py-1.5 text-xs rounded-full" style="color:#B6B8B8;">Cancelar</button>
+            <button onclick="issueOnlineDemo()" class="spot-btn-primary px-4 py-1.5 text-xs">Emitir</button>
+          </div>
+        </div>
+      </div>` : ''}
+    ${bottomNav('online', isSim)}`;
+}
+
+function renderHistory(isSim) {
+  const filter = isSim ? state.historyFilter : 'Todas';
+  const q = isSim ? state.historySearch.trim().toLowerCase() : '';
+  const list = state.entries.filter(e => {
+    const fOk = filter === 'Todas' || (filter === 'Com nota' && e.note) || (filter === 'PC / Manual' && e.tag === 'pc') || (filter === 'Recentes' && e.tag === 'recent');
+    const qOk = !q || e.key.toLowerCase().includes(q) || e.note.toLowerCase().includes(q) || String(e.num).includes(q);
+    return fOk && qOk;
+  });
+  return `
+    ${statusBar()}
+    <div class="px-4 pt-2 pb-20 h-[calc(100%-30px)] overflow-y-auto spot-scroll space-y-2.5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold">Histórico</h2>
+          <p class="text-[10.5px]" style="color:#B6B8B8;">${list.length} de ${state.issuedCount} emitidas</p>
+        </div>
+        <span class="spot-badge-accent px-2.5 py-0.5 text-[10px] font-semibold">${state.issuedCount} chaves</span>
+      </div>
+      <input ${isSim ? `oninput="state.historySearch=this.value;renderSim();" value="${state.historySearch}"` : ''} placeholder="🔍  Buscar cliente, #número ou chave..." class="w-full h-9 px-3.5 rounded-full text-[11px] outline-none" style="background:#101010;border:1px solid #2A2B2B;color:#F3F4F4;" />
+      <div class="flex gap-1.5 overflow-x-auto spot-scroll">
+        ${['Todas','Recentes','Com nota','PC / Manual'].map(f => `<button ${isSim ? `onclick="state.historyFilter='${f}';renderSim();"` : ''} class="${f === filter ? 'spot-pill-active' : 'spot-pill'} px-2.5 py-1 text-[10px] whitespace-nowrap">${f}</button>`).join('')}
+      </div>
+      <div class="space-y-2">
+        ${list.map(e => `
+          <div ${isSim ? `onclick="showSimToast('Ações abertas para Chave #${e.num}')"` : ''} class="flex items-center gap-2.5 p-2.5 rounded-2xl cursor-pointer" style="background:#161717;border:1px solid #2A2B2B;">
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background:#1C1D1D;border:1px solid #3C3E3E;color:#C8CACA;">🔑</div>
+            <div class="flex-1 min-w-0">
+              <div class="text-[11.5px] font-medium truncate">${e.note || 'Sem observação'}</div>
+              <div class="font-mono text-[9.5px] truncate" style="color:#909292;">${e.key}</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-[11.5px] font-bold" style="color:#C8CACA;">#${e.num}</div>
+              <div class="text-[9.5px]" style="color:#909292;">${e.date.split(' ')[0]}</div>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>
+    ${bottomNav('history', isSim)}`;
+}
+
+function renderSettings(isSim) {
+  const sec = isSim ? state.secureScreen : true;
+  const wa = isSim ? state.waTpl : true;
+  return `
+    ${statusBar()}
+    <div class="px-4 pt-2 pb-20 h-[calc(100%-30px)] overflow-y-auto spot-scroll space-y-2.5">
+      <div>
+        <h2 class="text-lg font-bold">Ajustes</h2>
+        <p class="text-[10.5px]" style="color:#B6B8B8;">Ordem, backup, segurança e preferências</p>
+      </div>
+      <div class="spot-card p-3 space-y-2">
+        <div class="text-xs font-semibold">Ordem de emissão & PC</div>
+        <div class="text-[10px]" style="color:#C8CACA;">Do #2000 para baixo (evita colisão com o PC)</div>
+        ${settingItem('Alterar ordem / número inicial', '#2000 ↓', isSim)}
+        ${settingItem('Marcar faixa como emitida', 'Ex.: #1 até #50 do PC', isSim)}
+        ${settingItem('Marcar chave específica', 'Cole uma chave WAS1-...', isSim)}
+      </div>
+      <div class="spot-card p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold">Backup de emitidas</span>
+          <span class="spot-badge-ok px-2 py-0.5 text-[9.5px] font-semibold">SHA-256</span>
+        </div>
+        ${settingItem('Reimportar / trocar lote', 'Keygen.exe / .zip / .txt', isSim, 'import')}
+        ${settingItem('Exportar backup (.json)', 'Somente chaves emitidas', isSim)}
+        ${settingItem('Exportar lista legível (.txt)', 'Data, número e notas', isSim)}
+      </div>
+      <div class="spot-card p-3 space-y-2">
+        <div class="text-xs font-semibold">Segurança</div>
+        <div class="flex items-center justify-between py-1">
+          <div>
+            <div class="text-[11px] font-medium">Bloquear capturas (FLAG_SECURE)</div>
+            <div class="text-[9.5px]" style="color:#909292;">Recomendado</div>
+          </div>
+          <button ${isSim ? `onclick="state.secureScreen=!state.secureScreen;renderSim();"` : ''} class="w-9 h-5 rounded-full p-0.5 transition" style="background:${sec ? '#B6B8B8' : '#2A2B2B'};">
+            <span class="block w-4 h-4 rounded-full transition" style="background:${sec ? '#0D0D0D' : '#909292'};transform:translateX(${sec ? '16px' : '0'});"></span>
+          </button>
+        </div>
+        <div class="flex items-center justify-between py-1">
+          <div>
+            <div class="text-[11px] font-medium">Mensagem pronta no WhatsApp</div>
+            <div class="text-[9.5px]" style="color:#909292;">Incluir instruções</div>
+          </div>
+          <button ${isSim ? `onclick="state.waTpl=!state.waTpl;renderSim();"` : ''} class="w-9 h-5 rounded-full p-0.5 transition" style="background:${wa ? '#B6B8B8' : '#2A2B2B'};">
+            <span class="block w-4 h-4 rounded-full transition" style="background:${wa ? '#0D0D0D' : '#909292'};transform:translateX(${wa ? '16px' : '0'});"></span>
+          </button>
+        </div>
+      </div>
+      <div class="p-3 rounded-2xl flex items-center justify-between" style="background:#161717;border:1px solid rgba(110,43,53,0.5);">
+        <div>
+          <div class="text-[11px] font-semibold" style="color:#F28B8B;">Apagar lote e histórico</div>
+          <div class="text-[9.5px]" style="color:#909292;">Ação irreversível</div>
+        </div>
+        <span style="color:#F28B8B;">›</span>
+      </div>
+    </div>
+    ${bottomNav('settings', isSim)}`;
+}
+
+function settingItem(title, sub, isSim, jumpTo) {
+  const act = isSim ? (jumpTo ? `onclick="goSim('${jumpTo}')"` : `onclick="showSimToast('${title}')"`) : '';
+  return `
+    <div ${act} class="flex items-center justify-between py-1 cursor-pointer border-t border-[#2A2B2B]/70 first:border-t-0">
+      <div>
+        <div class="text-[11px] font-medium">${title}</div>
+        <div class="text-[9.5px]" style="color:#909292;">${sub}</div>
+      </div>
+      <span class="text-sm" style="color:#909292;">›</span>
+    </div>`;
+}
+
+function screenHtml(id, isSim) {
+  if (id === 'lock') return renderLock(isSim);
+  if (id === 'import') return renderImport(isSim);
+  if (id === 'online') return renderOnline(isSim);
+  if (id === 'history') return renderHistory(isSim);
+  if (id === 'settings') return renderSettings(isSim);
+  return renderDashboard(isSim);
+}
+
+function renderGallery() {
+  const mount = document.getElementById('galleryView');
+  mount.innerHTML = SCREENS.map(s => `
+    <div class="flex flex-col items-center gap-2.5">
+      <div class="phone-shell">
+        <div class="phone-screen">${screenHtml(s.id, false)}</div>
+      </div>
+      <div class="text-center">
+        <button onclick="openInSim('${s.id}')" class="text-sm font-semibold hover:underline">${s.title}</button>
+        <div class="text-xs text-[var(--muted-foreground)]">${s.subtitle}</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderSim() {
+  document.getElementById('simMount').innerHTML = `
+    <div class="phone-shell">
+      <div class="phone-screen">${screenHtml(state.simScreen, true)}</div>
+    </div>`;
+  document.getElementById('simJumpBtns').innerHTML = SCREENS.map(s => {
+    const active = s.id === state.simScreen;
+    return `<button onclick="goSim('${s.id}')" class="px-2.5 py-2 rounded-xl text-xs font-medium text-left border transition ${active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-[var(--background)] border-[var(--border)] text-[var(--foreground)]'}">${s.title}</button>`;
+  }).join('');
+}
+
+function setMode(m) {
+  state.mode = m;
+  document.getElementById('galleryView').classList.toggle('hidden', m !== 'gallery');
+  document.getElementById('simView').classList.toggle('hidden', m !== 'sim');
+  const gb = document.getElementById('modeGalleryBtn');
+  const sb = document.getElementById('modeSimBtn');
+  gb.className = m === 'gallery'
+    ? 'px-3.5 py-1.5 rounded-full text-xs font-semibold transition bg-[var(--primary)] text-[var(--primary-foreground)]'
+    : 'px-3.5 py-1.5 rounded-full text-xs font-semibold transition text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+  sb.className = m === 'sim'
+    ? 'px-3.5 py-1.5 rounded-full text-xs font-semibold transition bg-[var(--primary)] text-[var(--primary-foreground)]'
+    : 'px-3.5 py-1.5 rounded-full text-xs font-semibold transition text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+  if (m === 'sim') renderSim();
+}
+
+function openInSim(id) { state.simScreen = id; setMode('sim'); }
+function goSim(id) { state.simScreen = id; renderSim(); }
+
+function tapPin(k) {
+  if (k === '⌫') state.pinEntered = state.pinEntered.slice(0, -1);
+  else if (state.pinEntered.length < 4) state.pinEntered += k;
+  renderSim();
+  if (state.pinEntered.length === 4) {
+    setTimeout(() => { state.pinEntered = ''; goSim('dashboard'); showSimToast('PIN verificado! Cofre desbloqueado.'); }, 240);
+  }
+}
+
+function setChartRange(r) {
+  state.chartRange = r;
+  state.chartSelectedIdx = Math.floor(CHART_DATA[r].length / 2);
+  renderSim();
+}
+
+function selectChartPoint(i) { state.chartSelectedIdx = i; renderSim(); }
+
+function generateDemoKey() {
+  const input = document.getElementById('simNoteInput');
+  const note = input ? input.value.trim() : '';
+  const hex = () => Math.floor(Math.random() * 65536).toString(16).toUpperCase().padStart(4, '0');
+  const num = state.remaining;
+  const key = `WAS1-${hex()}-${hex()}-${hex()}-${hex()}`;
+  state.entries.unshift({ num, key, note: note || 'Cliente Demo', date: '19/12 23:25', tag: 'recent' });
+  state.remaining -= 1;
+  state.issuedCount += 1;
+  renderSim();
+  showSimToast(`Chave #${num} emitida com sucesso!`);
+}
+
+function issueOnlineDemo() {
+  const alpha = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const seg = () => Array.from({ length: 4 }, () => alpha[Math.floor(Math.random() * alpha.length)]).join('');
+  const plan = PLANS.find(p => p.code === state.selectedPlan);
+  state.onlineLast = { key: `WAS-${plan.code}-${seg()}-${seg()}-${seg()}`, plan: plan.label };
+  state.onlineModal = false;
+  renderSim();
+  showSimToast(`Licença ${plan.label} registrada no Supabase (demo).`);
+}
+
+let toastTimer;
+function showSimToast(msg) {
+  const el = document.getElementById('simToast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+}
+
+renderGallery();
+</script>
+</body>
+</html>

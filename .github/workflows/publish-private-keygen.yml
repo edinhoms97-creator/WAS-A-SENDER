@@ -1,0 +1,106 @@
+name: Disponibilizar Keygen online como Artifact privado
+on:
+  push:
+    branches: [arena/f7f0ef3b-was-a-sender]
+    paths:
+      - .github/workflows/publish-private-keygen.yml
+      - windows/Keygen.cs
+      - windows/LicenseApiClient.cs
+      - windows/build-online-keygen.ps1
+      - windows/test-online-keygen.ps1
+      - supabase/scripts/smoke_test.py
+  workflow_dispatch:
+    inputs:
+      run_live_smoke:
+        description: Executar smoke test que emite, ativa e revoga licenças no Supabase configurado
+        required: false
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  private-keygen:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      WAS_LICENSE_SUPABASE_URL: ${{ vars.WAS_LICENSE_SUPABASE_URL }}
+      WAS_LICENSE_SUPABASE_ANON_KEY: ${{ vars.WAS_LICENSE_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/f7f0ef3b-was-a-sender
+      - uses: actions/download-artifact@v4
+        with:
+          name: WAS-A-SENDER-MENSAGENS
+          path: ${{ runner.temp }}/base-package
+          github-token: ${{ github.token }}
+          run-id: 49673743809
+      - name: Validar configuração privada
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $issues = @()
+          foreach ($name in @('WAS_LICENSE_SUPABASE_URL','WAS_LICENSE_SUPABASE_ANON_KEY')) {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) { $issues += "$name ausente" }
+          }
+          if ($issues.Count -gt 0) {
+            $message = $issues -join '; '
+            Write-Host ("::error title=Configuração pública::" + $message)
+            throw $message
+          }
+      - name: Compilar Keygen privado e testar lote, planos e API mock
+        shell: powershell
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'base-package/WAS-A-SENDER-MENSAGENS.zip'
+          $out = Join-Path $env:RUNNER_TEMP 'keygen-private'
+          & ./windows/build-online-keygen.ps1 -BaseZip $zip -OutDir $out
+          if ($LASTEXITCODE -ne 0) { throw 'Build do Keygen privado falhou.' }
+          & ./windows/test-online-keygen.ps1 -KeygenPath (Join-Path $out 'Keygen.exe')
+          if ($LASTEXITCODE -ne 0) { throw 'Testes do Keygen privado falharam.' }
+          if (!(Test-Path -LiteralPath (Join-Path $out 'license-api.json'))) { throw 'A configuração Supabase pública não foi incluída.' }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Smoke test real no Supabase antes do Artifact (opcional)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_live_smoke == true }}
+        shell: pwsh
+        env:
+          LICENSE_ADMIN_TOKEN: ${{ secrets.WAS_LICENSE_ADMIN_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:LICENSE_ADMIN_TOKEN) -or $env:LICENSE_ADMIN_TOKEN.Length -lt 32) { throw 'WAS_LICENSE_ADMIN_TOKEN ausente ou inválido para o smoke opcional.' }
+          Write-Host ("::add-mask::" + $env:LICENSE_ADMIN_TOKEN)
+          $output = @(& python supabase/scripts/smoke_test.py 2>&1)
+          $exitCode = $LASTEXITCODE
+          foreach ($line in $output) { Write-Host $line.ToString() }
+          if ($exitCode -ne 0) {
+            $detail = (@($output | ForEach-Object { $_.ToString() }) -join ' | ')
+            $detail = $detail.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Host ("::error title=Supabase smoke::" + $detail)
+            throw "Smoke test real do Supabase falhou (exit=$exitCode)."
+          }
+      - name: Anexar pacote Keygen como Artifact do Actions
+        id: keygen-artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WAS-A-SENDER-KEYGEN-ONLINE-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/keygen-private/WAS-A-SENDER-KEYGEN-ONLINE.zip
+            ${{ runner.temp }}/keygen-private/WAS-A-SENDER-KEYGEN-ONLINE.zip.sha256
+          if-no-files-found: error
+          retention-days: 30
+      - name: Registrar link e SHA-256 no resumo do run
+        shell: pwsh
+        env:
+          ARTIFACT_URL: ${{ steps.keygen-artifact.outputs.artifact-url }}
+          SHA_FILE: ${{ runner.temp }}/keygen-private/WAS-A-SENDER-KEYGEN-ONLINE.zip.sha256
+        run: |
+          $sha = (Get-Content -LiteralPath $env:SHA_FILE -Raw).Trim()
+          "Artifact: $env:ARTIFACT_URL" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "SHA-256: $sha" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "Retenção: 30 dias" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+      - name: Limpar Keygen e lote privado do runner
+        if: always()
+        shell: pwsh
+        run: Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'keygen-private'), (Join-Path $env:RUNNER_TEMP 'base-package') -Recurse -Force -ErrorAction SilentlyContinue
