@@ -95,7 +95,7 @@ public static class OnlineKeygenTest {
       Assert(first.StartsWith("WAS1-") && second.StartsWith("WAS1-") && first != second, "legacy sequential key generation");
 
       string[] expectedCodes = { "T7", "M1", "M3", "M6", "M12" };
-      string[] expectedTerms = { "7 dias", "1 mês", "3 meses", "6 meses", "12 meses" };
+      string[] expectedTerms = { "7 dias", "1 m\u00eas", "3 meses", "6 meses", "12 meses" };
       string[] labels = OnlineLicensePlans.Labels;
       Assert(labels.Length == expectedCodes.Length, "all five plan labels are available");
       for (int i = 0; i < labels.Length; i++) {
@@ -141,7 +141,7 @@ public static class OnlineKeygenTest {
 '@ | Set-Content -LiteralPath $source -Encoding utf8
 
 try {
-    $compile = & $csc /nologo /target:exe /utf8output /codepage:65001 /platform:x86 "/out:$exe" /reference:System.dll /reference:System.Core.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Security.dll /reference:System.Web.Extensions.dll "/reference:$KeygenPath" $source 2>&1
+    $compile = & $csc /nologo /target:exe /utf8output /platform:x86 "/out:$exe" /reference:System.dll /reference:System.Core.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Security.dll /reference:System.Web.Extensions.dll "/reference:$KeygenPath" $source 2>&1
     if ($LASTEXITCODE -ne 0) {
         $compile | ForEach-Object { Write-Host ("::error title=Compilação teste Keygen::$_") }
         throw 'Não foi possível compilar o teste do Keygen.'
