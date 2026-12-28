@@ -147,8 +147,17 @@ try {
         throw 'Não foi possível compilar o teste do Keygen.'
     }
     Push-Location -LiteralPath $dir
-    try { & $exe $KeygenPath $used; $rc = $LASTEXITCODE } finally { Pop-Location }
-    if ($rc -ne 0) { throw "Teste do Keygen falhou (exit=$rc)." }
+    try { $testOutput = @(& $exe $KeygenPath $used 2>&1); $rc = $LASTEXITCODE } finally { Pop-Location }
+    if ($rc -ne 0) {
+        $detail = (@($testOutput | ForEach-Object { $_.ToString() } | Where-Object { $_ -match '^ONLINE_KEYGEN_TEST_FAILED ' }) -join ' | ')
+        if ([string]::IsNullOrWhiteSpace($detail)) { $detail = 'O processo de teste encerrou sem diagnóstico textual.' }
+        $detail = $detail.Replace('mock-admin-token-not-a-production-secret', '[redacted]')
+        $detail = $detail.Replace('test-public-key', '[public-test-key]')
+        $detail = $detail.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+        Write-Host ("::error title=Diagnóstico teste Keygen::" + $detail)
+        throw "Teste do Keygen falhou (exit=$rc)."
+    }
+    foreach ($line in $testOutput) { Write-Host $line.ToString() }
 } finally {
     Remove-Item -LiteralPath $exe, $source, $used -Force -ErrorAction SilentlyContinue
     if ($hadUrlEnv) { $env:WAS_LICENSE_SUPABASE_URL = $oldUrlEnv } else { Remove-Item Env:WAS_LICENSE_SUPABASE_URL -ErrorAction SilentlyContinue }
