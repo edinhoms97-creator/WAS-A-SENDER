@@ -1,5 +1,24 @@
 $ErrorActionPreference = 'Stop'
 trap { Write-Host ('::error title=Tema visual::' + $_.Exception.Message); throw }
+
+# The visual workflow creates redistributable Desktop builds, so the online endpoint
+# must be configured before any build work starts. WAS1 runtime activation remains offline.
+$apiUrl = ([string]$env:WAS_LICENSE_SUPABASE_URL).Trim().TrimEnd('/')
+$apiAnon = ([string]$env:WAS_LICENSE_SUPABASE_ANON_KEY).Trim()
+$hasApiUrl = -not [string]::IsNullOrWhiteSpace($apiUrl)
+$hasApiAnon = -not [string]::IsNullOrWhiteSpace($apiAnon)
+if ($hasApiUrl -ne $hasApiAnon) {
+  throw 'Defina WAS_LICENSE_SUPABASE_URL e WAS_LICENSE_SUPABASE_ANON_KEY juntos.'
+}
+if (-not $hasApiUrl) {
+  throw 'Build Desktop online bloqueado: configure WAS_LICENSE_SUPABASE_URL e WAS_LICENSE_SUPABASE_ANON_KEY. A compatibilidade WAS1 offline é mantida no runtime.'
+}
+$expectedApiUrl = 'https://knwyyngxbjeuxauzibcg.supabase.co'
+try { $apiUri = [Uri]$apiUrl } catch { throw 'WAS_LICENSE_SUPABASE_URL deve ser a URL HTTPS válida do projeto de licenças.' }
+if ($apiUrl -ine $expectedApiUrl -or $apiUri.Scheme -ne 'https' -or $apiUri.Host -ine 'knwyyngxbjeuxauzibcg.supabase.co' -or !$apiUri.IsDefaultPort -or $apiUri.AbsolutePath -ne '/' -or $apiUri.Query -or $apiUri.Fragment) {
+  throw 'WAS_LICENSE_SUPABASE_URL deve apontar para https://knwyyngxbjeuxauzibcg.supabase.co.'
+}
+
 $root = Join-Path $env:RUNNER_TEMP 'was-release'
 if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }
 $zip = Join-Path $env:RUNNER_TEMP 'download/WAS-A-SENDER-MENSAGENS.zip'
@@ -104,20 +123,19 @@ Remove-Item -LiteralPath $gateBuildDir -Recurse -Force -ErrorAction SilentlyCont
 Write-Host '::notice title=WasLicensing::DLL recompilado como assembly WasLicensing; legado offline de 2.000 chaves preservado e novos planos Supabase habilitados.'
 
 # Configuração pública do endpoint (URL/anon key não autorizam a emissão de chaves).
-$apiUrl = $env:WAS_LICENSE_SUPABASE_URL
-$apiAnon = $env:WAS_LICENSE_SUPABASE_ANON_KEY
-if ((-not [string]::IsNullOrWhiteSpace($apiUrl)) -xor (-not [string]::IsNullOrWhiteSpace($apiAnon))) {
-  throw 'Defina WAS_LICENSE_SUPABASE_URL e WAS_LICENSE_SUPABASE_ANON_KEY juntos.'
-}
+# Public endpoint config: this is a public anon key, never the administrative token.
 $apiConfig = Join-Path $app 'license-api.json'
-if (-not [string]::IsNullOrWhiteSpace($apiUrl)) {
-  $apiUri = [Uri]$apiUrl
-  if ($apiUri.Scheme -ne 'https' -or $apiUri.Host -notmatch '\.supabase\.co$') { throw 'WAS_LICENSE_SUPABASE_URL deve ser a URL HTTPS do projeto Supabase.' }
-  $apiJson = @{ supabaseUrl = $apiUrl.TrimEnd('/'); anonKey = $apiAnon } | ConvertTo-Json -Compress
-  [IO.File]::WriteAllText($apiConfig, $apiJson, [Text.UTF8Encoding]::new($false))
-} else {
-  Remove-Item -LiteralPath $apiConfig -Force -ErrorAction SilentlyContinue
+$apiJson = @{ supabaseUrl = $apiUrl; anonKey = $apiAnon } | ConvertTo-Json -Compress
+[IO.File]::WriteAllText($apiConfig, $apiJson, [Text.UTF8Encoding]::new($false))
+try {
+  $writtenApiConfig = Get-Content -LiteralPath $apiConfig -Raw -Encoding UTF8 | ConvertFrom-Json
+} catch {
+  throw 'Não foi possível validar o license-api.json criado para o cliente Desktop.'
 }
+if ($writtenApiConfig.supabaseUrl -ine $expectedApiUrl -or [string]::IsNullOrWhiteSpace([string]$writtenApiConfig.anonKey)) {
+  throw 'license-api.json está ausente/incompleto ou não aponta para o projeto Supabase de licenças esperado.'
+}
+Write-Host '::notice title=OnlineLicenseConfig::license-api.json validado para project_ref=knwyyngxbjeuxauzibcg; anon key presente (valor não registrado).'
 
 # 3b. Recompila WasSavedMessages.dll (suporte a salvar/abrir todas as mensagens preenchidas .wasmsg)
 $csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"

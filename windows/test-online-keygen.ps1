@@ -95,8 +95,13 @@ public static class OnlineKeygenTest {
       Assert(first.StartsWith("WAS1-") && second.StartsWith("WAS1-") && first != second, "legacy sequential key generation");
 
       string[] expectedCodes = { "T7", "M1", "M3", "M6", "M12" };
+      string[] expectedTerms = { "7 dias", "1 mês", "3 meses", "6 meses", "12 meses" };
       string[] labels = OnlineLicensePlans.Labels;
-      Assert(labels.Length == expectedCodes.Length && labels[0] == "Teste", "trial label remains mapped to T7");
+      Assert(labels.Length == expectedCodes.Length, "all five plan labels are available");
+      for (int i = 0; i < labels.Length; i++) {
+        Assert(labels[i].Contains(expectedCodes[i]) && labels[i].Contains(expectedTerms[i]) && !labels[i].Contains("Teste"),
+          expectedCodes[i] + " label states its duration and needs no separate test marking");
+      }
       bool invalidIndexRejected = false;
       try { OnlineLicensePlans.CodeAt(-1); } catch (InvalidOperationException) { invalidIndexRejected = true; }
       Assert(invalidIndexRejected, "invalid plan selection rejected");
@@ -110,6 +115,13 @@ public static class OnlineKeygenTest {
           LicenseIssueResponse online = LicenseApiClient.Generate(AppDomain.CurrentDomain.BaseDirectory, code, adminToken);
           string expectedKey = "WAS-" + code + "-ABCDE-FGHJK-MNPQR-STUVW";
           Assert(online.Key == expectedKey, code + " returns exactly one server-issued key");
+          Assert(OnlineLicensePlans.IsValidIssuedKey(online.Key, code), code + " key format matches Desktop parser");
+          Assert(!OnlineLicensePlans.IsValidIssuedKey(online.Key, code == "T7" ? "M1" : "T7"), code + " key cannot be used as a different plan");
+          if (code == "T7") {
+            Assert(!OnlineLicensePlans.IsValidIssuedKey("WAS-T7-ABCDE-FGHJK-MNPQR-STUV", "T7"), "T7 short payload is rejected");
+            Assert(!OnlineLicensePlans.IsValidIssuedKey("WAS-T7-ABCDE-FGHJK-MNPQR-STUVO", "T7"), "T7 ambiguous O character is rejected");
+            Assert(OnlineLicensePlans.IsValidIssuedKey("WAS-T7-ABCD-EFGH-JKMN-PQRS-TUVW", "T7"), "T7 separators are cosmetic like the Desktop parser");
+          }
           Assert(online.PlanCode == code && online.Status == "issued" && online.ExpirationPolicy == "first_activation", code + " issue response");
           Assert(server.AdminHeader == adminToken, code + " admin token header");
           Assert(server.RequestCount == 1, code + " performs one issue request per generation");

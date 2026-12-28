@@ -30,16 +30,22 @@ $keys = @(Get-Content -LiteralPath $keysPath -Encoding UTF8 | Where-Object { ![s
 if ($keys.Count -ne 2000 -or @($keys | Select-Object -Unique).Count -ne 2000) { throw 'O lote WAS1 original está vazio, incompleto ou contém duplicatas.' }
 if (@($keys | Where-Object { $_ -notmatch '^WAS1-(?:[0-9A-F]{4}-){7}[0-9A-F]{4}$' }).Count -gt 0) { throw 'Formato inesperado no lote legado; conteúdo não será exibido.' }
 
-$apiUrl = $env:WAS_LICENSE_SUPABASE_URL
-$apiAnon = $env:WAS_LICENSE_SUPABASE_ANON_KEY
-if ((-not [string]::IsNullOrWhiteSpace($apiUrl)) -xor (-not [string]::IsNullOrWhiteSpace($apiAnon))) {
-    throw 'Defina WAS_LICENSE_SUPABASE_URL e WAS_LICENSE_SUPABASE_ANON_KEY juntos.'
+$apiUrl = ([string]$env:WAS_LICENSE_SUPABASE_URL).Trim().TrimEnd('/')
+$apiAnon = ([string]$env:WAS_LICENSE_SUPABASE_ANON_KEY).Trim()
+if ([string]::IsNullOrWhiteSpace($apiUrl) -or [string]::IsNullOrWhiteSpace($apiAnon)) {
+    throw 'Build do Keygen online bloqueado: configure WAS_LICENSE_SUPABASE_URL e WAS_LICENSE_SUPABASE_ANON_KEY.'
 }
-if (-not [string]::IsNullOrWhiteSpace($apiUrl)) {
-    $uri = [Uri]$apiUrl
-    if ($uri.Scheme -ne 'https' -or $uri.Host -notmatch '\.supabase\.co$') { throw 'WAS_LICENSE_SUPABASE_URL deve ser a URL HTTPS do projeto Supabase.' }
-    $config = @{ supabaseUrl = $apiUrl.TrimEnd('/'); anonKey = $apiAnon } | ConvertTo-Json -Compress
-    [IO.File]::WriteAllText((Join-Path $OutDir 'license-api.json'), $config, [Text.UTF8Encoding]::new($false))
+$expectedApiUrl = 'https://knwyyngxbjeuxauzibcg.supabase.co'
+try { $apiUri = [Uri]$apiUrl } catch { throw 'WAS_LICENSE_SUPABASE_URL deve ser a URL HTTPS válida do projeto de licenças.' }
+if ($apiUrl -ine $expectedApiUrl -or $apiUri.Scheme -ne 'https' -or $apiUri.Host -ine 'knwyyngxbjeuxauzibcg.supabase.co' -or !$apiUri.IsDefaultPort -or $apiUri.AbsolutePath -ne '/' -or $apiUri.Query -or $apiUri.Fragment) {
+    throw 'WAS_LICENSE_SUPABASE_URL deve apontar para https://knwyyngxbjeuxauzibcg.supabase.co.'
+}
+$config = @{ supabaseUrl = $apiUrl; anonKey = $apiAnon } | ConvertTo-Json -Compress
+[IO.File]::WriteAllText((Join-Path $OutDir 'license-api.json'), $config, [Text.UTF8Encoding]::new($false))
+try { $writtenConfig = Get-Content -LiteralPath (Join-Path $OutDir 'license-api.json') -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop }
+catch { throw 'Não foi possível validar o license-api.json do Keygen privado.' }
+if ($writtenConfig.supabaseUrl -ine $expectedApiUrl -or [string]::IsNullOrWhiteSpace([string]$writtenConfig.anonKey)) {
+    throw 'license-api.json do Keygen privado está ausente/incompleto ou aponta para o projeto errado.'
 }
 
 $csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
@@ -63,14 +69,14 @@ if (Test-Path -LiteralPath (Join-Path $OutDir 'license-api.json')) {
     $files += Join-Path $OutDir 'license-api.json'
     Write-Host '::notice title=APIKeygen::Configuração pública de URL e anon key incluída; token administrativo continua sendo solicitado em tempo de execução.'
 } else {
-    Write-Host '::warning::Sem variáveis do Supabase, o binário pode ser testado offline, mas não pode emitir licenças online.'
+    throw 'Pacote do Keygen privado bloqueado: license-api.json ausente; geração online não estaria funcional.'
 }
 $readme = Join-Path $OutDir 'LEIA-ME-Keygen.txt'
 @'
 WAS A SENDER — KEYGEN ONLINE (PRIVADO)
 
 1. Mantenha este Keygen apenas com o administrador. Ele também preserva o lote WAS1 legado para compatibilidade com a versão Android.
-2. Cada clique em “Licença online” emite uma chave para o plano selecionado. Selecione Teste (7 dias), 1, 3, 6 ou 12 meses; “Teste” envia o código interno T7. Os prefixos são WAS-T7, WAS-M1, WAS-M3, WAS-M6 e WAS-M12.
+2. Cada clique em “Licença online” emite uma chave para o plano selecionado. Selecione T7 · 7 dias, M1 · 1 mês, M3 · 3 meses, M6 · 6 meses ou M12 · 12 meses. O próprio prefixo da chave define o plano e a validade; não há marcação de teste nem ajuste manual de duração.
 3. A validade começa na primeira ativação online do cliente. Na geração, o status é “issued”; após ativação, o Supabase salva o início, a expiração exata e o status.
 4. Informe o token administrativo de pelo menos 32 caracteres quando solicitado. Ele deve ser o mesmo valor configurado como secret LICENSE_ADMIN_TOKEN no Supabase. O token não é salvo nem incluído no arquivo.
 5. A URL do projeto e a anon/publishable key ficam em license-api.json; esses valores são públicos. Nunca substitua o token administrativo por uma chave anon.

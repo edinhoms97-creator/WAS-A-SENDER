@@ -126,6 +126,13 @@ namespace WasLicensing {
             }
         }
 
+        private static string PreserveUnreadableState() {
+            if (!File.Exists(StatePath)) return null;
+            string recoveryPath = StatePath + ".unreadable-" + Guid.NewGuid().ToString("N") + ".bak";
+            File.Move(StatePath, recoveryPath);
+            return recoveryPath;
+        }
+
         private static void Save(State state) {
             Directory.CreateDirectory(DirectoryName);
             byte[] bytes;
@@ -279,19 +286,39 @@ namespace WasLicensing {
         public static bool EnsureActivated() {
             lock (Sync) {
                 State state;
+                string activationHint = "";
                 try {
                     state = Load();
+                } catch (Exception readError) {
+                    try {
+                        string recoveryPath = PreserveUnreadableState();
+                        state = new State();
+                        if (!String.IsNullOrEmpty(recoveryPath)) {
+                            activationHint = "Falha ao ler o estado local (" + readError.GetType().Name + "). Cópia preservada como "
+                                + Path.GetFileName(recoveryPath) + ". Reativar WAS1 inicia novo prazo de 30 dias; para manter a validade anterior, cancele e contate o suporte.";
+                        }
+                    } catch (Exception recoveryError) {
+                        MessageBox.Show(
+                            "Não foi possível recuperar o estado local (" + readError.GetType().Name
+                                + "; " + recoveryError.GetType().Name + "). O arquivo original foi mantido."
+                                + Environment.NewLine + "Contate o suporte antes de apagar license.dat.",
+                            "WAS A SENDER", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        return false;
+                    }
+                }
+
+                try {
                     var now = DateTime.UtcNow;
                     if (state.Online && !String.IsNullOrEmpty(state.Hash)) {
                         LicenseCheckResponse check;
                         string onlineMessage;
                         if (ValidateOnlineState(state, out check, out onlineMessage)) return true;
-                        // A server outage is fail-closed (selected policy); expired/revoked keys may be replaced.
                         if (onlineMessage.StartsWith("Não foi possível", StringComparison.Ordinal)) {
+                            activationHint = "A licença online salva não pôde ser confirmada. Insira uma chave WAS1 local já emitida para usar offline; chaves online continuam exigindo internet.";
+                        } else {
                             MessageBox.Show(onlineMessage, "WAS A SENDER", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                            return false;
+                            activationHint = "A licença anterior não foi aceita. Insira outra chave válida.";
                         }
-                        MessageBox.Show(onlineMessage, "WAS A SENDER", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     } else {
                         if (ValidLegacy(state, now)) { state.LastUtc = now; Save(state); return true; }
                         if (!String.IsNullOrEmpty(state.Hash) && !state.Online && now < state.LastUtc) {
@@ -299,17 +326,23 @@ namespace WasLicensing {
                             return false;
                         }
                     }
-                } catch (Exception) {
-                    MessageBox.Show("Não foi possível ler a licença local.", "WAS A SENDER");
+                } catch (Exception validationError) {
+                    MessageBox.Show(
+                        "Não foi possível validar o estado local (" + validationError.GetType().Name + "). "
+                            + "Confira se o WasLicensing.dll contém o manifesto WAS1 e se a pasta LocalAppData permite gravação.",
+                        "WAS A SENDER", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return false;
                 }
 
+                string prompt = String.IsNullOrEmpty(activationHint)
+                    ? "Digite sua chave de acesso.\r\nWAS1 funciona offline; chaves online exigem internet."
+                    : activationHint + "\r\nDigite uma chave de acesso válida.";
                 using (var form = new Form { Text = "Ativar WAS A SENDER", StartPosition = FormStartPosition.CenterScreen,
-                    ClientSize = new Size(460, 150), FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false })
-                using (var label = new Label { Text = "Digite sua chave de acesso:", Left = 20, Top = 18, Width = 420 })
-                using (var input = new TextBox { Left = 20, Top = 46, Width = 420 })
-                using (var activate = new Button { Text = "Ativar", Left = 280, Top = 88, Width = 75, BackColor = Color.Black, ForeColor = Color.White, FlatStyle = FlatStyle.Flat })
-                using (var cancel = new Button { Text = "Cancelar", Left = 365, Top = 88, Width = 75, DialogResult = DialogResult.Cancel }) {
+                    ClientSize = new Size(500, 210), FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false })
+                using (var label = new Label { Text = prompt, Left = 20, Top = 14, Width = 460, Height = 84, AutoSize = false })
+                using (var input = new TextBox { Left = 20, Top = 106, Width = 460 })
+                using (var activate = new Button { Text = "Ativar", Left = 320, Top = 156, Width = 75, BackColor = Color.Black, ForeColor = Color.White, FlatStyle = FlatStyle.Flat })
+                using (var cancel = new Button { Text = "Cancelar", Left = 405, Top = 156, Width = 75, DialogResult = DialogResult.Cancel }) {
                     form.Controls.AddRange(new Control[] { label, input, activate, cancel });
                     form.AcceptButton = activate;
                     form.CancelButton = cancel;

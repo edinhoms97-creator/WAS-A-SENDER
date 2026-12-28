@@ -1605,7 +1605,7 @@ namespace WasVisual {
                         using (Pen ppen = new Pen(WasPalette.BorderStrong, 1f)) g.DrawPath(ppen, pp);
                     }
                     using (Font fp = WasPalette.FontUI(7.8f, FontStyle.Bold)) {
-                        TextRenderer.DrawText(g, "Licença 30 dias", fp, pillRect, WasPalette.OliveText, cf);
+                        TextRenderer.DrawText(g, "Online / WAS1", fp, pillRect, WasPalette.OliveText, cf);
                     }
 
                     // Divisórias
@@ -1616,7 +1616,7 @@ namespace WasVisual {
 
                     // Textos auxiliares da coluna esquerda
                     using (Font fh = WasPalette.FontUI(8.0f, FontStyle.Regular)) {
-                        TextRenderer.DrawText(g, "Cole ou digite a chave no formato WAS1-XXXX...", fh, new Rectangle(42, 131, 366, 18), WasPalette.TextMuted, lf);
+                        TextRenderer.DrawText(g, "Online: WAS-T7/M1/M3/M6/M12  •  legado: WAS1", fh, new Rectangle(42, 131, 366, 18), WasPalette.TextMuted, lf);
                     }
                     using (GraphicsPath ip = WasPalette.RoundedRect(inputBoxRect, 8)) {
                         using (SolidBrush ib = new SolidBrush(WasPalette.BgInput)) g.FillPath(ib, ip);
@@ -1624,7 +1624,7 @@ namespace WasVisual {
                         using (Pen ipen = new Pen(bcol, 1f)) g.DrawPath(ipen, ip);
                     }
                     using (Font fn = WasPalette.FontUI(7.6f, FontStyle.Regular)) {
-                        TextRenderer.DrawText(g, "Validada localmente (offline) via proteção DPAPI do Windows.", fn, new Rectangle(42, 205, 366, 17), WasPalette.TextMuted, lf);
+                        TextRenderer.DrawText(g, "Online: Supabase por inicialização. WAS1 legado: DPAPI offline.", fn, new Rectangle(42, 205, 366, 17), WasPalette.TextMuted, lf);
                     }
 
                     // Título acima do QR Code

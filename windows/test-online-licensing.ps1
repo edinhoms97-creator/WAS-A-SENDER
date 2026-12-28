@@ -8,8 +8,27 @@ $csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
 $source = Join-Path $env:RUNNER_TEMP 'OnlineLicenseGateTest.cs'
 $exe = Join-Path $app 'OnlineLicenseGateTest.exe'
 $config = Join-Path $app 'license-api.json'
+$expectedSupabaseUrl = 'https://knwyyngxbjeuxauzibcg.supabase.co'
+if (!(Test-Path -LiteralPath $config -PathType Leaf)) { throw 'license-api.json ausente no build Desktop.' }
+try {
+  $buildApiConfig = Get-Content -LiteralPath $config -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop
+} catch {
+  throw 'license-api.json do build Desktop não é JSON válido.'
+}
+$buildUrl = ([string]$buildApiConfig.supabaseUrl).Trim().TrimEnd('/')
+$buildAnon = ([string]$buildApiConfig.anonKey).Trim()
+$workflowUrl = ([string]$env:WAS_LICENSE_SUPABASE_URL).Trim().TrimEnd('/')
+$workflowAnon = ([string]$env:WAS_LICENSE_SUPABASE_ANON_KEY).Trim()
+if ($buildUrl -ine $expectedSupabaseUrl -or $workflowUrl -ine $expectedSupabaseUrl -or [string]::IsNullOrWhiteSpace($buildAnon) -or [string]::IsNullOrWhiteSpace($workflowAnon) -or $buildAnon -cne $workflowAnon) {
+  throw 'license-api.json precisa conter URL e anon key pública do projeto Supabase esperado, iguais à configuração do job.'
+}
+Write-Host '::notice title=OnlineLicenseConfigTest::license-api.json aponta para project_ref=knwyyngxbjeuxauzibcg; chave pública validada sem registrar seu valor.'
 $stateDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'WAS A SENDER'
 $state = Join-Path $stateDir 'license.dat'
+$priorRecoveryFiles = @()
+if (Test-Path -LiteralPath $stateDir) {
+  $priorRecoveryFiles = @(Get-ChildItem -LiteralPath $stateDir -Filter 'license.dat.unreadable-*.bak' -File -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+}
 $backupState = Join-Path $env:RUNNER_TEMP 'license.dat.online-test-backup'
 $backupConfig = Join-Path $env:RUNNER_TEMP 'license-api.json.online-test-backup'
 $hadState = Test-Path -LiteralPath $state
@@ -24,9 +43,11 @@ if ($hadConfig) { Copy-Item -LiteralPath $config -Destination $backupConfig -For
 $env:WAS_LICENSE_SUPABASE_URL = ''
 $env:WAS_LICENSE_SUPABASE_ANON_KEY = ''
 Remove-Item -LiteralPath $state -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath $config -Force -ErrorAction SilentlyContinue
 
 @'
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -35,6 +56,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Windows.Forms;
+using System.Web.Script.Serialization;
 using WasLicenseApi;
 using WasLicensing;
 
@@ -80,9 +102,21 @@ internal sealed class MockHttpServer : IDisposable {
             continue;
           }
           Interlocked.Increment(ref requests);
-          string json = expired
-            ? "{\"valid\":false,\"status\":\"expired\",\"plan_code\":\"M1\",\"issued_at\":\"2026-12-18T00:00:00Z\",\"activated_at\":\"2026-12-18T00:00:00Z\",\"expires_at\":\"2027-01-18T00:00:00Z\",\"server_now\":\"2027-01-18T00:00:01Z\"}"
-            : "{\"valid\":true,\"status\":\"active\",\"plan_code\":\"M1\",\"issued_at\":\"2026-12-18T00:00:00Z\",\"activated_at\":\"2026-12-18T00:00:00Z\",\"expires_at\":\"2027-01-18T00:00:00Z\",\"server_now\":\"2026-12-18T00:00:00Z\"}";
+          string planCode = "M1";
+          try {
+            var requestValues = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(new string(body, 0, read));
+            object requestedPlan;
+            if (requestValues != null && requestValues.TryGetValue("plan_code", out requestedPlan)) {
+              string candidate = Convert.ToString(requestedPlan);
+              if (candidate == "T7" || candidate == "M1") planCode = candidate;
+            }
+          } catch { }
+          string expiresAt = planCode == "T7" ? "2026-12-25T00:00:00Z" : "2027-01-18T00:00:00Z";
+          string serverNow = expired ? (planCode == "T7" ? "2026-12-25T00:00:01Z" : "2027-01-18T00:00:01Z") : "2026-12-18T00:00:00Z";
+          string status = expired ? "expired" : "active";
+          string json = "{\"valid\":" + (expired ? "false" : "true") + ",\"status\":\"" + status
+            + "\",\"plan_code\":\"" + planCode + "\",\"issued_at\":\"2026-12-18T00:00:00Z\",\"activated_at\":\"2026-12-18T00:00:00Z\",\"expires_at\":\""
+            + expiresAt + "\",\"server_now\":\"" + serverNow + "\"}";
           WriteResponse(stream, 200, json);
         }
       } catch (SocketException) { if (!stopping) Thread.Sleep(20); }
@@ -113,13 +147,23 @@ internal sealed class MockHttpServer : IDisposable {
 
 public static class OnlineLicenseGateTest {
   private static void Assert(bool value, string message) { if (!value) throw new Exception(message); }
-  private static void VerifyLegacyV1Migration(string keygenPath) {
+  private static string ReadLegacyCode(string keygenPath, int index) {
     Assembly keygen = Assembly.LoadFrom(keygenPath);
-    string key;
     using (Stream stream = keygen.GetManifestResourceStream("WasKeygen.Keys")) {
       if (stream == null) throw new Exception("lote WAS1 legado ausente");
-      using (StreamReader reader = new StreamReader(stream)) key = reader.ReadLine();
+      using (StreamReader reader = new StreamReader(stream)) {
+        for (int current = 0; current <= index; current++) {
+          string key = reader.ReadLine();
+          if (key == null) throw new Exception("lote WAS1 legado incompleto");
+          if (current == index) return key.Trim();
+        }
+      }
     }
+    throw new Exception("índice WAS1 inválido");
+  }
+
+  private static void VerifyLegacyV1Migration(string keygenPath) {
+    string key = ReadLegacyCode(keygenPath, 0);
     string normalized = key.ToUpperInvariant().Replace("-", "");
     string hash;
     using (SHA256 sha = SHA256.Create()) hash = BitConverter.ToString(sha.ComputeHash(Encoding.ASCII.GetBytes(normalized))).Replace("-", "").ToLowerInvariant();
@@ -140,6 +184,98 @@ public static class OnlineLicenseGateTest {
     if (BitConverter.ToInt32(migrated, 0) != 2) throw new Exception("estado WAS1 v1 não foi migrado ao formato atual");
   }
 
+  private static void VerifyOfflineActivation(string keygenPath, int keyIndex, bool corruptPreviousState) {
+    if (File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "license-api.json"))) {
+      throw new Exception("teste WAS1 não isolou license-api.json; a fase offline não pode alcançar Supabase");
+    }
+    string directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WAS A SENDER");
+    string statePath = Path.Combine(directory, "license.dat");
+    Directory.CreateDirectory(directory);
+    string[] recoveryFilesBefore = Directory.GetFiles(directory, "license.dat.unreadable-*.bak");
+    byte[] corruptBytes = new byte[] { 0x57, 0x41, 0x53, 0x00 };
+    if (corruptPreviousState) File.WriteAllBytes(statePath, corruptBytes);
+    else if (File.Exists(statePath)) File.Delete(statePath);
+
+    string key = ReadLegacyCode(keygenPath, keyIndex);
+    bool injected = false;
+    EventHandler inject = delegate {
+      if (injected) return;
+      foreach (Form form in Application.OpenForms) {
+        if (form.Text != "Ativar WAS A SENDER") continue;
+        TextBox box = null;
+        Button activate = null;
+        foreach (Control control in form.Controls) {
+          if (control is TextBox) box = (TextBox)control;
+          if (control is Button && control.Text == "Ativar") activate = (Button)control;
+        }
+        if (box != null && activate != null) { injected = true; box.Text = key; activate.PerformClick(); }
+        break;
+      }
+    };
+    Application.Idle += inject;
+    try {
+      if (!LicenseGate.EnsureActivated() || !injected || !LicenseGate.IsActive()) {
+        throw new Exception("chave WAS1 local não ativou no fluxo normal de primeira inicialização");
+      }
+    } finally { Application.Idle -= inject; }
+    if (LicenseGate.IsOnlineLicense() || LicenseGate.CurrentPlanCode() != "L30") {
+      throw new Exception("chave WAS1 foi classificada incorretamente como online");
+    }
+    if (corruptPreviousState) {
+      string newRecoveryFile = null;
+      foreach (string candidate in Directory.GetFiles(directory, "license.dat.unreadable-*.bak")) {
+        if (Array.IndexOf(recoveryFilesBefore, candidate) < 0) { newRecoveryFile = candidate; break; }
+      }
+      if (newRecoveryFile == null) throw new Exception("o estado local ilegível não foi preservado antes da recuperação");
+      byte[] preserved = File.ReadAllBytes(newRecoveryFile);
+      if (preserved.Length != corruptBytes.Length) throw new Exception("o backup do estado local ilegível foi alterado");
+      for (int i = 0; i < corruptBytes.Length; i++) {
+        if (preserved[i] != corruptBytes[i]) throw new Exception("o backup do estado local ilegível foi alterado");
+      }
+    }
+    if (!LicenseGate.EnsureActivated()) throw new Exception("a chave WAS1 recuperada não permaneceu válida offline");
+  }
+
+  private static void VerifyT7OnlineActivation() {
+    string directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WAS A SENDER");
+    string statePath = Path.Combine(directory, "license.dat");
+    if (File.Exists(statePath)) File.Delete(statePath);
+
+    using (MockHttpServer server = new MockHttpServer()) {
+      string config = "{\"supabaseUrl\":\"http://127.0.0.1:" + server.Port + "\",\"anonKey\":\"test-public-key\"}";
+      File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "license-api.json"), config, new UTF8Encoding(false));
+      string testKey = "WAS-T7-ABCDE-FGHJK-MNPQR-STUVW";
+      bool injected = false;
+      EventHandler inject = delegate {
+        if (injected) return;
+        foreach (Form form in Application.OpenForms) {
+          if (form.Text != "Ativar WAS A SENDER") continue;
+          TextBox box = null; Button activate = null;
+          foreach (Control control in form.Controls) {
+            if (control is TextBox) box = (TextBox)control;
+            if (control is Button && control.Text == "Ativar") activate = (Button)control;
+          }
+          if (box != null && activate != null) { injected = true; box.Text = testKey; activate.PerformClick(); }
+          break;
+        }
+      };
+      Application.Idle += inject;
+      try {
+        if (!LicenseGate.EnsureActivated() || !injected || !LicenseGate.IsActive()) {
+          throw new Exception("chave online WAS-T7 não ativou pelo contrato Desktop");
+        }
+      } finally { Application.Idle -= inject; }
+
+      DateTime expectedExpiry = DateTime.Parse("2026-12-25T00:00:00Z").ToUniversalTime();
+      if (LicenseGate.CurrentPlanCode() != "T7" || LicenseGate.CurrentExpiresUtc() != expectedExpiry) {
+        throw new Exception("plano T7 ou prazo exato de 7 dias não foi persistido");
+      }
+      if (!LicenseGate.EnsureActivated() || server.Requests != 2) {
+        throw new Exception("revalidação online da licença T7 não consultou o servidor");
+      }
+    }
+  }
+
   [STAThread] public static int Main(string[] args) {
     try {
       if (args.Length != 1) throw new Exception("caminho do Keygen pareado ausente");
@@ -150,6 +286,14 @@ public static class OnlineLicenseGateTest {
         string normalized = key.ToUpperInvariant().Replace("-", "");
         if ((string)parsePlan.Invoke(null, new object[] { normalized }) != code) throw new Exception("prefixo .NET não reconhecido para " + code);
       }
+      string canonicalT7 = "WAS-T7-ABCDE-FGHJK-MNPQR-STUVW";
+      string regroupedT7 = "WAS-T7-ABCD-EFGH-JKMN-PQRS-TUVW";
+      string canonicalT7Normalized = canonicalT7.ToUpperInvariant().Replace("-", "");
+      string regroupedT7Normalized = regroupedT7.ToUpperInvariant().Replace("-", "");
+      if (canonicalT7Normalized != regroupedT7Normalized ||
+          (string)parsePlan.Invoke(null, new object[] { regroupedT7Normalized }) != "T7") {
+        throw new Exception("separadores visuais não podem invalidar uma chave T7 online");
+      }
       MethodInfo trustResponse = typeof(LicenseGate).GetMethod("HasTrustedActiveResponse", BindingFlags.NonPublic | BindingFlags.Static);
       DateTime startUtc = new DateTime(2026, 12, 18, 0, 0, 0, DateTimeKind.Utc);
       var trustedResponse = new LicenseCheckResponse { Valid = true, Status = "active", ActivatedUtc = startUtc, ExpiresUtc = startUtc.AddMonths(1), ServerNowUtc = startUtc };
@@ -157,9 +301,14 @@ public static class OnlineLicenseGateTest {
       trustedResponse.ServerNowUtc = trustedResponse.ExpiresUtc;
       if ((bool)trustResponse.Invoke(null, new object[] { trustedResponse })) throw new Exception("resposta ativa na expiração foi aceita");
       VerifyLegacyV1Migration(args[0]);
-      File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WAS A SENDER", "license.dat"));
+      string localStatePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WAS A SENDER", "license.dat");
+      File.Delete(localStatePath);
       Application.EnableVisualStyles();
       Application.SetCompatibleTextRenderingDefault(false);
+      VerifyOfflineActivation(args[0], 0, false);
+      File.Delete(localStatePath);
+      VerifyOfflineActivation(args[0], 1, true);
+      File.Delete(localStatePath);
       using (MockHttpServer server = new MockHttpServer()) {
         string config = "{\"supabaseUrl\":\"http://127.0.0.1:" + server.Port + "\",\"anonKey\":\"test-public-key\"}";
         File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "license-api.json"), config, new UTF8Encoding(false));
@@ -205,7 +354,8 @@ public static class OnlineLicenseGateTest {
           throw new Exception("Offline failure was not identified as a service outage: " + offlineMessage);
         }
       }
-      Console.WriteLine("ONLINE_LICENSE_TEST_OK plans=5 trustedWindow=verified legacyV1Migration=verified exactExpiry=verified revalidateEveryStart=verified expiredRejected=verified offlineFailClosed=verified");
+      VerifyT7OnlineActivation();
+      Console.WriteLine("ONLINE_LICENSE_TEST_OK plans=5 trustedWindow=verified legacyV1Migration=verified offlineActivation=verified unreadableStateRecovery=verified t7OnlineActivation=verified exactExpiry=verified revalidateEveryStart=verified expiredRejected=verified offlineFailClosed=verified");
       return 0;
     } catch (Exception ex) {
       Console.Error.WriteLine("ONLINE_LICENSE_TEST_FAILED " + ex.ToString());
@@ -232,6 +382,10 @@ try {
     Remove-Item -LiteralPath $source -Force -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath $state -Force -ErrorAction SilentlyContinue
     if ($hadState -and (Test-Path -LiteralPath $backupState)) { Copy-Item -LiteralPath $backupState -Destination $state -Force }
+    if (Test-Path -LiteralPath $stateDir) {
+      Get-ChildItem -LiteralPath $stateDir -Filter 'license.dat.unreadable-*.bak' -File -ErrorAction SilentlyContinue |
+        Where-Object { $priorRecoveryFiles -notcontains $_.FullName } | Remove-Item -Force -ErrorAction SilentlyContinue
+    }
     if ($hadConfig -and (Test-Path -LiteralPath $backupConfig)) { Copy-Item -LiteralPath $backupConfig -Destination $config -Force }
     elseif (Test-Path -LiteralPath $config) { Remove-Item -LiteralPath $config -Force }
     Remove-Item -LiteralPath $backupState, $backupConfig -Force -ErrorAction SilentlyContinue

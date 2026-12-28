@@ -67,7 +67,7 @@ namespace WasKeygen {
     public static class OnlineLicensePlans {
         private static readonly string[] Codes = { "T7", "M1", "M3", "M6", "M12" };
         private static readonly string[] DisplayLabels = {
-            "Teste", "1 mês (M1)", "3 meses (M3)", "6 meses (M6)", "12 meses (M12)"
+            "T7 · 7 dias", "M1 · 1 mês", "M3 · 3 meses", "M6 · 6 meses", "M12 · 12 meses"
         };
 
         public static string[] Labels {
@@ -77,6 +77,26 @@ namespace WasKeygen {
         public static string CodeAt(int selectedIndex) {
             if (selectedIndex < 0 || selectedIndex >= Codes.Length) throw new InvalidOperationException("Selecione um plano.");
             return Codes[selectedIndex];
+        }
+
+        // Keep the Keygen contract identical to LicenseGate: separators are cosmetic;
+        // the selected WAS plan prefix plus 20 unambiguous payload characters are authoritative.
+        public static bool IsValidIssuedKey(string key, string planCode) {
+            if (String.IsNullOrWhiteSpace(key) || Array.IndexOf(Codes, planCode) < 0) return false;
+            var normalized = new StringBuilder(key.Length);
+            foreach (char value in key) {
+                if (value == '-' || Char.IsWhiteSpace(value)) continue;
+                normalized.Append(Char.ToUpperInvariant(value));
+            }
+            string valueWithoutSeparators = normalized.ToString();
+            string prefix = "WAS" + planCode;
+            if (!valueWithoutSeparators.StartsWith(prefix, StringComparison.Ordinal) ||
+                valueWithoutSeparators.Length != prefix.Length + 20) return false;
+            const string alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            for (int i = prefix.Length; i < valueWithoutSeparators.Length; i++) {
+                if (alphabet.IndexOf(valueWithoutSeparators[i]) < 0) return false;
+            }
+            return true;
         }
     }
 
@@ -160,7 +180,7 @@ namespace WasKeygen {
                 using (var planLabel = new Label { Text = "Plano online:", Left = 18, Top = 18, Width = 110, Height = 22, ForeColor = Color.Gainsboro })
                 using (var plans = new ComboBox { Left = 130, Top = 14, Width = 220, DropDownStyle = ComboBoxStyle.DropDownList })
                 using (var output = new TextBox { Left = 18, Top = 54, Width = 554, Height = 32, ReadOnly = true, Font = new Font("Consolas", 10.0f, FontStyle.Regular) })
-                using (var status = new Label { Left = 18, Top = 98, Width = 554, Height = 38, ForeColor = Color.LightGray, Text = "Teste: 7 dias a partir da primeira ativação online." })
+                using (var status = new Label { Left = 18, Top = 98, Width = 554, Height = 38, ForeColor = Color.LightGray, Text = "T7: validade de 7 dias a partir da primeira ativação online." })
                 using (var generateOnline = new Button { Left = 18, Top = 154, Width = 160, Height = 34, Text = "Licença online" })
                 using (var generateLegacy = new Button { Left = 188, Top = 154, Width = 210, Height = 34, Text = "Licença offline (1 mês)" })
                 using (var copy = new Button { Left = 408, Top = 154, Width = 164, Height = 34, Text = "Copiar chave" }) {
@@ -195,9 +215,9 @@ namespace WasKeygen {
                             );
                             if (result == null || String.IsNullOrWhiteSpace(result.Key)) throw new InvalidOperationException("O servidor não retornou uma chave.");
                             if (!String.Equals(result.PlanCode, selectedPlan, StringComparison.Ordinal) ||
-                                !result.Key.StartsWith("WAS-" + selectedPlan + "-", StringComparison.Ordinal) ||
-                                result.Key.IndexOfAny(new[] { '\r', '\n' }) >= 0) {
-                                throw new InvalidOperationException("O servidor retornou uma chave diferente do plano selecionado.");
+                                result.Key.IndexOfAny(new[] { '\r', '\n' }) >= 0 ||
+                                !OnlineLicensePlans.IsValidIssuedKey(result.Key, selectedPlan)) {
+                                throw new InvalidOperationException("O formato da chave retornada não corresponde ao plano selecionado; confira a resposta do serviço de licenças.");
                             }
                             output.Text = result.Key;
                             output.SelectAll();

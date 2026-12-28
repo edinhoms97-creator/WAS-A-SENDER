@@ -2,7 +2,8 @@ param(
     [Parameter(Mandatory=$true)][string]$FilePath,
     [Parameter(Mandatory=$true)][string]$DestinationName,
     [Parameter(Mandatory=$true)][string]$DropboxFolder,
-    [switch]$CreateDownloadLink
+    [switch]$CreateDownloadLink,
+    [switch]$SkipChecksumUpload
 )
 $ErrorActionPreference = 'Stop'
 trap { Write-Host ('::error title=Dropbox upload::' + $_.Exception.Message); throw }
@@ -20,12 +21,49 @@ if (!$folder.StartsWith('/')) { throw 'A pasta Dropbox deve ser um caminho absol
 
 Write-Host ("::add-mask::" + $token)
 $sha = (Get-FileHash -LiteralPath $FilePath -Algorithm SHA256).Hash.ToLowerInvariant()
-$checksumPath = Join-Path (Split-Path -Parent $FilePath) ($DestinationName + '.sha256')
-"$sha  $DestinationName" | Set-Content -LiteralPath $checksumPath -Encoding ascii
-$items = @(
-    @{ LocalPath = $FilePath; Name = $DestinationName },
-    @{ LocalPath = $checksumPath; Name = ($DestinationName + '.sha256') }
-)
+$items = @(@{ LocalPath = $FilePath; Name = $DestinationName })
+if (-not $SkipChecksumUpload) {
+    $checksumPath = Join-Path (Split-Path -Parent $FilePath) ($DestinationName + '.sha256')
+    "$sha  $DestinationName" | Set-Content -LiteralPath $checksumPath -Encoding ascii
+    $items += @{ LocalPath = $checksumPath; Name = ($DestinationName + '.sha256') }
+}
+Write-Host "::notice title=Dropbox checksum::SHA256=$sha arquivo=$DestinationName"
+function Get-DropboxSafeFailureDetail {
+    param([System.Management.Automation.ErrorRecord]$ErrorRecord)
+    $statusCode = 0
+    $body = ''
+    $response = $null
+    try {
+        $response = $ErrorRecord.Exception.Response
+        if ($null -ne $response -and $null -ne $response.StatusCode) { $statusCode = [int]$response.StatusCode }
+    } catch { }
+    try {
+        if ($ErrorRecord.ErrorDetails -and $ErrorRecord.ErrorDetails.Message) { $body = [string]$ErrorRecord.ErrorDetails.Message }
+        if ([string]::IsNullOrWhiteSpace($body) -and $null -ne $response) {
+            $stream = $response.GetResponseStream()
+            if ($null -ne $stream) {
+                $reader = New-Object System.IO.StreamReader($stream)
+                try { $body = $reader.ReadToEnd() } finally { $reader.Dispose() }
+            }
+        }
+    } catch { }
+    $category = ''
+    if (-not [string]::IsNullOrWhiteSpace($body)) {
+        try {
+            $parsed = $body | ConvertFrom-Json -ErrorAction Stop
+            $summary = [string]$parsed.error_summary
+            if ($summary) {
+                $safeParts = @($summary -split '/' | Select-Object -First 2 | Where-Object { $_ -match '^[A-Za-z0-9_-]{1,40}$' })
+                if ($safeParts.Count -gt 0) { $category = $safeParts -join '/' }
+            }
+        } catch { }
+    }
+    if ($statusCode -gt 0) {
+        if ($category) { return "HTTP $statusCode; Dropbox category=$category" }
+        return "HTTP $statusCode"
+    }
+    return ('transport=' + $ErrorRecord.Exception.GetType().Name)
+}
 foreach ($item in $items) {
     if ($folder -eq '/') { $destination = '/' + $item.Name }
     else { $destination = $folder + '/' + $item.Name }
@@ -45,12 +83,21 @@ foreach ($item in $items) {
             -Method Post -Headers $headers -ContentType 'application/octet-stream' `
             -InFile $item.LocalPath -UseBasicParsing
     } catch {
-        throw "Falha ao enviar $($item.Name) ao Dropbox em $destination. Verifique o token e a pasta de destino."
+        $safeDetail = Get-DropboxSafeFailureDetail -ErrorRecord $_
+        throw "Falha ao enviar $($item.Name) ao Dropbox em $destination ($safeDetail). Verifique a validade do token, o escopo de escrita e o acesso à pasta de destino."
     }
     if ($response.StatusCode -lt 200 -or $response.StatusCode -ge 300) {
         throw "Dropbox retornou HTTP $($response.StatusCode) para $destination."
     }
-    Write-Host "::notice title=Dropbox upload::$($item.Name) enviado para $destination."
+    try {
+        $responseText = [string]$response.Content
+        $uploaded = $responseText | ConvertFrom-Json -ErrorAction Stop
+    } catch { throw "Dropbox aceitou o upload de $destination, mas retornou metadados inválidos para verificação." }
+    $expectedSize = (Get-Item -LiteralPath $item.LocalPath).Length
+    if ([string]$uploaded.path_display -ine $destination -or [long]$uploaded.size -ne $expectedSize) {
+        throw "Dropbox aceitou o upload, mas o caminho/tamanho retornado diverge para $destination."
+    }
+    Write-Host "::notice title=Dropbox upload::$($item.Name) verificado em $($uploaded.path_display) (size=$($uploaded.size), content_hash=$($uploaded.content_hash))."
 }
 Write-Host "::notice title=Dropbox checksum::SHA256=$sha arquivo=$DestinationName"
 
