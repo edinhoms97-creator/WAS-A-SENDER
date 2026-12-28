@@ -141,7 +141,7 @@ public static class OnlineKeygenTest {
 '@ | Set-Content -LiteralPath $source -Encoding utf8
 
 try {
-    $compile = & $csc /nologo /target:exe /utf8output /platform:x86 "/out:$exe" /reference:System.dll /reference:System.Core.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Security.dll /reference:System.Web.Extensions.dll "/reference:$KeygenPath" $source 2>&1
+    $compile = & $csc /nologo /target:exe /utf8output /codepage:65001 /platform:x86 "/out:$exe" /reference:System.dll /reference:System.Core.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Security.dll /reference:System.Web.Extensions.dll "/reference:$KeygenPath" $source 2>&1
     if ($LASTEXITCODE -ne 0) {
         $compile | ForEach-Object { Write-Host ("::error title=Compilação teste Keygen::$_") }
         throw 'Não foi possível compilar o teste do Keygen.'
