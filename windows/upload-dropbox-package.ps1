@@ -29,7 +29,11 @@ if (-not $SkipChecksumUpload) {
 }
 Write-Host "::notice title=Dropbox checksum::SHA256=$sha arquivo=$DestinationName"
 function Get-DropboxSafeFailureDetail {
-    param([System.Management.Automation.ErrorRecord]$ErrorRecord)
+    param(
+        [System.Management.Automation.ErrorRecord]$ErrorRecord,
+        [string]$Token,
+        [string]$Destination
+    )
     $statusCode = 0
     $body = ''
     $response = $null
@@ -62,7 +66,22 @@ function Get-DropboxSafeFailureDetail {
         if ($category) { return "HTTP $statusCode; Dropbox category=$category" }
         return "HTTP $statusCode"
     }
-    return ('transport=' + $ErrorRecord.Exception.GetType().Name)
+    $chain = @()
+    $exception = $ErrorRecord.Exception
+    for ($depth = 0; $null -ne $exception -and $depth -lt 3; $depth++) {
+        $type = $exception.GetType().Name
+        $message = [string]$exception.Message
+        if ($Token) { $message = $message.Replace($Token, '[redacted]') }
+        if ($Destination) { $message = $message.Replace($Destination, '[destination]') }
+        $message = [regex]::Replace($message, '(?i)\bBearer\s+[^\s,;]+', 'Bearer [redacted]')
+        $message = [regex]::Replace($message, '(?i)(access[_ -]?token|refresh[_ -]?token|secret|password)[=: ]+[^&\s,;]+', '$1=[redacted]')
+        $message = [regex]::Replace($message, '[\r\n\t]+', ' ').Trim()
+        if ($message.Length -gt 180) { $message = $message.Substring(0, 180) }
+        if ($message) { $chain += "$type=$message" } else { $chain += $type }
+        $exception = $exception.InnerException
+    }
+    if ($chain.Count -eq 0) { return 'transport=unknown' }
+    return ('transport=' + ($chain -join ' -> '))
 }
 foreach ($item in $items) {
     if ($folder -eq '/') { $destination = '/' + $item.Name }
@@ -78,13 +97,26 @@ foreach ($item in $items) {
         Authorization = "Bearer $token"
         'Dropbox-API-Arg' = $dropboxArg
     }
-    try {
-        $response = Invoke-WebRequest -Uri 'https://content.dropboxapi.com/2/files/upload' `
-            -Method Post -Headers $headers -ContentType 'application/octet-stream' `
-            -InFile $item.LocalPath -UseBasicParsing
-    } catch {
-        $safeDetail = Get-DropboxSafeFailureDetail -ErrorRecord $_
-        throw "Falha ao enviar $($item.Name) ao Dropbox em $destination ($safeDetail). Verifique a validade do token, o escopo de escrita e o acesso à pasta de destino."
+    $retryDelays = @(3, 10, 25)
+    $attempt = 0
+    while ($true) {
+        $attempt++
+        try {
+            $response = Invoke-WebRequest -Uri 'https://content.dropboxapi.com/2/files/upload' `
+                -Method Post -Headers $headers -ContentType 'application/octet-stream' `
+                -InFile $item.LocalPath -UseBasicParsing -TimeoutSec 300 -HttpVersion 1.1
+            break
+        } catch {
+            $safeDetail = Get-DropboxSafeFailureDetail -ErrorRecord $_ -Token $token -Destination $destination
+            $retryable = $safeDetail -match '^transport=' -or $safeDetail -match '^HTTP (408|429|5[0-9][0-9])(?:\b|;)'
+            if ($retryable -and $attempt -le $retryDelays.Count) {
+                $delay = $retryDelays[$attempt - 1]
+                Write-Host "::warning title=Dropbox retry::Falha de transporte/servidor para $($item.Name) na tentativa $attempt ($safeDetail); nova tentativa em ${delay}s."
+                Start-Sleep -Seconds $delay
+                continue
+            }
+            throw "Falha ao enviar $($item.Name) ao Dropbox em $destination ($safeDetail; tentativa=$attempt). Verifique a validade do token, o escopo de escrita e o acesso à pasta de destino."
+        }
     }
     if ($response.StatusCode -lt 200 -or $response.StatusCode -ge 300) {
         throw "Dropbox retornou HTTP $($response.StatusCode) para $destination."
