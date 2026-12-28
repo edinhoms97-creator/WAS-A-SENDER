@@ -1,4 +1,4 @@
-name: Disponibilizar Keygen online como Artifact privado
+name: Validar Keygen online; Artifact apenas em repositório privado
 on:
   push:
     branches: [arena/f7f0ef3b-was-a-sender]
@@ -80,7 +80,14 @@ jobs:
             Write-Host ("::error title=Supabase smoke::" + $detail)
             throw "Smoke test real do Supabase falhou (exit=$exitCode)."
           }
+      - name: Reter Keygen quando o repositório é público
+        if: ${{ github.repository_visibility != 'private' }}
+        shell: pwsh
+        run: |
+          Write-Host '::warning title=Artifact Keygen retido::O repositório é público; nenhum ZIP do Keygen será anexado.'
+          'Artifact Keygen não anexado: a visibilidade do repositório não é privada.' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
       - name: Anexar pacote Keygen como Artifact do Actions
+        if: ${{ github.repository_visibility == 'private' }}
         id: keygen-artifact
         uses: actions/upload-artifact@v4
         with:
@@ -91,6 +98,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Registrar link e SHA-256 no resumo do run
+        if: ${{ github.repository_visibility == 'private' }}
         shell: pwsh
         env:
           ARTIFACT_URL: ${{ steps.keygen-artifact.outputs.artifact-url }}
