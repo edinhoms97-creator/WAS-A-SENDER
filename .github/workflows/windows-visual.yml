@@ -158,7 +158,7 @@ jobs:
           8. Não remova "DiasSender.exe" nem "ScheduleChecker.exe": eles garantem a execução dos envios agendados.
 
           NOTA DE SEGURANÇA:
-          Este pacote contém apenas o cliente e sua configuração pública. O Keygen WAS1 antigo no Dropbox não emite licenças online; para T7/M1/M3/M6/M12, use o Keygen online privado entregue como Artifact do GitHub Actions. Nunca compartilhe o token administrativo. Chaves WAS1 continuam aceitas localmente por 30 dias.
+          Este pacote contém apenas o cliente e sua configuração pública. O Keygen WAS1 antigo no Dropbox não emite licenças online; para T7/M1/M3/M6/M12, solicite ao administrador o Keygen online privado em `/KEYUNDER/WAS-A-SENDER-KEYGEN-ONLINE.zip`. Esse é um arquivo separado; o Keygen WAS1 existente não foi substituído. Nunca compartilhe o token administrativo. Chaves WAS1 continuam aceitas localmente por 30 dias.
           '@ | Set-Content -LiteralPath (Join-Path $stage 'LEIA-ME.txt') -Encoding utf8
           $outZip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-GRAFITE-CLIENTE.zip'
           if (Test-Path -LiteralPath $outZip) { Remove-Item -LiteralPath $outZip -Force }
@@ -254,7 +254,7 @@ jobs:
           ### Licenciamento online
           - O Keygen online privado emite e registra chaves `WAS-T7`, `WAS-M1`, `WAS-M3`, `WAS-M6` e `WAS-M12`; o plano da chave determina a duração: 7 dias ou 1, 3, 6 e 12 meses, com prazo iniciado na primeira ativação.
           - O aplicativo consulta o servidor em toda inicialização e falha fechado sem internet para chaves novas. O `WasLicensing.dll` anterior continua sendo lido/migrado; as chaves `WAS1` e o Keygen Android existente permanecem compatíveis no fluxo local de 30 dias.
-          - O banco guarda apenas hash das novas chaves. O pacote cliente inclui somente URL/anon key pública; o token administrativo não é embutido. O Keygen online é distribuído privadamente como Artifact do GitHub Actions; o Keygen WAS1 antigo no Dropbox não emite chaves online.
+          - O banco guarda apenas hash das novas chaves. O pacote cliente inclui somente URL/anon key pública; o token administrativo não é embutido. O Keygen online é entregue como arquivo separado na pasta privada `/KEYUNDER` do Dropbox; o Keygen WAS1 antigo em `NOW` permanece intacto e não emite chaves online.
 
           ### Correções incluídas
           - **Janelas não esticam mais para os lados (nem para baixo)**: corrigido o loop de `EnsureInternalFormFits` + `OnApplicationIdle` (que reexecutava a cada 2,5s e expandia `ClientSize` sempre que um controle acoplado ou ancorado à direita/base estava próximo da borda) ao abrir **Adicionar** (`PasteNumber`) ou qualquer ferramenta interna. O ajuste agora ignora controles acoplados/ancorados à direita/base e `MaterialDrawer`, só atua se houver recorte real e executa no máximo uma vez por janela.
@@ -450,7 +450,7 @@ jobs:
           5. Não remova "DiasSender.exe" nem "ScheduleChecker.exe": eles garantem a execução dos envios agendados.
 
           NOTA DE SEGURANÇA:
-          Este pacote contém apenas o cliente e sua configuração pública. O Keygen WAS1 antigo no Dropbox não emite licenças online; para T7/M1/M3/M6/M12, use o Keygen online privado entregue como Artifact do GitHub Actions. Nunca compartilhe o token administrativo. Chaves WAS1 continuam aceitas localmente por 30 dias.
+          Este pacote contém apenas o cliente e sua configuração pública. O Keygen WAS1 antigo no Dropbox não emite licenças online; para T7/M1/M3/M6/M12, solicite ao administrador o Keygen online privado em `/KEYUNDER/WAS-A-SENDER-KEYGEN-ONLINE.zip`. Esse é um arquivo separado; o Keygen WAS1 existente não foi substituído. Nunca compartilhe o token administrativo. Chaves WAS1 continuam aceitas localmente por 30 dias.
           '@ | Set-Content -LiteralPath (Join-Path $stage 'LEIA-ME.txt') -Encoding utf8
           $outZip = Join-Path $env:RUNNER_TEMP 'WAS-A-SENDER-CINZA-CLIENTE.zip'
           if (Test-Path -LiteralPath $outZip) { Remove-Item -LiteralPath $outZip -Force }
@@ -546,7 +546,7 @@ jobs:
           ### Licenciamento online
           - O Keygen online privado emite e registra chaves `WAS-T7`, `WAS-M1`, `WAS-M3`, `WAS-M6` e `WAS-M12`; o plano da chave determina a duração: 7 dias ou 1, 3, 6 e 12 meses, com prazo iniciado na primeira ativação.
           - O aplicativo consulta o servidor em toda inicialização e falha fechado sem internet para chaves novas. O `WasLicensing.dll` anterior continua sendo lido/migrado; as chaves `WAS1` e o Keygen Android existente permanecem compatíveis no fluxo local de 30 dias.
-          - O banco guarda apenas hash das novas chaves. O pacote cliente inclui somente URL/anon key pública; o token administrativo não é embutido. O Keygen online é distribuído privadamente como Artifact do GitHub Actions; o Keygen WAS1 antigo no Dropbox não emite chaves online.
+          - O banco guarda apenas hash das novas chaves. O pacote cliente inclui somente URL/anon key pública; o token administrativo não é embutido. O Keygen online é entregue como arquivo separado na pasta privada `/KEYUNDER` do Dropbox; o Keygen WAS1 antigo em `NOW` permanece intacto e não emite chaves online.
 
           ### Correções incluídas
           - **Janelas não esticam mais para os lados (nem para baixo)**: corrigido o loop de `EnsureInternalFormFits` + `OnApplicationIdle` (que reexecutava a cada 2,5s e expandia `ClientSize` sempre que um controle acoplado ou ancorado à direita/base estava próximo da borda) ao abrir **Adicionar** (`PasteNumber`) ou qualquer ferramenta interna. O ajuste agora ignora controles acoplados/ancorados à direita/base e `MaterialDrawer`, só atua se houver recorte real e executa no máximo uma vez por janela.

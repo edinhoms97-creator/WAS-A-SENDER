@@ -1,4 +1,4 @@
-name: Validar Keygen online; Artifact apenas em repositório privado
+name: Testar Keygen online e entregar no Dropbox privado
 on:
   push:
     branches: [arena/f7f0ef3b-was-a-sender]
@@ -13,6 +13,11 @@ on:
     inputs:
       run_live_smoke:
         description: Executar smoke test que emite, ativa e revoga licenças no Supabase configurado
+        required: false
+        type: boolean
+        default: false
+      upload_private_dropbox:
+        description: Enviar o Keygen como novo arquivo na pasta privada Dropbox /KEYUNDER (sem substituir arquivos existentes)
         required: false
         type: boolean
         default: false
@@ -62,7 +67,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Smoke test real no Supabase antes do Artifact (opcional)
+      - name: Smoke test real no Supabase antes da entrega privada (opcional)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_live_smoke == true }}
         shell: pwsh
         env:
@@ -80,6 +85,19 @@ jobs:
             Write-Host ("::error title=Supabase smoke::" + $detail)
             throw "Smoke test real do Supabase falhou (exit=$exitCode)."
           }
+      - name: Enviar Keygen como novo arquivo privado ao Dropbox
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_private_dropbox == true }}
+        env:
+          DROPBOX_ACCESS_TOKEN: ${{ secrets.DROPBOX_ACCESS_TOKEN }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:DROPBOX_ACCESS_TOKEN)) { throw 'DROPBOX_ACCESS_TOKEN ausente; Keygen não será entregue.' }
+          $zip = Join-Path $env:RUNNER_TEMP 'keygen-private/WAS-A-SENDER-KEYGEN-ONLINE.zip'
+          if (!(Test-Path -LiteralPath $zip -PathType Leaf)) { throw 'Pacote privado Keygen não encontrado após testes.' }
+          & ./windows/upload-dropbox-package.ps1 -FilePath $zip -DestinationName 'WAS-A-SENDER-KEYGEN-ONLINE.zip' -DropboxFolder '/KEYUNDER' -SkipChecksumUpload -AddOnly
+          if ($LASTEXITCODE -ne 0) { throw 'Upload privado do Keygen falhou.' }
+          'Keygen enviado como arquivo novo em /KEYUNDER/WAS-A-SENDER-KEYGEN-ONLINE.zip; nenhum link público criado.' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
       - name: Reter Keygen quando o repositório é público
         if: ${{ github.repository_visibility != 'private' }}
         shell: pwsh

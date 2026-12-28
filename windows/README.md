@@ -20,3 +20,7 @@ O relatório mostra apenas presença/versão dos binários, se o parser reconhec
 O `Keygen.cs` preserva a emissão sequencial das chaves legadas e acrescenta emissão online dos cinco planos. Emitir uma licença online exige que o operador autorizado informe o token administrativo do serviço Supabase (guardado apenas em memória); isso **não** significa executar o Keygen ou o Desktop como Administrador do Windows. A ativação no Desktop usa apenas a configuração pública em `license-api.json` e não requer esse token. Nenhuma credencial administrativa é embutida no cliente ou no executável.
 
 A configuração/deploy real ainda exige projeto Supabase. Consulte [`../supabase/DEPLOYMENT.md`](../supabase/DEPLOYMENT.md); as releases finais são bloqueadas até a URL e a chave pública estarem configuradas. Os testes de Windows validam compatibilidade legada e simulações locais da API; o workflow de deploy executa o smoke test real.
+
+## Distribuição privada do Keygen online
+
+O Keygen online é entregue separadamente ao administrador como `/KEYUNDER/WAS-A-SENDER-KEYGEN-ONLINE.zip` na pasta privada do Dropbox. Ele não é anexado como Artifact enquanto este repositório permanecer público e não substitui o Keygen WAS1 existente em `NOW`. O ZIP do cliente nunca contém o Keygen nem o token administrativo.

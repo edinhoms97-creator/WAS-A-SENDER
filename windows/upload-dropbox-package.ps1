@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory=$true)][string]$DestinationName,
     [Parameter(Mandatory=$true)][string]$DropboxFolder,
     [switch]$CreateDownloadLink,
-    [switch]$SkipChecksumUpload
+    [switch]$SkipChecksumUpload,
+    [switch]$AddOnly
 )
 $ErrorActionPreference = 'Stop'
 trap { Write-Host ('::error title=Dropbox upload::' + $_.Exception.Message); throw }
@@ -18,6 +19,12 @@ if ([string]::IsNullOrWhiteSpace($DropboxFolder)) { throw 'A pasta Dropbox de de
 $folder = $DropboxFolder.TrimEnd('/')
 if ($folder -eq '') { $folder = '/' }
 if (!$folder.StartsWith('/')) { throw 'A pasta Dropbox deve ser um caminho absoluto iniciado por /.' }
+$writeMode = 'overwrite'
+$strictConflict = $false
+if ($AddOnly) {
+    $writeMode = 'add'
+    $strictConflict = $true
+}
 
 Write-Host ("::add-mask::" + $token)
 $sha = (Get-FileHash -LiteralPath $FilePath -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -88,10 +95,10 @@ foreach ($item in $items) {
     else { $destination = $folder + '/' + $item.Name }
     $dropboxArg = @{
         path = $destination
-        mode = 'overwrite'
+        mode = $writeMode
         autorename = $false
         mute = $true
-        strict_conflict = $false
+        strict_conflict = $strictConflict
     } | ConvertTo-Json -Compress
     $headers = @{
         Authorization = "Bearer $token"
