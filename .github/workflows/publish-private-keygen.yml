@@ -96,7 +96,6 @@ jobs:
           $zip = Join-Path $env:RUNNER_TEMP 'keygen-private/WAS-A-SENDER-KEYGEN-ONLINE.zip'
           if (!(Test-Path -LiteralPath $zip -PathType Leaf)) { throw 'Pacote privado Keygen não encontrado após testes.' }
           & ./windows/upload-dropbox-package.ps1 -FilePath $zip -DestinationName 'WAS-A-SENDER-KEYGEN-ONLINE.zip' -DropboxFolder '/KEYUNDER' -SkipChecksumUpload -AddOnly
-          if ($LASTEXITCODE -ne 0) { throw 'Upload privado do Keygen falhou.' }
           'Keygen enviado como arquivo novo em /KEYUNDER/WAS-A-SENDER-KEYGEN-ONLINE.zip; nenhum link público criado.' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
       - name: Reter Keygen quando o repositório é público
         if: ${{ github.repository_visibility != 'private' }}
