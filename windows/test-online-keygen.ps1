@@ -100,7 +100,7 @@ public static class OnlineKeygenTest {
       Assert(labels.Length == expectedCodes.Length, "all five plan labels are available");
       for (int i = 0; i < labels.Length; i++) {
         Assert(labels[i].Contains(expectedCodes[i]) && labels[i].Contains(expectedTerms[i]) && !labels[i].Contains("Teste"),
-          expectedCodes[i] + " label states its duration and needs no separate test marking");
+          expectedCodes[i] + " label mismatch: actual=[" + labels[i] + "] expectedTerm=[" + expectedTerms[i] + "] and no test marking");
       }
       bool invalidIndexRejected = false;
       try { OnlineLicensePlans.CodeAt(-1); } catch (InvalidOperationException) { invalidIndexRejected = true; }
