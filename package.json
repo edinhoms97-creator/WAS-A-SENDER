@@ -11,7 +11,7 @@
     "android:debug": "npm run cap:sync && node scripts/run-gradle.mjs assembleDebug",
     "android:release": "npm run cap:sync && node scripts/run-gradle.mjs assembleRelease",
     "test": "npm run test:web && npm --prefix worker test",
-    "test:web": "node --test scripts/test-spreadsheets.mjs scripts/test-wasmsg.mjs scripts/test-termux-bridge.mjs scripts/test-worker-http.mjs"
+    "test:web": "node --test scripts/test-spreadsheets.mjs scripts/test-wasmsg.mjs scripts/test-termux-bridge.mjs scripts/test-worker-http.mjs scripts/test-group-tools-core.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.7.2",

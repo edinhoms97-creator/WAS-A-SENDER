@@ -63,6 +63,24 @@ $style = [IO.File]::ReadAllText((Join-Path $env:GITHUB_WORKSPACE 'windows/tools-
 $script = [IO.File]::ReadAllText((Join-Path $env:GITHUB_WORKSPACE 'windows/tools-dashboard.js'), [System.Text.Encoding]::UTF8)
 $styleBlock = "`r`n<style id=`"was-theme-dashboard`">`r`n" + $style + "`r`n</style>`r`n"
 $scriptBlock = "`r`n<script id=`"was-theme-dashboard-js`">`r`n" + $script + "`r`n</script>`r`n"
+$enableGroupTools = ([string]$env:WAS_ENABLE_GROUP_TOOLS).Trim().Equals('true', [System.StringComparison]::OrdinalIgnoreCase)
+if ($enableGroupTools) {
+  $groupCssPath = Join-Path $env:GITHUB_WORKSPACE 'windows/group-invite-tools.css'
+  $groupCorePath = Join-Path $env:GITHUB_WORKSPACE 'windows/group-tools-core.js'
+  $groupUiPath = Join-Path $env:GITHUB_WORKSPACE 'windows/group-invite-tools.js'
+  foreach ($path in @($groupCssPath, $groupCorePath, $groupUiPath)) {
+    if (!(Test-Path -LiteralPath $path)) { throw "Asset das ferramentas Grafite ausente: $path" }
+  }
+  $groupCss = [IO.File]::ReadAllText($groupCssPath, [System.Text.Encoding]::UTF8)
+  $groupCore = [IO.File]::ReadAllText($groupCorePath, [System.Text.Encoding]::UTF8)
+  $groupUi = [IO.File]::ReadAllText($groupUiPath, [System.Text.Encoding]::UTF8)
+  foreach ($title in @('Coletor de Links de Grupos','Validador de Convites','Filtro por Nicho e DDI','Gerenciador de Fila e Rotação','Exportador para Disparo')) {
+    if (!$groupUi.Contains($title)) { throw "Ferramenta Grafite ausente no módulo: $title" }
+  }
+  $styleBlock += "`r`n<style id=`"was-group-tools-theme`">`r`n" + $groupCss + "`r`n</style>`r`n"
+  $scriptBlock += "`r`n<script id=`"was-group-tools-core`">`r`n" + $groupCore + "`r`n</script>`r`n"
+  $scriptBlock += "`r`n<script id=`"was-group-tools-ui`">`r`n" + $groupUi + "`r`n</script>`r`n"
+}
 
 # Normaliza doctype/viewport/lang/título e injeta CSS/JS sem interpretação de '$'
 $headIdx = $dashboardText.IndexOf('</head>', [System.StringComparison]::OrdinalIgnoreCase)
@@ -72,6 +90,10 @@ $dashboardUpdated = $dashboardUpdated.Insert($bodyIdx, $scriptBlock)
 $dashboardUpdated = $dashboardUpdated -replace '(?i)<meta\s+name="viewport"\s+content="initial-scale=0\.1"\s*/?>', '<meta name="viewport" content="width=device-width, initial-scale=1">'
 $dashboardUpdated = $dashboardUpdated -replace '(?i)<html\s+lang="en"\s*>', '<html lang="pt-BR">'
 $dashboardUpdated = $dashboardUpdated -replace '(?i)<title>\s*UNTITLED\s*</title>', '<title>WAS A SENDER — Ferramentas Úteis</title>'
+if ($enableGroupTools) {
+  $dashboardUpdated = $dashboardUpdated -replace '(?i)<html\b([^>]*)>', '<html$1 data-was-skin="grafite-v2">'
+  if ($dashboardUpdated -notmatch 'data-was-skin="grafite-v2"') { throw 'Skin Grafite v2 não foi marcada no Dashboard.' }
+}
 if ($dashboardUpdated -notmatch '(?i)^\s*<!doctype\s+html>') {
   $dashboardUpdated = "<!DOCTYPE html>`r`n" + $dashboardUpdated
 }

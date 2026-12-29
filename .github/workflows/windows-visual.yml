@@ -22,6 +22,12 @@ on:
       - windows/test-release.ps1
       - windows/test-stability.ps1
       - windows/test-online-licensing.ps1
+      - windows/test-group-tools.ps1
+      - windows/group-invite-tools.css
+      - windows/group-invite-tools.js
+      - windows/group-tools-core.js
+      - scripts/test-group-tools-core.mjs
+      - package.json
       - windows/upload-dropbox-package.ps1
       - supabase/scripts/smoke_test.py
   workflow_dispatch:
@@ -53,6 +59,7 @@ jobs:
     env:
       WAS_LICENSE_SUPABASE_URL: ${{ vars.WAS_LICENSE_SUPABASE_URL }}
       WAS_LICENSE_SUPABASE_ANON_KEY: ${{ vars.WAS_LICENSE_SUPABASE_ANON_KEY }}
+      WAS_ENABLE_GROUP_TOOLS: 'true'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -72,6 +79,9 @@ jobs:
       - name: Validar a grade 4x5 e escala 95% do dashboard de ferramentas
         shell: pwsh
         run: ./windows/test-tools-dashboard.ps1
+      - name: Testar as cinco ferramentas locais na skin Grafite v2
+        shell: pwsh
+        run: ./windows/test-group-tools.ps1
       - name: Testar modelos e anexos (.wasmsg)
         shell: pwsh
         run: ./windows/test-saved-messages.ps1
@@ -153,7 +163,7 @@ jobs:
           3. Gere no Keygen online privado um plano T7 · 7 dias, M1 · 1 mês, M3 · 3 meses, M6 · 6 meses ou M12 · 12 meses e ative com internet. O prefixo da chave define o plano e a validade começa na primeira ativação; não é preciso marcar a licença como teste nem ajustar a duração manualmente. O app consulta o Supabase em cada inicialização. Chaves WAS1 já emitidas e o WAS Keygen Android continuam compatíveis offline por 30 dias.
           4. Para salvar ou restaurar modelos de mensagem com anexos (.wasmsg), use os botões SALVAR e ABRIR no card de Anexos (ou na aba Suporte & .wasmsg). Ao salvar, todas as mensagens preenchidas (1 a 5) e seus anexos da seção atual são gravados de uma só vez; ao abrir, todas são restauradas automaticamente (modelos antigos de 1 mensagem continuam compatíveis).
           5. Na aba Contatos, o botão "Adicionar" continua permitindo colar vários números de uma vez.
-          6. Na aba Ferramentas, a grade 4x5 original foi mantida com os 20 ícones atualizados, escala padrão em 95% e controle rápido (- / 95% / +).
+          6. Na aba Ferramentas, a grade 4x5 original e seus 20 ícones permanecem intactos; a edição de teste Grafite v2 adiciona um módulo local separado com cinco ferramentas de links/listas. A escala continua em 95% com controle rápido (- / 95% / +).
           7. O indicador de licença mostra o plano ativo e a validade/expiração retornada pelo servidor. O painel "Licença & Data" mantém o controle manual apenas como referência visual; ele não altera a expiração do servidor nem o relógio do Windows.
           8. Não remova "DiasSender.exe" nem "ScheduleChecker.exe": eles garantem a execução dos envios agendados.
 
@@ -283,6 +293,7 @@ jobs:
           }
 
   visual-cinza:
+    if: ${{ !(github.event_name == 'push' && contains(github.event.head_commit.message, '[grafite-test-only]')) }}
     name: Cinza (visual-cinza-v3)
     runs-on: windows-2022
     timeout-minutes: 15
