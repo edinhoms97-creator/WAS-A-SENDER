@@ -11,7 +11,7 @@ if ($skin -notin @('grafite-v2','cinza-v3')) { throw "Skin de teste não suporta
 if (!(Test-Path -LiteralPath $dashboard)) { throw 'Dashboard.html do build não encontrado.' }
 $dashboardText = [IO.File]::ReadAllText($dashboard)
 foreach ($scriptId in @('was-group-tools-core','was-group-tools-ui')) {
-  if ($dashboardText.IndexOf('id="' + $scriptId + '"', [System.StringComparison]::OrdinalIgnoreCase) -lt 0) { throw "Script integrado ausente no Dashboard $skinLabel: $scriptId" }
+  if ($dashboardText.IndexOf('id="' + $scriptId + '"', [System.StringComparison]::OrdinalIgnoreCase) -lt 0) { throw "Script integrado ausente no Dashboard ${skinLabel}: $scriptId" }
 }
 if ($dashboardText.IndexOf('data-was-skin="' + $skin + '"', [System.StringComparison]::OrdinalIgnoreCase) -lt 0) { throw "Dashboard sem o marcador da skin $skin." }
 
