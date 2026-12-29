@@ -14,6 +14,22 @@ test('collector extracts only WhatsApp invite URLs and normalizes the legacy /in
   assert.equal(links[1].code, inviteB);
 });
 
+test('group-name search matches the extension query and supports ten-result Google pages', () => {
+  const query = WasGroupToolsCore.buildGroupSearchQuery('www.facebook.com', '  Clube   de fotografia  ');
+  assert.equal(query, 'site:www.facebook.com Clube de fotografia https://chat.whatsapp.com');
+  assert.equal(
+    WasGroupToolsCore.buildGroupSearchUrl('www.facebook.com', 'Clube de fotografia', 1),
+    'https://www.google.com/search?q=site%3Awww.facebook.com%20Clube%20de%20fotografia%20https%3A%2F%2Fchat.whatsapp.com&num=10&start=0'
+  );
+  assert.equal(new URL(WasGroupToolsCore.buildGroupSearchUrl('www.facebook.com', 'Clube de fotografia', 3)).searchParams.get('start'), '20');
+  assert.equal(WasGroupToolsCore.normalizeSearchDomain('https://groups.example.com/'), 'groups.example.com');
+  assert.throws(() => WasGroupToolsCore.buildGroupSearchQuery('bad domain', 'Esportes'), /domínio válido/);
+  assert.throws(() => WasGroupToolsCore.buildGroupSearchQuery('www.facebook.com', ''), /nome do grupo/);
+  assert.throws(() => WasGroupToolsCore.buildGroupSearchUrl('www.facebook.com', 'Esportes', 100), /entre 1 e 99/);
+  assert.throws(() => WasGroupToolsCore.buildGroupSearchUrl('www.facebook.com', 'Esportes', '3.5'), /inteiro entre 1 e 99/);
+  assert.throws(() => WasGroupToolsCore.buildGroupSearchUrl('www.facebook.com', 'Esportes', '3pages'), /inteiro entre 1 e 99/);
+});
+
 test('invite validator distinguishes valid format, duplicate, and malformed input without network checks', () => {
   const result = WasGroupToolsCore.validateInviteLines([
     `https://chat.whatsapp.com/${inviteA}`,

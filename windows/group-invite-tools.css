@@ -80,9 +80,9 @@
   display: flex !important;
   -ms-flex-direction: column !important;
   flex-direction: column !important;
-  -ms-flex: 0 0 20% !important;
-  flex: 0 0 20% !important;
-  width: 20% !important;
+  -ms-flex: 0 0 33.3333% !important;
+  flex: 0 0 33.3333% !important;
+  width: 33.3333% !important;
   min-width: 0 !important;
   min-height: 174px !important;
   margin: 0 !important;
@@ -265,6 +265,9 @@
   line-height: 1.25 !important;
   cursor: pointer !important;
   outline: none !important;
+}
+.was-group-tools .wgt-link-button.is-hidden {
+  display: none !important;
 }
 .was-group-tools .wgt-button:hover,
 .was-group-tools .wgt-button:focus,
