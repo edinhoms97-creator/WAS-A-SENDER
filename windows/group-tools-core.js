@@ -1,6 +1,6 @@
 /*
  * WAS A SENDER — Núcleo local das ferramentas de convites e listas.
- * ES5 sem dependências externas: compatível com IE11/WebBrowser desktop.
+ * ES5 sem dependências externas; operações locais, sem requests nem navegação web.
  */
 (function (root, factory) {
   var api = factory();

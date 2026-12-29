@@ -177,7 +177,8 @@ try {
     assert.equal(searchUrl.searchParams.get('q'), 'site:www.linkedin.com Clube de fotografia https://chat.whatsapp.com');
     assert.equal(searchUrl.searchParams.get('num'), '10');
     assert.equal(searchUrl.searchParams.get('start'), '0');
-    assert.equal(await searchLink.getAttribute('target'), '_blank');
+    assert.equal(await searchLink.getAttribute('target'), '_self', 'a pesquisa não cria outra janela nem aciona o navegador padrão do Windows');
+    assert.match(await searchLink.textContent(), /navegador do app/i, 'a ação deixa claro que a pesquisa usa o navegador integrado');
     assert.equal(await page.locator('#wgt-search-page-number option').count(), 3, 'Search Pages permite escolher o número de páginas solicitado');
     await page.locator('#wgt-search-page-number').selectOption('3');
     searchUrl = new URL(await searchLink.getAttribute('href'));

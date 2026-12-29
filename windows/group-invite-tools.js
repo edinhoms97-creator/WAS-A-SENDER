@@ -1,6 +1,6 @@
 /*
  * WAS A SENDER — módulo local de links e listas (Grafite v2).
- * UI isolada do catálogo legado; IE11/WebBrowser, ES5 e sem requests remotos.
+ * UI ES5 isolada do catálogo legado; buscas são roteadas pelo app ao Chromium integrado.
  */
 (function (window, document, core) {
   "use strict";
@@ -461,8 +461,8 @@
       return false;
     }
     removeClass(link, "is-hidden");
-    link.textContent = "Abrir página " + page + " no Google";
-    link.setAttribute("aria-label", "Abrir página " + page + " da consulta do Google: " + options.query);
+    link.textContent = "Abrir página " + page + " no navegador do app";
+    link.setAttribute("aria-label", "Abrir página " + page + " da consulta do Google no navegador Chromium integrado do app: " + options.query);
     return true;
   }
 
@@ -514,7 +514,7 @@
     setText("wgt-count-search", pages + " página(s)");
     setText("wgt-search-query-preview", query);
     updateGroupSearchLink();
-    status("wgt-search-status", "Busca pronta. Cada página abre 10 resultados públicos; copie o texto para o Coletor para extrair os convites.", "info");
+    status("wgt-search-status", "Busca pronta. Abra cada página no navegador Chromium integrado do app; depois, cole o texto no Coletor para extrair os convites. Nenhum navegador externo será aberto.", "info");
     log("Pesquisa preparada no Google: " + pages + " página(s) · termo informado pelo usuário.");
     return true;
   }
@@ -714,10 +714,10 @@
         '</section>' +
         '<section id="wgt-panel-group-search" class="wgt-panel" role="tabpanel" aria-labelledby="wgt-card-group-search">' +
           '<div class="wgt-panel-heading"><div><span class="wgt-eyebrow">06 · PESQUISA PÚBLICA</span><h3>Pesquisa de Grupos por Nome</h3></div><span class="wgt-pill">Google · 10 resultados por página</span></div>' +
-          '<p class="wgt-note">A consulta segue o formato da extensão: site selecionado + nome digitado como termo + link de convite do WhatsApp. O Google pode retornar páginas que mencionam as palavras, não uma correspondência oficial do nome do grupo. Só páginas públicas indexadas são pesquisadas; o convite não é verificado. Escolha as páginas e abra cada uma manualmente; cole o texto no Coletor para extrair os links. Campo vazio não usa palavra-chave padrão.</p>' +
+          '<p class="wgt-note">A consulta segue o formato da extensão: site selecionado + nome digitado como termo + link de convite do WhatsApp. O Google pode retornar páginas que mencionam as palavras, não uma correspondência oficial do nome do grupo. Só páginas públicas indexadas são pesquisadas; o convite não é verificado. Abra cada página manualmente no navegador Chromium integrado do app e cole o texto no Coletor. Esta busca nunca abre o Internet Explorer nem um navegador externo. Campo vazio não usa palavra-chave padrão.</p>' +
           '<div class="wgt-form-grid"><div class="wgt-field"><label for="wgt-search-domain">Target Website / site alvo</label><select id="wgt-search-domain"><option value="www.facebook.com">www.facebook.com</option><option value="www.twitter.com">www.twitter.com</option><option value="www.linkedin.com">www.linkedin.com</option><option value="www.instagram.com">www.instagram.com</option><option value="www.pinterest.com">www.pinterest.com</option><option value="www.youtube.com">www.youtube.com</option></select></div><div class="wgt-field"><label for="wgt-search-custom-domain">Outro domínio (opcional; substitui o site acima)</label><input id="wgt-search-custom-domain" type="text" maxlength="253" placeholder="ex.: grupos.exemplo.com"></div></div>' +
           '<div class="wgt-form-grid"><div class="wgt-field"><label for="wgt-search-keyword">Nome do grupo (termo da consulta)</label><input id="wgt-search-keyword" type="text" maxlength="120" placeholder="ex.: Clube de fotografia"></div><div class="wgt-field"><label for="wgt-search-pages">Search Pages / páginas (1–99)</label><input id="wgt-search-pages" type="number" min="1" max="99" value="1"></div></div>' +
-          '<div class="wgt-form-grid"><div class="wgt-field"><label for="wgt-search-page-number">Página de resultados para abrir</label><select id="wgt-search-page-number" disabled="disabled"><option value="1">Página 1</option></select></div><div class="wgt-actions"><button type="button" class="wgt-button is-primary" data-wgt-action="make-search">Montar pesquisa</button><a id="wgt-search-link" class="wgt-link-button is-hidden" href="#" target="_blank" rel="noopener">Abrir no Google</a></div></div>' +
+          '<div class="wgt-form-grid"><div class="wgt-field"><label for="wgt-search-page-number">Página de resultados para abrir</label><select id="wgt-search-page-number" disabled="disabled"><option value="1">Página 1</option></select></div><div class="wgt-actions"><button type="button" class="wgt-button is-primary" data-wgt-action="make-search">Montar pesquisa</button><a id="wgt-search-link" class="wgt-link-button is-hidden" href="#" target="_self" aria-label="Abrir a pesquisa no navegador Chromium integrado do app">Abrir no navegador do app</a></div></div>' +
           '<div id="wgt-search-query-preview" class="wgt-query-preview" aria-live="polite"></div><div id="wgt-search-status" class="wgt-status" role="status" aria-live="polite">Informe um nome para montar a consulta.</div>' +
         '</section>' +
       '</div>' +

@@ -12,14 +12,50 @@ using System.Reflection;
 using System.Windows.Forms;
 using WasVisual;
 namespace CefSharp { public class FakeBrowser : Panel {} }
+namespace CefSharp.WinForms {
+  public class ChromiumWebBrowser : Panel {
+    public string LastLoadedUrl;
+    public void LoadUrl(string url) { LastLoadedUrl = url; }
+  }
+}
 namespace AppBrowser { public class DerivedBrowser : CefSharp.FakeBrowser {} }
 namespace Microsoft.Web.WebView2.WinForms { public class WebView2 : Panel {} }
-namespace WASender { public class Browser : Form {} public class WaSenderBrowser : Form {} }
-namespace Custom { public class BrowserSubclass : WASender.Browser {} }
+namespace WASender {
+  public class Browser : Form {
+    public CefSharp.WinForms.ChromiumWebBrowser Chromium;
+    public Panel LegacyRenderer;
+    public Browser(bool useChromium) {
+      if (useChromium) { Chromium = new CefSharp.WinForms.ChromiumWebBrowser(); Controls.Add(Chromium); }
+      else { LegacyRenderer = new Panel(); Controls.Add(LegacyRenderer); }
+    }
+  }
+  public class WaSenderBrowser : Form {}
+  public class WaSenderForm : Form {
+    private Button materialButton35;
+    public bool UseChromiumBrowser = true;
+    public Browser BrowserWindow;
+    public WaSenderForm() {
+      materialButton35 = new Button();
+      materialButton35.Click += delegate {
+        if (BrowserWindow == null || BrowserWindow.IsDisposed) {
+          BrowserWindow = new Browser(UseChromiumBrowser);
+          BrowserWindow.Show();
+        }
+      };
+    }
+  }
+}
+namespace Custom { public class BrowserSubclass : WASender.Browser { public BrowserSubclass() : base(false) {} } }
 public static class WasVisualTest {
   [STAThread] public static int Main() {
     try { return Run(); }
     catch (Exception ex) { Console.WriteLine(ex.ToString()); return 99; }
+  }
+  private static bool InvokeGroupSearch(Form owner, string url) {
+    Type shell = typeof(DarkGreenTheme).Assembly.GetType("WasVisual.WasShellLayout", true);
+    MethodInfo route = shell.GetMethod("OpenGroupSearchInAppBrowser", BindingFlags.Static | BindingFlags.NonPublic);
+    if (route == null) throw new InvalidOperationException("Roteador do Chromium do app não encontrado.");
+    return (bool)route.Invoke(null, new object[] { owner, url });
   }
   private static int Run() {
     using (var form = new Form()) {
@@ -55,6 +91,24 @@ public static class WasVisualTest {
       var newLabel = new Label(); form.Controls.Add(newLabel);
       if (newLabel.ForeColor.ToArgb() != ColorTranslator.FromHtml("#f4f4f5").ToArgb()) return 5;
     }
+
+    const string searchUrl = "https://www.google.com/search?q=site%3Awww.facebook.com%20Clube%20https%3A%2F%2Fchat.whatsapp.com&num=10&start=0";
+    using (var appForm = new WASender.WaSenderForm()) {
+      if (!InvokeGroupSearch(appForm, searchUrl) || appForm.BrowserWindow == null) return 19;
+      if (appForm.BrowserWindow.Chromium == null || string.IsNullOrEmpty(appForm.BrowserWindow.Chromium.LastLoadedUrl) || !new Uri(appForm.BrowserWindow.Chromium.LastLoadedUrl).Equals(new Uri(searchUrl))) return 20;
+      appForm.BrowserWindow.Close();
+    }
+    using (var legacyOnlyForm = new WASender.WaSenderForm()) {
+      legacyOnlyForm.UseChromiumBrowser = false;
+      if (InvokeGroupSearch(legacyOnlyForm, searchUrl) || legacyOnlyForm.BrowserWindow == null) return 21;
+      if (legacyOnlyForm.BrowserWindow.Chromium != null || legacyOnlyForm.BrowserWindow.LegacyRenderer == null) return 22;
+      legacyOnlyForm.BrowserWindow.Close();
+    }
+    using (var invalidSearchForm = new WASender.WaSenderForm()) {
+      if (InvokeGroupSearch(invalidSearchForm, "https://example.com/search?q=site%3Afacebook%20https%3A%2F%2Fchat.whatsapp.com")) return 23;
+      if (invalidSearchForm.BrowserWindow != null) return 24;
+    }
+    Console.WriteLine("PASS: busca pública roteada ao Chromium integrado; sem Chromium ou URL permitida, o app falha fechado sem navegador externo.");
 
     // Valida a tela de ativação (WasLicensing.LicenseGate) estilizada com QR Code preservando filhos diretos
     using (var actForm = new Form { Text = "Ativar WAS A SENDER", ClientSize = new Size(460, 150) }) {
@@ -96,4 +150,4 @@ try {
   $out | ForEach-Object { Write-Host ("::notice title=WasVisualTest::$_") }
   if ($code -ne 0) { throw "Teste visual falhou com código $code." }
 } finally { Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue }
-Write-Host '::notice title=Tema::Paleta zinc/grafite/prata escovado, contraste, dados, SALVAR/ABRIR, tradução PT-BR e exclusão do navegador verificados.'
+Write-Host '::notice title=Tema::Paleta zinc/grafite/prata escovado, dados, SALVAR/ABRIR e roteamento da pesquisa ao Chromium integrado (sem fallback ao IE) verificados.'
