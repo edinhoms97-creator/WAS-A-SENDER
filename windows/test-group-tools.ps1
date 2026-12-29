@@ -44,14 +44,14 @@ public static class GroupToolsDashboardTest {
         Application.DoEvents();
         if (browser.ReadyState == WebBrowserReadyState.Complete && browser.Document != null) {
           try {
-            string mounted = EvalText(browser, "!!(window.WasGroupTools && document.getElementById('was-group-tools-module'))");
+            string mounted = EvalText(browser, "(window.WasGroupTools && document.getElementById('was-group-tools-module'))?'true':'false'");
             if (mounted == "true") break;
           } catch { }
         }
         System.Threading.Thread.Sleep(40);
       }
       if (browser.Document == null || browser.ReadyState != WebBrowserReadyState.Complete) return Fail("Dashboard não carregou.", 1);
-      if (EvalText(browser, "!!(window.WasGroupTools && document.getElementById('was-group-tools-module'))") != "true") {
+      if (EvalText(browser, "(window.WasGroupTools && document.getElementById('was-group-tools-module'))?'true':'false'") != "true") {
         string diagnostic = EvalText(browser, "(function(){var ids=['was-group-tools-core','was-group-tools-ui'],p=[],i;for(i=0;i<ids.length;i++)p.push(ids[i]+'='+!!document.getElementById(ids[i]));return 'ready='+document.readyState+';core='+!!window.WasGroupToolsCore+';api='+!!window.WasGroupTools+';main='+!!document.querySelector('.mainsection')+';root='+!!document.getElementById('was-group-tools-module')+';scripts='+p.join(',')+';error='+(window.__wasGroupToolsError||'')})()");
         return Fail("Módulo de ferramentas não montou no WebBrowser. " + diagnostic, 2);
       }
@@ -71,7 +71,7 @@ public static class GroupToolsDashboardTest {
       HtmlElement validatorTab = browser.Document.GetElementById("wgt-card-validator");
       validatorTab.InvokeMember("click");
       Application.DoEvents();
-      string tabState = EvalText(browser, "document.getElementById('wgt-panel-validator').className.indexOf('is-active')>=0");
+      string tabState = EvalText(browser, "document.getElementById('wgt-panel-validator').className.indexOf('is-active')>=0?'true':'false'");
       if (tabState != "true") return Fail("A navegação do painel Validador não respondeu ao clique.", 7);
       HtmlElement collectorTab = browser.Document.GetElementById("wgt-card-collector");
       collectorTab.InvokeMember("click");
