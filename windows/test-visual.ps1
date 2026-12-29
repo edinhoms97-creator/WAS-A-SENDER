@@ -58,7 +58,8 @@ public static class WasVisualTest {
 
     // Valida a tela de ativação (WasLicensing.LicenseGate) estilizada com QR Code preservando filhos diretos
     using (var actForm = new Form { Text = "Ativar WAS A SENDER", ClientSize = new Size(460, 150) }) {
-      var actLabel = new Label { Text = "Digite sua chave de acesso:" };
+      string activationPrompt = "Digite sua chave de acesso.\r\nWAS1 funciona offline; chaves online exigem internet.";
+      var actLabel = new Label { Text = activationPrompt };
       var actInput = new TextBox { Text = "" };
       var actOk = new Button { Text = "Ativar" };
       var actCancel = new Button { Text = "Cancelar", DialogResult = DialogResult.Cancel };
@@ -79,6 +80,7 @@ public static class WasVisualTest {
       }
       if (qrCount != 1) return 16;
       actForm.Show(); Application.DoEvents();
+      if (actLabel.Text != "Digite sua chave de acesso:" || actLabel.AccessibleDescription != activationPrompt) return 18;
       actOk.PerformClick();
       if (!actClicked) return 17;
       return 0;

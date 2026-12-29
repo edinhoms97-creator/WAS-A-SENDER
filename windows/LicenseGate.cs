@@ -338,11 +338,11 @@ namespace WasLicensing {
                     ? "Digite sua chave de acesso.\r\nWAS1 funciona offline; chaves online exigem internet."
                     : activationHint + "\r\nDigite uma chave de acesso válida.";
                 using (var form = new Form { Text = "Ativar WAS A SENDER", StartPosition = FormStartPosition.CenterScreen,
-                    ClientSize = new Size(500, 210), FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false })
-                using (var label = new Label { Text = prompt, Left = 20, Top = 14, Width = 460, Height = 84, AutoSize = false })
-                using (var input = new TextBox { Left = 20, Top = 106, Width = 460 })
-                using (var activate = new Button { Text = "Ativar", Left = 320, Top = 156, Width = 75, BackColor = Color.Black, ForeColor = Color.White, FlatStyle = FlatStyle.Flat })
-                using (var cancel = new Button { Text = "Cancelar", Left = 405, Top = 156, Width = 75, DialogResult = DialogResult.Cancel }) {
+                    ClientSize = new Size(460, 150), FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false })
+                using (var label = new Label { Text = prompt, Left = 20, Top = 14, Width = 420, Height = 58, AutoSize = false })
+                using (var input = new TextBox { Left = 20, Top = 78, Width = 420 })
+                using (var activate = new Button { Text = "Ativar", Left = 280, Top = 112, Width = 75, BackColor = Color.Black, ForeColor = Color.White, FlatStyle = FlatStyle.Flat })
+                using (var cancel = new Button { Text = "Cancelar", Left = 365, Top = 112, Width = 75, DialogResult = DialogResult.Cancel }) {
                     form.Controls.AddRange(new Control[] { label, input, activate, cancel });
                     form.AcceptButton = activate;
                     form.CancelButton = cancel;

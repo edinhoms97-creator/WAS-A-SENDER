@@ -108,6 +108,25 @@ public static class WasSavedMessagesTest {
         SavedMessages.LoadFromFile(form, text, targetGrid, textOnly);
         if (text.Text != "Somente texto" || GetModels(targetGrid).Length != 0) throw new Exception("Modelo v1 só de texto falhou.");
 
+        // 1b. O texto é conteúdo opaco: preservar aspas, barras, controles, placeholders e Unicode.
+        string unusualText = "Aspas: \"Olá, {NOME}\"; barra: C:\\campanhas\\v1; tab:\tOK\r\nLinha 2 — emoji 🚀 & <tag>";
+        text.Text = unusualText;
+        string expectedUnusualText = text.Text;
+        string unusualV1 = Path.Combine(temp, "texto-variado-v1.wasmsg");
+        SavedMessages.SaveToFile(text, targetGrid, unusualV1);
+        text.Text = "substituído";
+        SavedMessages.LoadFromFile(form, text, targetGrid, unusualV1);
+        if (text.Text != expectedUnusualText) throw new Exception("Round-trip v1 alterou conteúdo com escapes/Unicode.");
+
+        // Mensagem composta apenas de espaços e quebras também deve ser preservada, sem trim silencioso.
+        text.Text = " \t\r\n  ";
+        string expectedWhitespace = text.Text;
+        string whitespaceV1 = Path.Combine(temp, "texto-em-branco-v1.wasmsg");
+        SavedMessages.SaveToFile(text, targetGrid, whitespaceV1);
+        text.Text = "";
+        SavedMessages.LoadFromFile(form, text, targetGrid, whitespaceV1);
+        if (text.Text != expectedWhitespace) throw new Exception("Round-trip v1 descartou conteúdo composto por espaços.");
+
         // 2. Seção vazia deve rejeitar salvamento
         ClearSection(form, 0);
         AssertThrows("seção vazia", delegate { int fc; SavedMessages.SaveSectionToFile(form, 0, Path.Combine(temp, "vazio.wasmsg"), out fc); });
@@ -184,6 +203,49 @@ public static class WasSavedMessagesTest {
           throw new Exception("Restauração esparsa incorreta.");
         }
 
+        // 6b. Round-trip misto com texto complexo, conteúdo só de whitespace, anexos e mensagem vazia.
+        ClearSection(form, 0);
+        string[] variedValues = {
+          "Aspas: \"Olá\"; barra C:\\campanhas; {NOME}; emoji 🚀\t\r\nlinha 2",
+          " \t\r\n ",
+          "",
+          "URL https://example.test/?a=1&b=2; <tag> & texto\r\nsegunda linha",
+          "{{grupo}} — ação, São Paulo, 日本語 e [1|2]"
+        };
+        string[] expectedVaried = new string[5];
+        for (int i = 0; i < variedValues.Length; i++) {
+          Msg(form, i).Text = variedValues[i];
+          expectedVaried[i] = Msg(form, i).Text;
+        }
+        string doubleDotImage = Path.Combine(temp, "d1", "version..png"); byte[] doubleDotBytes = { 88, 0, 12, 255, 41 };
+        string doubleDotDocument = Path.Combine(temp, "d2", "notes..pdf"); byte[] doubleDotDocumentBytes = { 31, 32, 33, 34 };
+        File.WriteAllBytes(doubleDotImage, doubleDotBytes);
+        File.WriteAllBytes(doubleDotDocument, doubleDotDocumentBytes);
+        AddAttachment(Grid(form, 0), doubleDotImage, "Imagem com dois pontos", true);
+        AddAttachment(Grid(form, 2), doubleDotDocument, "Anexo sem texto", false);
+        string variedSection = Path.Combine(temp, "misto-conteudo.wasmsg");
+        int variedFiles;
+        int variedCount = SavedMessages.SaveSectionToFile(form, 0, variedSection, out variedFiles);
+        if (variedCount != 5 || variedFiles != 2) throw new Exception("Round-trip misto deveria conter 5 mensagens e 2 anexos.");
+        File.Delete(doubleDotImage); File.Delete(doubleDotDocument);
+        for (int i = 0; i < 5; i++) { Msg(form, i).Text = "substituído " + i; Grid(form, i).Rows.Clear(); }
+        int variedLoadedFiles; int[] variedLoadedSlots;
+        int variedLoadedCount = SavedMessages.LoadSectionFromFile(form, 0, 4, variedSection, out variedLoadedFiles, out variedLoadedSlots);
+        if (variedLoadedCount != 5 || variedLoadedFiles != 2 || !variedLoadedSlots.SequenceEqual(new[] { 0, 1, 2, 3, 4 })) {
+          throw new Exception("Retorno do round-trip misto inesperado.");
+        }
+        for (int i = 0; i < 5; i++) {
+          if (Msg(form, i).Text != expectedVaried[i]) throw new Exception("Conteúdo da mensagem " + (i + 1) + " foi alterado no round-trip misto.");
+        }
+        var variedImage = GetModels(Grid(form, 0));
+        var variedDocument = GetModels(Grid(form, 2));
+        if (variedImage.Length != 1 || !File.ReadAllBytes(variedImage[0].filePath).SequenceEqual(doubleDotBytes) || variedImage[0].Caption != "Imagem com dois pontos") {
+          throw new Exception("Anexo com nome contendo '..' não foi restaurado.");
+        }
+        if (variedDocument.Length != 1 || !File.ReadAllBytes(variedDocument[0].filePath).SequenceEqual(doubleDotDocumentBytes) || variedDocument[0].Caption != "Anexo sem texto") {
+          throw new Exception("Anexo em aba com texto vazio não foi restaurado.");
+        }
+
         // 7. Validações de segurança e preservação em erro (anexo ausente, path traversal, índice duplicado)
         string missingAtt = Path.Combine(temp, "ausente.wasmsg");
         WriteZipManifest(missingAtt, "{\"Version\":2,\"Messages\":[{\"Index\":0,\"Message\":\"X\",\"Files\":[{\"type\":\"media\",\"filePath\":\"anexos/m1_000_naoexiste.png\"}]}]}", null, null);
@@ -197,8 +259,8 @@ public static class WasSavedMessagesTest {
         WriteZipManifest(dupIdx, "{\"Version\":2,\"Messages\":[{\"Index\":1,\"Message\":\"A\",\"Files\":[]},{\"Index\":1,\"Message\":\"B\",\"Files\":[]}]}", null, null);
         AssertThrows("índice duplicado v2", delegate { int a; int[] b; SavedMessages.LoadSectionFromFile(form, 0, 0, dupIdx, out a, out b); });
 
-        if (Msg(form, 1).Text != "Esparsa 2" || Msg(form, 4).Text != "Esparsa 5") {
-          throw new Exception("Erros v2 alteraram o conteúdo existente.");
+        for (int i = 0; i < 5; i++) {
+          if (Msg(form, i).Text != expectedVaried[i]) throw new Exception("Erros v2 alteraram a mensagem existente " + (i + 1) + ".");
         }
       }
       Console.WriteLine("OK"); return 0;
@@ -227,4 +289,4 @@ try {
   Remove-Item -LiteralPath $testExe -Force -ErrorAction SilentlyContinue
   Remove-Item -LiteralPath "$testExe.config" -Force -ErrorAction SilentlyContinue
 }
-Write-Host '::notice title=Modelos::v1 legado + v2 múltiplas mensagens (4 abas, nomes iguais, cruzado, esparsas, 1 aba compatível e rollback de erros) testados.'
+Write-Host '::notice title=Modelos::Round-trip v1/v2 com conteúdo Unicode/escapado/whitespace, combinações de texto/anexos, nomes com duplo ponto, compatibilidade e rollback testados.'

@@ -1466,6 +1466,7 @@ namespace WasVisual {
                     }
                 }
                 if (origLabel == null || origInput == null || origActivate == null || origCancel == null) return;
+                string activationPrompt = origLabel.Text ?? "";
 
                 tr.ActivationStyled = true;
 
@@ -1493,6 +1494,8 @@ namespace WasVisual {
 
                 origLabel.AutoSize = false;
                 origLabel.UseMnemonic = false;
+                origLabel.Text = "Digite sua chave de acesso:";
+                origLabel.AccessibleDescription = activationPrompt;
                 origLabel.BackColor = WasPalette.BgCard;
                 origLabel.ForeColor = WasPalette.TextPrimary;
                 origLabel.Bounds = new Rectangle(42, 108, 366, 22);
@@ -1524,6 +1527,10 @@ namespace WasVisual {
                 HookActivationButtonPaint(origCancel, false);
 
                 ToolTip tips = new ToolTip { InitialDelay = 250, ReshowDelay = 120, AutoPopDelay = 6000 };
+                if (!String.IsNullOrWhiteSpace(activationPrompt) &&
+                    !String.Equals(activationPrompt, origLabel.Text, StringComparison.Ordinal)) {
+                    tips.SetToolTip(origLabel, activationPrompt);
+                }
                 form.Disposed += delegate { try { tips.Dispose(); } catch { } };
 
                 QrCodePanel qrBox = new QrCodePanel {

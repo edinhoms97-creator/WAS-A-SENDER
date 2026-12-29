@@ -121,13 +121,19 @@ namespace WasSavedMessages {
             }
         }
 
+        private static bool HasMessageContent(string message) {
+            // Message text is user data. Do not trim or classify whitespace as empty;
+            // the exact contents must survive a save/load round trip.
+            return !String.IsNullOrEmpty(message);
+        }
+
         private static int CountPopulatedSlots(Form form, int sectionStart) {
             int count = 0;
             for (int slot = 0; slot < SlotsPerSection; slot++) {
                 Control msg;
                 DataGridView grid;
                 GetSlotControls(form, sectionStart + slot, out msg, out grid);
-                if (!String.IsNullOrWhiteSpace(msg.Text) || HasRows(grid)) count++;
+                if (HasMessageContent(msg.Text) || HasRows(grid)) count++;
             }
             return count;
         }
@@ -195,7 +201,7 @@ namespace WasSavedMessages {
                         Control message;
                         DataGridView grid;
                         GetSlotControls(form, sectionStart + activeSlot, out message, out grid);
-                        if ((!String.IsNullOrWhiteSpace(message.Text) || HasRows(grid)) &&
+                        if ((HasMessageContent(message.Text) || HasRows(grid)) &&
                             MessageBox.Show(form, "Substituir a mensagem e os anexos desta aba?", "WAS A SENDER", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) {
                             return;
                         }
@@ -305,7 +311,7 @@ namespace WasSavedMessages {
 
         public static void SaveToFile(Control message, DataGridView grid, string filename) {
             var files = GetFiles(grid, 0);
-            if (String.IsNullOrWhiteSpace(message.Text) && files.Count == 0) {
+            if (!HasMessageContent(message.Text) && files.Count == 0) {
                 throw new InvalidOperationException("Escreva uma mensagem ou adicione um anexo.");
             }
             if (files.Count > MaxFilesPerMessage) {
@@ -331,7 +337,7 @@ namespace WasSavedMessages {
                 if (files.Count > MaxFilesPerMessage) {
                     throw new InvalidOperationException("A Mensagem " + (slot + 1) + " excede o limite de 100 anexos.");
                 }
-                if (!String.IsNullOrWhiteSpace(msg.Text) || files.Count > 0) {
+                if (HasMessageContent(msg.Text) || files.Count > 0) {
                     populated.Add(new TemplateMessageItem {
                         Index = slot,
                         Message = msg.Text ?? "",
@@ -437,9 +443,13 @@ namespace WasSavedMessages {
                 if (file == null) throw new InvalidDataException("Anexo inválido.");
                 if (String.IsNullOrWhiteSpace(file.filePath)) continue;
                 string entryName = file.filePath;
-                if (!entryName.StartsWith("anexos/", StringComparison.Ordinal) ||
-                    entryName.Substring(7).IndexOfAny(new[] { '/', '\\', ':' }) >= 0 ||
-                    entryName.Substring(7).Contains("..")) {
+                string relativeName = entryName.StartsWith("anexos/", StringComparison.Ordinal)
+                    ? entryName.Substring(7)
+                    : "";
+                if (relativeName.Length == 0 ||
+                    relativeName.IndexOfAny(new[] { '/', '\\', ':' }) >= 0 ||
+                    String.Equals(relativeName, ".", StringComparison.Ordinal) ||
+                    String.Equals(relativeName, "..", StringComparison.Ordinal)) {
                     throw new InvalidDataException("Caminho de anexo inválido.");
                 }
                 var entry = archive.GetEntry(entryName);
