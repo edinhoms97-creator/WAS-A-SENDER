@@ -36,35 +36,6 @@
     return asString(value).replace(/[^0-9]/g, "");
   }
 
-  function normalizeSearchDomain(value) {
-    var domain = asString(value).replace(/^\s+|\s+$/g, "").toLowerCase();
-    domain = domain.replace(/^https?:\/\//, "").replace(/\/$/, "");
-    if (domain.length > 253 || /[\/?#@:]/.test(domain)) return "";
-    if (!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(domain)) return "";
-    return domain;
-  }
-
-  function normalizeSearchTerm(value) {
-    return asString(value).replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "").slice(0, 120);
-  }
-
-  function buildGroupSearchQuery(domain, term) {
-    var normalizedDomain = normalizeSearchDomain(domain);
-    var normalizedTerm = normalizeSearchTerm(term);
-    if (!normalizedDomain) throw new Error("Informe um domínio válido, como www.facebook.com.");
-    if (!normalizedTerm) throw new Error("Digite o nome do grupo ou um termo de busca.");
-    return "site:" + normalizedDomain + " " + normalizedTerm + " https://chat.whatsapp.com";
-  }
-
-  function buildGroupSearchUrl(domain, term, pageNumber) {
-    var pageText = asString(pageNumber).replace(/^\s+|\s+$/g, "");
-    if (!/^\d+$/.test(pageText)) throw new Error("A página precisa ser um número inteiro entre 1 e 99.");
-    var page = parseInt(pageText, 10);
-    if (isNaN(page) || page < 1 || page > 99) throw new Error("A página precisa estar entre 1 e 99.");
-    var query = buildGroupSearchQuery(domain, term);
-    return "https://www.google.com/search?q=" + encodeURIComponent(query) + "&num=10&start=" + ((page - 1) * 10);
-  }
-
   function makeId(prefix, index) {
     return prefix + "-" + new Date().getTime() + "-" + index + "-" + Math.floor(Math.random() * 1000000);
   }
@@ -513,10 +484,6 @@
     fold: fold,
     normalizeHeader: normalizeHeader,
     digitsOnly: digitsOnly,
-    normalizeSearchDomain: normalizeSearchDomain,
-    normalizeSearchTerm: normalizeSearchTerm,
-    buildGroupSearchQuery: buildGroupSearchQuery,
-    buildGroupSearchUrl: buildGroupSearchUrl,
     canonicalInvite: canonicalInvite,
     extractInviteLinks: extractInviteLinks,
     validateInviteLines: validateInviteLines,

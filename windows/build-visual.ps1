@@ -81,7 +81,7 @@ if ($enableGroupTools) {
   $groupCss = [IO.File]::ReadAllText($groupCssPath, [System.Text.Encoding]::UTF8)
   $groupCore = [IO.File]::ReadAllText($groupCorePath, [System.Text.Encoding]::UTF8)
   $groupUi = [IO.File]::ReadAllText($groupUiPath, [System.Text.Encoding]::UTF8)
-  foreach ($title in @('Coletor de Links de Grupos','Validador de Convites','Filtro por Nicho e DDI','Gerenciador de Fila e Rotação','Exportador para Disparo','Pesquisa de Grupos por Nome')) {
+  foreach ($title in @('Coletor de Links de Grupos','Validador de Convites','Filtro por Nicho e DDI','Gerenciador de Fila e Rotação','Exportador para Disparo')) {
     if (!$groupUi.Contains($title)) { throw "Ferramenta Grafite ausente no módulo: $title" }
   }
   $styleBlock += "`r`n<style id=`"was-group-tools-theme`">`r`n" + $groupCss + "`r`n</style>`r`n"

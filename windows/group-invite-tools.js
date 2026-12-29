@@ -14,8 +14,7 @@
     { id: "validator", title: "Validador de Convites", description: "Confira domínio e formato do código; não consulta nem entra nos grupos.", countId: "wgt-count-valid" },
     { id: "filter", title: "Filtro por Nicho e DDI", description: "Importe uma lista e filtre por nicho, DDI e consentimento.", countId: "wgt-count-contacts" },
     { id: "queue", title: "Gerenciador de Fila e Rotação", description: "Organize lotes locais para revisão; esta ferramenta não dispara mensagens.", countId: "wgt-count-queue" },
-    { id: "export", title: "Exportador para Disparo", description: "Exporte os contatos com opt-in confirmado em CSV, TXT ou JSON.", countId: "wgt-count-export" },
-    { id: "group-search", title: "Pesquisa de Grupos por Nome", description: "Pesquise páginas públicas por site, nome do grupo e número de páginas.", countId: "wgt-count-search" }
+    { id: "export", title: "Exportador para Disparo", description: "Exporte os contatos com opt-in confirmado em CSV, TXT ou JSON.", countId: "wgt-count-export" }
   ];
 
   function emptyState() {
@@ -447,75 +446,27 @@
     return true;
   }
 
-  function updateGroupSearchLink() {
-    if (!root || !root._wgtSearchOptions) return false;
-    var options = root._wgtSearchOptions;
-    var page = parseInt(inputValue("wgt-search-page-number"), 10) || 1;
-    var link = byId("wgt-search-link");
-    if (!link) return false;
-    try {
-      link.href = core.buildGroupSearchUrl(options.domain, options.term, page);
-    } catch (error) {
-      addClass(link, "is-hidden");
-      status("wgt-search-status", error.message || "Não foi possível montar a página de pesquisa.", "error");
-      return false;
-    }
-    removeClass(link, "is-hidden");
-    link.textContent = "Abrir página " + page + " no Google";
-    link.setAttribute("aria-label", "Abrir página " + page + " da consulta do Google: " + options.query);
-    return true;
-  }
-
   function buildSearch() {
-    var selectedDomain = inputValue("wgt-search-domain");
-    var customDomain = inputValue("wgt-search-custom-domain").replace(/^\s+|\s+$/g, "");
-    var domain = core.normalizeSearchDomain(customDomain || selectedDomain);
-    var term = core.normalizeSearchTerm(inputValue("wgt-search-keyword"));
-    var pagesText = inputValue("wgt-search-pages").replace(/^\s+|\s+$/g, "");
-    var pages = /^\d+$/.test(pagesText) ? parseInt(pagesText, 10) : NaN;
-    var query;
-    try {
-      query = core.buildGroupSearchQuery(domain, term);
-      if (isNaN(pages) || pages < 1 || pages > 99) throw new Error("Escolha de 1 a 99 páginas de resultados.");
-      core.buildGroupSearchUrl(domain, term, pages);
-    } catch (error) {
-      root._wgtSearchOptions = null;
-      var oldLink = byId("wgt-search-link");
-      if (oldLink) addClass(oldLink, "is-hidden");
-      setText("wgt-search-query-preview", "");
-      setText("wgt-count-search", "0 pesquisas");
-      var oldPageSelect = byId("wgt-search-page-number");
-      if (oldPageSelect) {
-        oldPageSelect.options.length = 0;
-        var firstPage = document.createElement("option");
-        firstPage.value = "1";
-        firstPage.text = "Página 1";
-        oldPageSelect.appendChild(firstPage);
-        oldPageSelect.value = "1";
-        oldPageSelect.disabled = true;
-      }
-      status("wgt-search-status", error.message || "Confira o site, o nome do grupo e o número de páginas.", "error");
+    var domain = inputValue("wgt-search-domain").replace(/^\s+|\s+$/g, "");
+    var keyword = inputValue("wgt-search-keyword").replace(/^\s+|\s+$/g, "");
+    if (!domain || !/^[a-z0-9.-]+$/i.test(domain) || domain.indexOf("..") !== -1) {
+      status("wgt-collector-status", "Informe um domínio simples, como www.facebook.com.", "error");
       return false;
     }
-    var pageSelect = byId("wgt-search-page-number");
-    if (pageSelect) {
-      pageSelect.options.length = 0;
-      var i;
-      for (i = 1; i <= pages; i++) {
-        var option = document.createElement("option");
-        option.value = String(i);
-        option.text = "Página " + i;
-        pageSelect.appendChild(option);
-      }
-      pageSelect.value = "1";
-      pageSelect.disabled = false;
+    if (!keyword) {
+      status("wgt-collector-status", "Digite uma palavra-chave para montar a consulta.", "error");
+      return false;
     }
-    root._wgtSearchOptions = { domain: domain, term: term, pages: pages, query: query };
-    setText("wgt-count-search", pages + " página(s)");
-    setText("wgt-search-query-preview", query);
-    updateGroupSearchLink();
-    status("wgt-search-status", "Busca pronta. Cada página abre 10 resultados públicos; copie o texto para o Coletor para extrair os convites.", "info");
-    log("Pesquisa preparada no Google: " + pages + " página(s) · termo informado pelo usuário.");
+    var query = "site:" + domain + " " + keyword + " https://chat.whatsapp.com";
+    var link = byId("wgt-search-link");
+    if (link) {
+      link.href = "https://www.google.com/search?q=" + encodeURIComponent(query);
+      link.style.display = "inline-block";
+      link.textContent = "Abrir busca no Google";
+      link.setAttribute("aria-label", "Abrir consulta do Google: " + query);
+    }
+    setText("wgt-query-preview", query);
+    status("wgt-collector-status", "Consulta pronta. Abra o Google manualmente e cole os resultados para coletar os convites.", "info");
     return true;
   }
 
@@ -660,7 +611,7 @@
     root.setAttribute("aria-labelledby", "wgt-title");
     root.innerHTML =
       '<div class="wgt-heading">' +
-        '<div><span class="wgt-eyebrow">MÓDULO LOCAL · SEIS FERRAMENTAS</span><h2 id="wgt-title">Links de grupos e listas</h2><p>Coleta e organização manual, com dados mantidos neste computador.</p></div>' +
+        '<div><span class="wgt-eyebrow">MÓDULO LOCAL · CINCO FERRAMENTAS</span><h2 id="wgt-title">Links de grupos e listas</h2><p>Coleta e organização manual, com dados mantidos neste computador.</p></div>' +
         '<span class="wgt-version-badge">' + skinLabel + '</span>' +
       '</div>' +
       '<div class="wgt-tool-grid" role="tablist" aria-label="Ferramentas de links e listas">' +
@@ -669,12 +620,13 @@
         '<button type="button" class="wgt-tool-card" id="wgt-card-filter" data-wgt-tab="filter" role="tab" aria-selected="false"><span class="wgt-tool-index">03</span><span class="wgt-tool-title">Filtro por Nicho e DDI</span><span class="wgt-tool-desc">Importe uma lista e filtre por nicho, DDI e consentimento.</span><span class="wgt-tool-count" id="wgt-count-contacts">0 registros</span></button>' +
         '<button type="button" class="wgt-tool-card" id="wgt-card-queue" data-wgt-tab="queue" role="tab" aria-selected="false"><span class="wgt-tool-index">04</span><span class="wgt-tool-title">Gerenciador de Fila e Rotação</span><span class="wgt-tool-desc">Organize lotes locais; não envia mensagens.</span><span class="wgt-tool-count" id="wgt-count-queue">0 na fila</span></button>' +
         '<button type="button" class="wgt-tool-card" id="wgt-card-export" data-wgt-tab="export" role="tab" aria-selected="false"><span class="wgt-tool-index">05</span><span class="wgt-tool-title">Exportador para Disparo</span><span class="wgt-tool-desc">Exporte contatos com opt-in confirmado em CSV, TXT ou JSON.</span><span class="wgt-tool-count" id="wgt-count-export">0 com opt-in</span></button>' +
-        '<button type="button" class="wgt-tool-card" id="wgt-card-group-search" data-wgt-tab="group-search" role="tab" aria-selected="false"><span class="wgt-tool-index">06</span><span class="wgt-tool-title">Pesquisa de Grupos por Nome</span><span class="wgt-tool-desc">Busque páginas públicas por site, nome do grupo e páginas.</span><span class="wgt-tool-count" id="wgt-count-search">0 pesquisas</span></button>' +
       '</div>' +
       '<div class="wgt-panel-wrap">' +
         '<section id="wgt-panel-collector" class="wgt-panel is-active" role="tabpanel" aria-labelledby="wgt-card-collector">' +
           '<div class="wgt-panel-heading"><div><span class="wgt-eyebrow">01 · DESCOBERTA MANUAL</span><h3>Coletor de Links de Grupos</h3></div><span class="wgt-pill">Sem scraping automático</span></div>' +
-          '<p class="wgt-note">Abra a sexta ferramenta para pesquisar por site e nome do grupo no Google. Depois, cole aqui o texto da página ou convites para extrair e deduplicar apenas links no formato conhecido. A pesquisa não valida atividade nem contorna CAPTCHA ou bloqueios.</p>' +
+          '<p class="wgt-note">A busca usa o Google por ação do usuário. Cole o texto dos resultados abaixo; o módulo extrai e deduplica somente links em formato conhecido. CAPTCHA, bloqueios e validade online não são contornados nem verificados.</p>' +
+          '<div class="wgt-form-grid"><div class="wgt-field"><label for="wgt-search-domain">Domínio para a consulta</label><input id="wgt-search-domain" type="text" maxlength="180" value="www.facebook.com" placeholder="www.facebook.com"></div><div class="wgt-field"><label for="wgt-search-keyword">Palavra-chave</label><input id="wgt-search-keyword" type="text" maxlength="120" placeholder="ex.: fotografia"></div></div>' +
+          '<div class="wgt-actions"><button type="button" class="wgt-button" data-wgt-action="make-search">Montar consulta</button><a id="wgt-search-link" class="wgt-link-button" href="#" target="_blank" rel="noopener" style="display:none">Abrir busca no Google</a><span class="wgt-query-preview" id="wgt-query-preview"></span></div>' +
           '<div class="wgt-form-grid"><div class="wgt-field"><label for="wgt-link-source">Fonte (opcional)</label><input id="wgt-link-source" type="text" maxlength="160" placeholder="URL da página ou observação"></div><div class="wgt-field"><label for="wgt-link-niche">Nicho (opcional)</label><input id="wgt-link-niche" type="text" maxlength="80" placeholder="ex.: esportes"></div></div>' +
           '<div class="wgt-field"><label for="wgt-collect-input">Texto da página ou links para coletar</label><textarea id="wgt-collect-input" rows="5" placeholder="Cole o texto dos resultados ou links de convite aqui…"></textarea></div>' +
           '<div class="wgt-actions"><button type="button" class="wgt-button is-primary" data-wgt-action="collect-links">Extrair e salvar links</button><span id="wgt-collector-status" class="wgt-status" role="status" aria-live="polite">Nenhum request externo será feito pelo coletor.</span></div>' +
@@ -711,14 +663,6 @@
           '<div class="wgt-form-grid"><div class="wgt-field"><label for="wgt-export-source">Origem</label><select id="wgt-export-source"><option value="queue">Fila atual</option><option value="filtered">Resultado dos filtros</option></select></div><div class="wgt-actions wgt-export-actions"><button type="button" class="wgt-button is-primary" data-wgt-action="export-csv">Exportar CSV</button><button type="button" class="wgt-button" data-wgt-action="export-txt">Exportar TXT</button><button type="button" class="wgt-button" data-wgt-action="export-json">Exportar JSON</button></div></div>' +
           '<div id="wgt-export-count" class="wgt-mini-note">0 contatos prontos para exportação.</div><div class="wgt-field"><label for="wgt-export-preview">Prévia do arquivo gerado</label><textarea id="wgt-export-preview" rows="8" readonly="readonly" placeholder="A prévia do CSV, TXT ou JSON aparecerá aqui."></textarea></div>' +
           '<div class="wgt-actions"><button type="button" class="wgt-button" data-wgt-action="copy-export">Copiar prévia</button><span id="wgt-export-status" class="wgt-status" role="status" aria-live="polite"></span></div>' +
-        '</section>' +
-        '<section id="wgt-panel-group-search" class="wgt-panel" role="tabpanel" aria-labelledby="wgt-card-group-search">' +
-          '<div class="wgt-panel-heading"><div><span class="wgt-eyebrow">06 · PESQUISA PÚBLICA</span><h3>Pesquisa de Grupos por Nome</h3></div><span class="wgt-pill">Google · 10 resultados por página</span></div>' +
-          '<p class="wgt-note">A consulta segue o formato da extensão: site selecionado + nome digitado como termo + link de convite do WhatsApp. O Google pode retornar páginas que mencionam as palavras, não uma correspondência oficial do nome do grupo. Só páginas públicas indexadas são pesquisadas; o convite não é verificado. Escolha as páginas e abra cada uma manualmente; cole o texto no Coletor para extrair os links. Campo vazio não usa palavra-chave padrão.</p>' +
-          '<div class="wgt-form-grid"><div class="wgt-field"><label for="wgt-search-domain">Target Website / site alvo</label><select id="wgt-search-domain"><option value="www.facebook.com">www.facebook.com</option><option value="www.twitter.com">www.twitter.com</option><option value="www.linkedin.com">www.linkedin.com</option><option value="www.instagram.com">www.instagram.com</option><option value="www.pinterest.com">www.pinterest.com</option><option value="www.youtube.com">www.youtube.com</option></select></div><div class="wgt-field"><label for="wgt-search-custom-domain">Outro domínio (opcional; substitui o site acima)</label><input id="wgt-search-custom-domain" type="text" maxlength="253" placeholder="ex.: grupos.exemplo.com"></div></div>' +
-          '<div class="wgt-form-grid"><div class="wgt-field"><label for="wgt-search-keyword">Nome do grupo (termo da consulta)</label><input id="wgt-search-keyword" type="text" maxlength="120" placeholder="ex.: Clube de fotografia"></div><div class="wgt-field"><label for="wgt-search-pages">Search Pages / páginas (1–99)</label><input id="wgt-search-pages" type="number" min="1" max="99" value="1"></div></div>' +
-          '<div class="wgt-form-grid"><div class="wgt-field"><label for="wgt-search-page-number">Página de resultados para abrir</label><select id="wgt-search-page-number" disabled="disabled"><option value="1">Página 1</option></select></div><div class="wgt-actions"><button type="button" class="wgt-button is-primary" data-wgt-action="make-search">Montar pesquisa</button><a id="wgt-search-link" class="wgt-link-button is-hidden" href="#" target="_blank" rel="noopener">Abrir no Google</a></div></div>' +
-          '<div id="wgt-search-query-preview" class="wgt-query-preview" aria-live="polite"></div><div id="wgt-search-status" class="wgt-status" role="status" aria-live="polite">Informe um nome para montar a consulta.</div>' +
         '</section>' +
       '</div>' +
       '<div id="wgt-storage-notice" class="wgt-storage-notice" role="status"></div>' +
@@ -832,10 +776,6 @@
   function onChange(event) {
     var target = event.target || event.srcElement;
     if (!target) return;
-    if (target.id === "wgt-search-page-number") {
-      updateGroupSearchLink();
-      return;
-    }
     if (target.id === "wgt-contact-file") {
       readContactFile(target);
       return;
