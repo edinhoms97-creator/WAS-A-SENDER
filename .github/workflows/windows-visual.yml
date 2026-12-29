@@ -24,6 +24,7 @@ on:
       - windows/test-online-licensing.ps1
       - windows/test-group-tools.ps1
       - windows/group-invite-tools.css
+      - windows/group-invite-tools-cinza-v3.css
       - windows/group-invite-tools.js
       - windows/group-tools-core.js
       - scripts/test-group-tools-core.mjs
@@ -60,6 +61,7 @@ jobs:
       WAS_LICENSE_SUPABASE_URL: ${{ vars.WAS_LICENSE_SUPABASE_URL }}
       WAS_LICENSE_SUPABASE_ANON_KEY: ${{ vars.WAS_LICENSE_SUPABASE_ANON_KEY }}
       WAS_ENABLE_GROUP_TOOLS: 'true'
+      WAS_GROUP_TOOLS_SKIN: 'grafite-v2'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -70,6 +72,9 @@ jobs:
           path: ${{ runner.temp }}/download
           github-token: ${{ github.token }}
           run-id: 49673743809
+      - name: Testar núcleo local das ferramentas (Node.js)
+        shell: pwsh
+        run: node --test scripts/test-group-tools-core.mjs
       - name: Aplicar skin grafite, layout 3 colunas, PT-BR e .wasmsg múltiplo
         shell: pwsh
         run: ./windows/build-visual.ps1
@@ -293,6 +298,7 @@ jobs:
           }
 
   visual-cinza:
+    needs: visual
     if: ${{ !(github.event_name == 'push' && contains(github.event.head_commit.message, '[grafite-test-only]')) }}
     name: Cinza (visual-cinza-v3)
     runs-on: windows-2022
@@ -300,6 +306,8 @@ jobs:
     env:
       WAS_LICENSE_SUPABASE_URL: ${{ vars.WAS_LICENSE_SUPABASE_URL }}
       WAS_LICENSE_SUPABASE_ANON_KEY: ${{ vars.WAS_LICENSE_SUPABASE_ANON_KEY }}
+      WAS_ENABLE_GROUP_TOOLS: 'true'
+      WAS_GROUP_TOOLS_SKIN: 'cinza-v3'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -317,6 +325,11 @@ jobs:
           $releaseTestTmp = Join-Path $env:RUNNER_TEMP 'test-release.ps1'
           $smokeTestTmp = Join-Path $env:RUNNER_TEMP 'smoke_test.py'
           $dropboxUploadTmp = Join-Path $env:RUNNER_TEMP 'upload-dropbox-package.ps1'
+          $groupCssTmp = Join-Path $env:RUNNER_TEMP 'group-invite-tools-cinza-v3.css'
+          $groupCoreTmp = Join-Path $env:RUNNER_TEMP 'group-tools-core.js'
+          $groupUiTmp = Join-Path $env:RUNNER_TEMP 'group-invite-tools.js'
+          $groupTestTmp = Join-Path $env:RUNNER_TEMP 'test-group-tools.ps1'
+          $groupCoreTestTmp = Join-Path $env:RUNNER_TEMP 'test-group-tools-core.mjs'
           Copy-Item -LiteralPath 'windows/cinza-v3-fix.patch' -Destination $patchTmp -Force
           Copy-Item -LiteralPath 'windows/test-stability.ps1' -Destination $stabTmp -Force
           Copy-Item -LiteralPath 'windows/test-online-licensing.ps1' -Destination $onlineTestTmp -Force
@@ -326,6 +339,11 @@ jobs:
           Copy-Item -LiteralPath 'windows/build-visual.ps1' -Destination $buildTmp -Force
           Copy-Item -LiteralPath 'windows/LicenseGate.cs' -Destination $gateTmp -Force
           Copy-Item -LiteralPath 'windows/LicenseApiClient.cs' -Destination $apiTmp -Force
+          Copy-Item -LiteralPath 'windows/group-invite-tools-cinza-v3.css' -Destination $groupCssTmp -Force
+          Copy-Item -LiteralPath 'windows/group-tools-core.js' -Destination $groupCoreTmp -Force
+          Copy-Item -LiteralPath 'windows/group-invite-tools.js' -Destination $groupUiTmp -Force
+          Copy-Item -LiteralPath 'windows/test-group-tools.ps1' -Destination $groupTestTmp -Force
+          Copy-Item -LiteralPath 'scripts/test-group-tools-core.mjs' -Destination $groupCoreTestTmp -Force
           $baseCommit = 'd501e57469b6b43c3c0da6b0d236c4aba29618f3'
           $checkoutOutput = & git checkout --detach $baseCommit 2>&1
           if ($LASTEXITCODE -ne 0) {
@@ -342,7 +360,7 @@ jobs:
           $themePath = 'windows/DarkGreenTheme.cs'
           $themeText = [IO.File]::ReadAllText($themePath)
           $activationCopy = [ordered]@{
-            'Licença 30 dias' = 'Online / WAS1'
+            'Licença 30 dias' = 'WAS1 / Online'
             'Cole ou digite a chave no formato WAS1-XXXX...' = 'Online: WAS-T7/M1/M3/M6/M12  •  legado: WAS1'
             'Validada localmente (offline) via proteção DPAPI do Windows.' = 'Online: Supabase por inicialização. WAS1 legado: DPAPI offline.'
           }
@@ -361,7 +379,16 @@ jobs:
           Copy-Item -LiteralPath $smokeTestTmp -Destination 'supabase/scripts/smoke_test.py' -Force
           Copy-Item -LiteralPath $dropboxUploadTmp -Destination 'windows/upload-dropbox-package.ps1' -Force
           Copy-Item -LiteralPath $apiTmp -Destination 'windows/LicenseApiClient.cs' -Force
+          Copy-Item -LiteralPath $groupCssTmp -Destination 'windows/group-invite-tools-cinza-v3.css' -Force
+          Copy-Item -LiteralPath $groupCoreTmp -Destination 'windows/group-tools-core.js' -Force
+          Copy-Item -LiteralPath $groupUiTmp -Destination 'windows/group-invite-tools.js' -Force
+          Copy-Item -LiteralPath $groupTestTmp -Destination 'windows/test-group-tools.ps1' -Force
+          New-Item -ItemType Directory -Path 'scripts' -Force | Out-Null
+          Copy-Item -LiteralPath $groupCoreTestTmp -Destination 'scripts/test-group-tools-core.mjs' -Force
           git status --short
+      - name: Testar núcleo local das ferramentas (Node.js)
+        shell: pwsh
+        run: node --test scripts/test-group-tools-core.mjs
       - uses: actions/download-artifact@v4
         with:
           name: WAS-A-SENDER-MENSAGENS
@@ -377,6 +404,9 @@ jobs:
       - name: Validar a grade real do dashboard de ferramentas
         shell: pwsh
         run: ./windows/test-tools-dashboard.ps1
+      - name: Testar as cinco ferramentas locais na skin Cinza v3
+        shell: pwsh
+        run: ./windows/test-group-tools.ps1
       - name: Testar modelos e anexos (.wasmsg)
         shell: pwsh
         run: ./windows/test-saved-messages.ps1
@@ -458,7 +488,8 @@ jobs:
           2. Execute "WAS A SENDER.exe".
           3. Gere no Keygen online privado um plano T7 · 7 dias, M1 · 1 mês, M3 · 3 meses, M6 · 6 meses ou M12 · 12 meses e ative com internet. O prefixo da chave define o plano e a validade começa na primeira ativação; não é preciso marcar a licença como teste nem ajustar a duração manualmente. O app consulta o Supabase em cada inicialização. Chaves WAS1 já emitidas e o WAS Keygen Android continuam compatíveis offline por 30 dias.
           4. Para salvar ou restaurar modelos de mensagem com anexos (.wasmsg), use os botões SALVAR e ABRIR (nas abas ou no topo). Ao salvar, todas as mensagens preenchidas (1 a 5) e seus anexos da seção atual são gravados de uma só vez; ao abrir, todas são restauradas automaticamente (modelos antigos de 1 mensagem continuam compatíveis).
-          5. Não remova "DiasSender.exe" nem "ScheduleChecker.exe": eles garantem a execução dos envios agendados.
+          5. Na aba Ferramentas, a grade 4x5 original e suas 20 ações permanecem intactas; abaixo dela, o módulo local em Cinza v3 oferece Coletor de Links, Validador de Convites, Filtro por Nicho e DDI, Gerenciador de Fila e Rotação e Exportador para Disparo. A fila não envia mensagens automaticamente.
+          6. Não remova "DiasSender.exe" nem "ScheduleChecker.exe": eles garantem a execução dos envios agendados.
 
           NOTA DE SEGURANÇA:
           Este pacote contém apenas o cliente e sua configuração pública. O Keygen WAS1 antigo no Dropbox não emite licenças online; para T7/M1/M3/M6/M12, solicite ao administrador o Keygen online privado em `/KEYUNDER/WAS-A-SENDER-KEYGEN-ONLINE.zip`. Esse é um arquivo separado; o Keygen WAS1 existente não foi substituído. Nunca compartilhe o token administrativo. Chaves WAS1 continuam aceitas localmente por 30 dias.

@@ -65,7 +65,14 @@ $styleBlock = "`r`n<style id=`"was-theme-dashboard`">`r`n" + $style + "`r`n</sty
 $scriptBlock = "`r`n<script id=`"was-theme-dashboard-js`">`r`n" + $script + "`r`n</script>`r`n"
 $enableGroupTools = ([string]$env:WAS_ENABLE_GROUP_TOOLS).Trim().Equals('true', [System.StringComparison]::OrdinalIgnoreCase)
 if ($enableGroupTools) {
-  $groupCssPath = Join-Path $env:GITHUB_WORKSPACE 'windows/group-invite-tools.css'
+  $groupToolsSkin = ([string]$env:WAS_GROUP_TOOLS_SKIN).Trim().ToLowerInvariant()
+  if ([string]::IsNullOrWhiteSpace($groupToolsSkin)) { $groupToolsSkin = 'grafite-v2' }
+  switch ($groupToolsSkin) {
+    'grafite-v2' { $groupCssName = 'group-invite-tools.css' }
+    'cinza-v3' { $groupCssName = 'group-invite-tools-cinza-v3.css' }
+    default { throw "Skin não suportada para ferramentas de grupos: $groupToolsSkin" }
+  }
+  $groupCssPath = Join-Path $env:GITHUB_WORKSPACE ('windows/' + $groupCssName)
   $groupCorePath = Join-Path $env:GITHUB_WORKSPACE 'windows/group-tools-core.js'
   $groupUiPath = Join-Path $env:GITHUB_WORKSPACE 'windows/group-invite-tools.js'
   foreach ($path in @($groupCssPath, $groupCorePath, $groupUiPath)) {
@@ -91,8 +98,9 @@ $dashboardUpdated = $dashboardUpdated -replace '(?i)<meta\s+name="viewport"\s+co
 $dashboardUpdated = $dashboardUpdated -replace '(?i)<html\s+lang="en"\s*>', '<html lang="pt-BR">'
 $dashboardUpdated = $dashboardUpdated -replace '(?i)<title>\s*UNTITLED\s*</title>', '<title>WAS A SENDER — Ferramentas Úteis</title>'
 if ($enableGroupTools) {
-  $dashboardUpdated = $dashboardUpdated -replace '(?i)<html\b([^>]*)>', '<html$1 data-was-skin="grafite-v2">'
-  if ($dashboardUpdated -notmatch 'data-was-skin="grafite-v2"') { throw 'Skin Grafite v2 não foi marcada no Dashboard.' }
+  $skinAttribute = '<html$1 data-was-skin="' + $groupToolsSkin + '">'
+  $dashboardUpdated = $dashboardUpdated -replace '(?i)<html\b([^>]*)>', $skinAttribute
+  if ($dashboardUpdated -notmatch ('data-was-skin="' + [regex]::Escape($groupToolsSkin) + '"')) { throw "Skin $groupToolsSkin não foi marcada no Dashboard." }
 }
 if ($dashboardUpdated -notmatch '(?i)^\s*<!doctype\s+html>') {
   $dashboardUpdated = "<!DOCTYPE html>`r`n" + $dashboardUpdated

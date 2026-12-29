@@ -4,12 +4,16 @@ $dashboard = Join-Path $app 'HelpDocs/Dashboard.html'
 $csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
 $source = Join-Path $env:RUNNER_TEMP 'GroupToolsDashboardTest.cs'
 $exe = Join-Path $app 'GroupToolsDashboardTest.exe'
-if (!(Test-Path -LiteralPath $dashboard)) { throw 'Dashboard.html do build Grafite não encontrado.' }
+$skin = ([string]$env:WAS_GROUP_TOOLS_SKIN).Trim().ToLowerInvariant()
+if ([string]::IsNullOrWhiteSpace($skin)) { $skin = 'grafite-v2' }
+$skinLabel = if ($skin -eq 'cinza-v3') { 'Cinza v3' } else { 'Grafite v2' }
+if ($skin -notin @('grafite-v2','cinza-v3')) { throw "Skin de teste não suportada: $skin" }
+if (!(Test-Path -LiteralPath $dashboard)) { throw 'Dashboard.html do build não encontrado.' }
 $dashboardText = [IO.File]::ReadAllText($dashboard)
 foreach ($scriptId in @('was-group-tools-core','was-group-tools-ui')) {
-  if ($dashboardText.IndexOf('id="' + $scriptId + '"', [System.StringComparison]::OrdinalIgnoreCase) -lt 0) { throw "Script integrado ausente no Dashboard Grafite: $scriptId" }
+  if ($dashboardText.IndexOf('id="' + $scriptId + '"', [System.StringComparison]::OrdinalIgnoreCase) -lt 0) { throw "Script integrado ausente no Dashboard $skinLabel: $scriptId" }
 }
-if ($dashboardText.IndexOf('data-was-skin="grafite-v2"', [System.StringComparison]::OrdinalIgnoreCase) -lt 0) { throw 'Dashboard sem o marcador da skin Grafite v2.' }
+if ($dashboardText.IndexOf('data-was-skin="' + $skin + '"', [System.StringComparison]::OrdinalIgnoreCase) -lt 0) { throw "Dashboard sem o marcador da skin $skin." }
 
 @'
 using System;
@@ -63,10 +67,15 @@ public static class GroupToolsDashboardTest {
         "Gerenciador de Fila e Rotação", "Exportador para Disparo"
       };
       foreach (string item in expected) if (titles.IndexOf(item, StringComparison.Ordinal) < 0) return Fail("Título de ferramenta ausente: " + item, 4);
+      string expectedSkin = Environment.GetEnvironmentVariable("WAS_GROUP_TOOLS_SKIN") ?? "grafite-v2";
       string skin = EvalText(browser, "document.getElementById('was-group-tools-module').getAttribute('data-skin')");
-      if (skin != "grafite-v2") return Fail("Skin do módulo não está marcada como Grafite v2: " + skin, 5);
+      if (skin != expectedSkin) return Fail("Skin do módulo inesperada: " + skin + "; esperada " + expectedSkin, 5);
+      string expectedBadge = expectedSkin == "cinza-v3" ? "CINZA · DESKTOP v3" : "GRAFITE · DESKTOP v2";
+      string badge = EvalText(browser, "document.querySelector('#was-group-tools-module .wgt-version-badge').textContent");
+      if (badge != expectedBadge) return Fail("Rótulo da skin inesperado: " + badge + "; esperado " + expectedBadge, 5);
       string cardColor = EvalText(browser, "window.getComputedStyle(document.querySelector('#wgt-card-collector'),null).backgroundColor.replace(/ /g,'')");
-      if (cardColor != "rgb(39,39,44)") return Fail("Card não recebeu a paleta Grafite esperada: " + cardColor, 6);
+      string expectedCardColor = expectedSkin == "cinza-v3" ? "rgb(200,202,202)" : "rgb(39,39,44)";
+      if (cardColor != expectedCardColor) return Fail("Card não recebeu a paleta " + expectedSkin + " esperada: " + cardColor, 6);
 
       HtmlElement validatorTab = browser.Document.GetElementById("wgt-card-validator");
       validatorTab.InvokeMember("click");
@@ -135,7 +144,7 @@ public static class GroupToolsDashboardTest {
 
       string jsonImport = EvalText(browser, @"(function(){var a=window.WasGroupTools;a.resetForTest();var data={contacts:[{number:'5511666665555',name:'JSON',consent:true}]};var r=a.importContactsText(JSON.stringify(data),'json');var s=a.getSnapshot();var ok=r.added===1&&s.contacts[0].name==='JSON';a.resetForTest();return ok?'ok':'fail'})()");
       if (jsonImport != "ok") return Fail("Importação de contato JSON falhou.", 9);
-      Console.WriteLine("PASS: 5 cartões, skin Grafite v2, navegação, coleta/deduplicação, validação local, filtro DDI/nicho/opt-in, fila circular e exportação CSV/TXT/JSON.");
+      Console.WriteLine("PASS: 5 cartões, skin " + expectedSkin + ", navegação, coleta/deduplicação, validação local, filtro DDI/nicho/opt-in, fila circular e exportação CSV/TXT/JSON.");
       return 0;
     }
   }
@@ -155,4 +164,4 @@ try {
 } finally {
   Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue
 }
-Write-Host '::notice title=Ferramentas de grupos::O módulo Grafite v2 passou pelos testes reais do WebBrowser IE11.'
+Write-Host ("::notice title=Ferramentas de grupos::O módulo $skinLabel passou pelos testes reais do WebBrowser IE11.")

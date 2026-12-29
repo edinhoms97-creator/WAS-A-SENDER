@@ -602,15 +602,17 @@
 
   function renderModule() {
     if (byId("was-group-tools-module")) return;
+    var skin = document.documentElement.getAttribute("data-was-skin") || "grafite-v2";
+    var skinLabel = skin === "cinza-v3" ? "CINZA · DESKTOP v3" : "GRAFITE · DESKTOP v2";
     root = document.createElement("section");
     root.id = "was-group-tools-module";
     root.className = "was-group-tools";
-    root.setAttribute("data-skin", document.documentElement.getAttribute("data-was-skin") || "grafite-v2");
+    root.setAttribute("data-skin", skin);
     root.setAttribute("aria-labelledby", "wgt-title");
     root.innerHTML =
       '<div class="wgt-heading">' +
         '<div><span class="wgt-eyebrow">MÓDULO LOCAL · CINCO FERRAMENTAS</span><h2 id="wgt-title">Links de grupos e listas</h2><p>Coleta e organização manual, com dados mantidos neste computador.</p></div>' +
-        '<span class="wgt-version-badge">GRAFITE · DESKTOP v2</span>' +
+        '<span class="wgt-version-badge">' + skinLabel + '</span>' +
       '</div>' +
       '<div class="wgt-tool-grid" role="tablist" aria-label="Ferramentas de links e listas">' +
         '<button type="button" class="wgt-tool-card is-active" id="wgt-card-collector" data-wgt-tab="collector" role="tab" aria-selected="true"><span class="wgt-tool-index">01</span><span class="wgt-tool-title">Coletor de Links de Grupos</span><span class="wgt-tool-desc">Extraia e organize links colados de páginas ou resultados de busca.</span><span class="wgt-tool-count" id="wgt-count-links">0 links</span></button>' +
