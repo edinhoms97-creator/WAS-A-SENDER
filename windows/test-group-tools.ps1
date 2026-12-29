@@ -5,6 +5,11 @@ $csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
 $source = Join-Path $env:RUNNER_TEMP 'GroupToolsDashboardTest.cs'
 $exe = Join-Path $app 'GroupToolsDashboardTest.exe'
 if (!(Test-Path -LiteralPath $dashboard)) { throw 'Dashboard.html do build Grafite não encontrado.' }
+$dashboardText = [IO.File]::ReadAllText($dashboard)
+foreach ($scriptId in @('was-group-tools-core','was-group-tools-ui')) {
+  if ($dashboardText.IndexOf('id="' + $scriptId + '"', [System.StringComparison]::OrdinalIgnoreCase) -lt 0) { throw "Script integrado ausente no Dashboard Grafite: $scriptId" }
+}
+if ($dashboardText.IndexOf('data-was-skin="grafite-v2"', [System.StringComparison]::OrdinalIgnoreCase) -lt 0) { throw 'Dashboard sem o marcador da skin Grafite v2.' }
 
 @'
 using System;
@@ -46,7 +51,10 @@ public static class GroupToolsDashboardTest {
         System.Threading.Thread.Sleep(40);
       }
       if (browser.Document == null || browser.ReadyState != WebBrowserReadyState.Complete) return Fail("Dashboard não carregou.", 1);
-      if (EvalText(browser, "!!(window.WasGroupTools && document.getElementById('was-group-tools-module'))") != "true") return Fail("Módulo de ferramentas não montou no WebBrowser.", 2);
+      if (EvalText(browser, "!!(window.WasGroupTools && document.getElementById('was-group-tools-module'))") != "true") {
+        string diagnostic = EvalText(browser, "(function(){var ids=['was-group-tools-core','was-group-tools-ui'],p=[],i;for(i=0;i<ids.length;i++)p.push(ids[i]+'='+!!document.getElementById(ids[i]));return 'ready='+document.readyState+';core='+!!window.WasGroupToolsCore+';api='+!!window.WasGroupTools+';main='+!!document.querySelector('.mainsection')+';root='+!!document.getElementById('was-group-tools-module')+';scripts='+p.join(',')+';error='+(window.__wasGroupToolsError||'')})()");
+        return Fail("Módulo de ferramentas não montou no WebBrowser. " + diagnostic, 2);
+      }
       string cardCount = EvalText(browser, "document.querySelectorAll('#was-group-tools-module [data-wgt-tab]').length");
       if (cardCount != "5") return Fail("Quantidade de novas ferramentas inesperada: " + cardCount, 3);
       string titles = EvalText(browser, "(function(){var a=document.querySelectorAll('#was-group-tools-module .wgt-tool-title'),r=[];for(var i=0;i<a.length;i++)r.push(a[i].innerText||a[i].textContent);return r.join('|')})()");
