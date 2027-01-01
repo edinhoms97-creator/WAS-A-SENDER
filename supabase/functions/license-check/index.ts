@@ -1,6 +1,8 @@
 import {
   isPlanCode,
+  isProductCode,
   type PlanCode,
+  type ProductCode,
 } from "../_shared/license.ts";
 
 const CORS = {
@@ -50,14 +52,23 @@ Deno.serve(async (request: Request) => {
     const data = body as Record<string, unknown>;
     const keyHash = data.key_hash;
     const planCode = data.plan_code;
-    if (typeof keyHash !== "string" || !/^[0-9a-f]{64}$/.test(keyHash) || !isPlanCode(planCode)) {
+    // Omission keeps existing WAS clients working while Macrodiv callers must opt into their product scope.
+    const requestedProduct = data.product_code === undefined ? "was" : data.product_code;
+    if (typeof keyHash !== "string" || !/^[0-9a-f]{64}$/.test(keyHash)
+      || !isPlanCode(planCode) || !isProductCode(requestedProduct)) {
       return json(400, { valid: false, status: "invalid" });
     }
 
-    const result = await rpc({ p_key_hash: keyHash, p_plan_code: planCode as PlanCode });
+    const productCode: ProductCode = requestedProduct;
+    const result = await rpc({
+      p_key_hash: keyHash,
+      p_plan_code: planCode as PlanCode,
+      p_product_code: productCode,
+    });
     return json(200, {
       valid: result.valid === true,
       status: typeof result.status === "string" ? result.status : "invalid",
+      product_code: typeof result.product_code === "string" ? result.product_code : productCode,
       plan_code: typeof result.plan_code === "string" ? result.plan_code : planCode,
       issued_at: result.issued_at || null,
       activated_at: result.activated_at || null,

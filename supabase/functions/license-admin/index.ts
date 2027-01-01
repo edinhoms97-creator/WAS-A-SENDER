@@ -3,8 +3,10 @@ import {
   formatKey,
   hashNormalizedKey,
   isPlanCode,
+  isProductCode,
   keyPlanCode,
   type PlanCode,
+  type ProductCode,
   PLANS,
 } from "../_shared/license.ts";
 
@@ -50,16 +52,19 @@ async function rpc(name: string, args: Record<string, unknown>): Promise<Record<
   return result as Record<string, unknown>;
 }
 
-async function issue(code: PlanCode): Promise<Record<string, unknown>> {
+async function issue(code: PlanCode, productCode: ProductCode): Promise<Record<string, unknown>> {
   // 20 bytes -> 100 bits from a cryptographically secure RNG (20 Crockford base32 symbols).
   // The unique index is the final collision guard; collisions are astronomically unlikely.
   const bytes = crypto.getRandomValues(new Uint8Array(20));
-  const key = formatKey(code, bytes);
-  if (keyPlanCode(key) !== code) throw new Error("key_format");
+  const key = formatKey(code, bytes, productCode);
+  if (keyPlanCode(key, productCode) !== code) throw new Error("key_format");
   const keyHash = await hashNormalizedKey(key);
-  const stored = await rpc("issue_license", { p_key_hash: keyHash, p_plan_code: code });
+  const procedure = productCode === "macrodiv" ? "issue_license_macrodiv" : "issue_license";
+  const stored = await rpc(procedure, { p_key_hash: keyHash, p_plan_code: code });
+  if (stored.product_code !== productCode) throw new Error("product_scope_mismatch");
   return {
     key,
+    product_code: stored.product_code,
     plan_code: code,
     plan_label: planLabel(code),
     status: String(stored.status || "issued"),
@@ -83,22 +88,32 @@ Deno.serve(async (request: Request) => {
   try {
     const body = await request.json();
     if (!body || typeof body !== "object" || Array.isArray(body)) return json(400, { error: "invalid_request" });
-    const action = String((body as Record<string, unknown>).action || "");
+    const data = body as Record<string, unknown>;
+    const action = String(data.action || "");
+    // Older Keygen clients omit the field; they remain explicitly scoped to the legacy WAS product.
+    const requestedProduct = data.product_code === undefined ? "was" : data.product_code;
+    if (!isProductCode(requestedProduct)) return json(400, { error: "invalid_product" });
 
     if (action === "issue") {
-      const code = (body as Record<string, unknown>).plan_code;
+      const code = data.plan_code;
       if (!isPlanCode(code)) return json(400, { error: "invalid_plan" });
-      return json(201, await issue(code));
+      return json(201, await issue(code, requestedProduct));
     }
 
     if (action === "revoke") {
-      const keyHash = (body as Record<string, unknown>).key_hash;
+      const keyHash = data.key_hash;
       if (typeof keyHash !== "string" || !/^[0-9a-f]{64}$/.test(keyHash)) {
         return json(400, { error: "invalid_request" });
       }
-      const result = await rpc("revoke_license", { p_key_hash: keyHash });
+      const procedure = requestedProduct === "macrodiv" ? "revoke_license_macrodiv" : "revoke_license";
+      const result = await rpc(procedure, { p_key_hash: keyHash });
       const ok = result.ok === true;
-      return json(ok ? 200 : 404, { ok, status: result.status || "not_found" });
+      if (result.product_code !== requestedProduct) throw new Error("product_scope_mismatch");
+      return json(ok ? 200 : 404, {
+        ok,
+        product_code: result.product_code,
+        status: result.status || "not_found",
+      });
     }
 
     return json(400, { error: "invalid_action" });

@@ -95,8 +95,9 @@ jobs:
           if ([string]::IsNullOrWhiteSpace($env:DROPBOX_ACCESS_TOKEN)) { throw 'DROPBOX_ACCESS_TOKEN ausente; Keygen não será entregue.' }
           $zip = Join-Path $env:RUNNER_TEMP 'keygen-private/WAS-A-SENDER-KEYGEN-ONLINE.zip'
           if (!(Test-Path -LiteralPath $zip -PathType Leaf)) { throw 'Pacote privado Keygen não encontrado após testes.' }
-          & ./windows/upload-dropbox-package.ps1 -FilePath $zip -DestinationName 'WAS-A-SENDER-KEYGEN-ONLINE-MACRODIV.zip' -DropboxFolder '/KEYUNDER' -SkipChecksumUpload -AddOnly
-          'Keygen Macrodiv enviado como arquivo novo em /KEYUNDER/WAS-A-SENDER-KEYGEN-ONLINE-MACRODIV.zip; nenhum link público criado.' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          $destinationName = 'WAS-A-SENDER-KEYGEN-ONLINE-MACRODIV-' + $env:GITHUB_RUN_ID + '.zip'
+          & ./windows/upload-dropbox-package.ps1 -FilePath $zip -DestinationName $destinationName -DropboxFolder '/KEYUNDER' -SkipChecksumUpload -AddOnly
+          "Keygen MACRODIV enviado como arquivo novo em /KEYUNDER/$destinationName; nenhum link público criado." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
       - name: Reter Keygen quando o repositório é público
         if: ${{ github.repository_visibility != 'private' }}
         shell: pwsh

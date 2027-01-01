@@ -140,7 +140,10 @@ public static class OnlineKeygenTest {
       try { OnlineLicensePlans.CodeAt(-1); } catch (InvalidOperationException) { invalidIndexRejected = true; }
       Assert(invalidIndexRejected, "invalid plan selection rejected");
       string[] productCodes = { "was", "macrodiv" };
+      string[] productLabels = OnlineLicenseProducts.Labels;
       Assert(OnlineLicenseProducts.ProductCodes.Length == productCodes.Length, "two product choices are available");
+      Assert(productLabels.Length == 2 && productLabels[0] == "WAS A SENDER" && productLabels[1] == "MACRODIV",
+        "product selector displays both product names in uppercase");
       const string adminToken = "mock-admin-token-not-a-production-secret";
       for (int p = 0; p < productCodes.Length; p++) {
         string productCode = productCodes[p];

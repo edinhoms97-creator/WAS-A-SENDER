@@ -66,7 +66,7 @@ namespace WasKeygen {
 
     public static class OnlineLicenseProducts {
         private static readonly string[] Codes = { "was", "macrodiv" };
-        private static readonly string[] DisplayLabels = { "WAS A SENDER", "Macrodiv" };
+        private static readonly string[] DisplayLabels = { "WAS A SENDER", "MACRODIV" };
         private static readonly string[] Prefixes = { "WAS-", "MCR-" };
 
         public static string[] Labels { get { return (string[])DisplayLabels.Clone(); } }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Deploy smoke test: issue, first-activate, check exact expiry, then revoke each plan.
-The generated plaintext keys and their hashes are intentionally never printed."""
+"""Deploy smoke test for both products: issue, activate, check expiry, then revoke.
+Generated plaintext keys and SHA-256 hashes are intentionally never printed."""
 import calendar
 import hashlib
 import json
@@ -11,6 +11,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 PLANS = {"T7": (7, 0), "M1": (0, 1), "M3": (0, 3), "M6": (0, 6), "M12": (0, 12)}
+PRODUCTS = {"was": "WAS-", "macrodiv": "MCR-"}
 
 
 def request_json(url, body, headers):
@@ -47,63 +48,81 @@ def main():
     public_headers = {"apikey": anon, "Content-Type": "application/json"}
     admin_headers = {**public_headers, "x-license-admin-token": admin}
 
-    for plan, _duration in PLANS.items():
-        key = None
-        key_hash = None
-        try:
-            issued = request_json(base + "/license-admin", {"action": "issue", "plan_code": plan}, admin_headers)
-            key = issued.get("key")
-            if not key:
-                raise AssertionError("issue response did not include a key")
-            normalized = "".join(key.upper().split()).replace("-", "")
-            key_hash = hashlib.sha256(normalized.encode("ascii")).hexdigest()
-            if issued.get("plan_code") != plan or issued.get("status") != "issued":
-                raise AssertionError("issue response mismatch")
-            if issued.get("activated_at") is not None or issued.get("expires_at") is not None:
-                raise AssertionError("plan must start on first activation")
+    for product_code, key_prefix in PRODUCTS.items():
+        other_product = "macrodiv" if product_code == "was" else "was"
+        for plan, _duration in PLANS.items():
+            key = None
+            key_hash = None
+            try:
+                issued = request_json(
+                    base + "/license-admin",
+                    {"action": "issue", "product_code": product_code, "plan_code": plan},
+                    admin_headers,
+                )
+                key = issued.get("key")
+                if not key:
+                    raise AssertionError("issue response did not include a key")
+                normalized = "".join(key.upper().split()).replace("-", "")
+                key_hash = hashlib.sha256(normalized.encode("ascii")).hexdigest()
+                if issued.get("product_code") != product_code or issued.get("plan_code") != plan or issued.get("status") != "issued":
+                    raise AssertionError("issue product/plan response mismatch")
+                if not key.startswith(f"{key_prefix}{plan}-"):
+                    raise AssertionError("generated key prefix does not match the selected product and plan")
+                if issued.get("activated_at") is not None or issued.get("expires_at") is not None:
+                    raise AssertionError("plan must start on first activation")
 
-            checked = request_json(
-                base + "/license-check",
-                {"key_hash": key_hash, "plan_code": plan},
-                public_headers,
-            )
-            if checked.get("valid") is not True or checked.get("status") != "active" or checked.get("plan_code") != plan:
-                raise AssertionError("activation response mismatch")
-            activated = parse_utc(checked.get("activated_at"))
-            expires = parse_utc(checked.get("expires_at"))
-            server_now = parse_utc(checked.get("server_now"))
-            if expires != expected_expiry(activated, plan):
-                raise AssertionError("exact expiry does not match plan/calendar-month policy")
-            if activated > server_now or expires <= server_now:
-                raise AssertionError("invalid active-window timestamps")
+                cross_product = request_json(
+                    base + "/license-check",
+                    {"key_hash": key_hash, "plan_code": plan, "product_code": other_product},
+                    public_headers,
+                )
+                if cross_product.get("valid") is not False:
+                    raise AssertionError("license was accepted under the other product code")
 
-            revoked = request_json(
-                base + "/license-admin",
-                {"action": "revoke", "key_hash": key_hash},
-                admin_headers,
-            )
-            if revoked.get("ok") is not True or revoked.get("status") != "revoked":
-                raise AssertionError("revoke response mismatch")
-            rejected = request_json(
-                base + "/license-check",
-                {"key_hash": key_hash, "plan_code": plan},
-                public_headers,
-            )
-            if rejected.get("valid") is not False or rejected.get("status") != "revoked":
-                raise AssertionError("revoked key remained valid")
-            print(f"SUPABASE_PLAN_SMOKE_OK plan={plan} exactExpiry=verified revoke=verified")
-        finally:
-            # Clean up if assertion or a transient error occurs after issuance.
-            if key_hash:
-                try:
-                    request_json(
-                        base + "/license-admin",
-                        {"action": "revoke", "key_hash": key_hash},
-                        admin_headers,
-                    )
-                except Exception:
-                    pass
-    print("SUPABASE_LICENSE_SMOKE_OK plans=5 keyAndHash=not-logged")
+                checked = request_json(
+                    base + "/license-check",
+                    {"key_hash": key_hash, "plan_code": plan, "product_code": product_code},
+                    public_headers,
+                )
+                if (checked.get("valid") is not True or checked.get("status") != "active"
+                        or checked.get("product_code") != product_code or checked.get("plan_code") != plan):
+                    raise AssertionError("activation response mismatch")
+                activated = parse_utc(checked.get("activated_at"))
+                expires = parse_utc(checked.get("expires_at"))
+                server_now = parse_utc(checked.get("server_now"))
+                if expires != expected_expiry(activated, plan):
+                    raise AssertionError("exact expiry does not match plan/calendar-month policy")
+                if activated > server_now or expires <= server_now:
+                    raise AssertionError("invalid active-window timestamps")
+
+                revoked = request_json(
+                    base + "/license-admin",
+                    {"action": "revoke", "product_code": product_code, "key_hash": key_hash},
+                    admin_headers,
+                )
+                if (revoked.get("ok") is not True or revoked.get("status") != "revoked"
+                        or revoked.get("product_code") != product_code):
+                    raise AssertionError("product-scoped revoke response mismatch")
+                rejected = request_json(
+                    base + "/license-check",
+                    {"key_hash": key_hash, "plan_code": plan, "product_code": product_code},
+                    public_headers,
+                )
+                if rejected.get("valid") is not False or rejected.get("status") != "revoked":
+                    raise AssertionError("revoked key remained valid")
+                print(f"SUPABASE_PRODUCT_PLAN_SMOKE_OK product_code={product_code} plan={plan} exactExpiry=verified revoke=verified")
+            finally:
+                # Clean up if assertion or a transient error occurs after issuance.
+                if key_hash:
+                    try:
+                        request_json(
+                            base + "/license-admin",
+                            {"action": "revoke", "product_code": product_code, "key_hash": key_hash},
+                            admin_headers,
+                        )
+                    except Exception:
+                        pass
+    print("SUPABASE_LICENSE_SMOKE_OK products=2 plans=5 keyAndHash=not-logged")
 
 
 if __name__ == "__main__":
