@@ -28,10 +28,24 @@ public final class OnlineLicenseClient {
     public static final class IssuedLicense {
         public final String key;
         public final String planCode;
+        public final String productCode;
 
-        private IssuedLicense(String key, String planCode) {
+        private IssuedLicense(String key, String planCode, String productCode) {
             this.key = key;
             this.planCode = planCode;
+            this.productCode = productCode;
+        }
+    }
+
+    public static final class RevokedLicense {
+        public final boolean ok;
+        public final String status;
+        public final String productCode;
+
+        private RevokedLicense(boolean ok, String status, String productCode) {
+            this.ok = ok;
+            this.status = status;
+            this.productCode = productCode;
         }
     }
 
@@ -51,64 +65,46 @@ public final class OnlineLicenseClient {
         }
     }
 
+    /** Legacy overload: older callers remain explicitly scoped to WAS. */
+    public static IssuedLicense issue(String supabaseUrl, String publicApiKey,
+            char[] adminToken, String planCode) throws LicenseException {
+        return issue(supabaseUrl, publicApiKey, adminToken, planCode, "was");
+    }
+
     /**
      * Issues one online license. The caller supplies the admin token at runtime; this method
      * never stores it and clears the supplied character array when the request finishes.
      */
     public static IssuedLicense issue(String supabaseUrl, String publicApiKey,
-            char[] adminToken, String planCode) throws LicenseException {
+            char[] adminToken, String planCode, String productCode) throws LicenseException {
         if (adminToken == null) throw new LicenseException("Informe o token administrativo do Supabase.");
         try {
-            return issueInternal(supabaseUrl, publicApiKey, adminToken, planCode);
+            return issueInternal(supabaseUrl, publicApiKey, adminToken, planCode, productCode);
         } finally {
             Arrays.fill(adminToken, '\0');
         }
     }
 
     private static IssuedLicense issueInternal(String supabaseUrl, String publicApiKey,
-            char[] adminToken, String planCode) throws LicenseException {
+            char[] adminToken, String planCode, String productCode) throws LicenseException {
         if (!OnlineLicensePlans.isSupported(planCode)) {
             throw new LicenseException("Selecione um plano online válido.");
         }
-        if (adminToken.length < 32) {
-            throw new LicenseException("O token administrativo precisa ter pelo menos 32 caracteres.");
+        if (!OnlineLicensePlans.isProductSupported(productCode)) {
+            throw new LicenseException("Selecione um produto válido.");
         }
-
+        validateAdminToken(adminToken);
         String baseUrl = validatedBaseUrl(supabaseUrl);
         validatePublicApiKey(publicApiKey);
 
         HttpURLConnection connection = null;
         try {
-            URL endpoint = new URL(baseUrl + "/functions/v1/license-admin");
-            connection = (HttpURLConnection) endpoint.openConnection();
-            if (!"https".equalsIgnoreCase(endpoint.getProtocol())) {
-                throw new LicenseException("A API de licenças exige conexão HTTPS.");
-            }
-            connection.setRequestMethod("POST");
-            connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
-            connection.setReadTimeout(READ_TIMEOUT_MS);
-            connection.setUseCaches(false);
-            connection.setInstanceFollowRedirects(false);
-            connection.setDoOutput(true);
-            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-            connection.setRequestProperty("Accept", "application/json");
-            connection.setRequestProperty("Cache-Control", "no-store");
-            connection.setRequestProperty("apikey", publicApiKey);
-            connection.setRequestProperty("x-license-admin-token", new String(adminToken));
-
+            connection = openAdminConnection(baseUrl, publicApiKey, adminToken);
             JSONObject request = new JSONObject();
             request.put("action", "issue");
+            request.put("product_code", productCode);
             request.put("plan_code", planCode);
-            byte[] body = request.toString().getBytes(StandardCharsets.UTF_8);
-            connection.setFixedLengthStreamingMode(body.length);
-            OutputStream output = connection.getOutputStream();
-            try {
-                output.write(body);
-                output.flush();
-            } finally {
-                try { output.close(); } catch (IOException ignored) { }
-                Arrays.fill(body, (byte) 0);
-            }
+            writeJson(connection, request);
 
             int status = connection.getResponseCode();
             if (status != HttpURLConnection.HTTP_CREATED) {
@@ -118,13 +114,15 @@ public final class OnlineLicenseClient {
             String responseText = readBounded(connection.getInputStream());
             JSONObject response = new JSONObject(responseText);
             String returnedCode = response.optString("plan_code", "");
+            String returnedProduct = response.optString("product_code", "");
             String returnedStatus = response.optString("status", "");
             String key = response.optString("key", "");
-            if (!planCode.equals(returnedCode) || !"issued".equals(returnedStatus)
-                    || !OnlineLicensePlans.isKeyForPlan(key, planCode)) {
+            if (!planCode.equals(returnedCode) || !productCode.equals(returnedProduct)
+                    || !"issued".equals(returnedStatus)
+                    || !OnlineLicensePlans.isKeyForPlan(key, planCode, productCode)) {
                 throw new LicenseException("Resposta inválida do serviço de licenças.");
             }
-            return new IssuedLicense(key, returnedCode);
+            return new IssuedLicense(key, returnedCode, returnedProduct);
         } catch (LicenseException e) {
             throw e;
         } catch (JSONException e) {
@@ -133,6 +131,117 @@ public final class OnlineLicenseClient {
             throw new LicenseException(messageForNetworkError(e));
         } finally {
             if (connection != null) connection.disconnect();
+        }
+    }
+
+    /** Revokes only within the selected product. The request contains a hash, never the key. */
+    public static RevokedLicense revoke(String supabaseUrl, String publicApiKey,
+            char[] adminToken, String productCode, String keyHash) throws LicenseException {
+        if (adminToken == null) throw new LicenseException("Informe o token administrativo do Supabase.");
+        try {
+            return revokeInternal(supabaseUrl, publicApiKey, adminToken, productCode, keyHash);
+        } finally {
+            Arrays.fill(adminToken, '\0');
+        }
+    }
+
+    private static RevokedLicense revokeInternal(String supabaseUrl, String publicApiKey,
+            char[] adminToken, String productCode, String keyHash) throws LicenseException {
+        if (!OnlineLicensePlans.isProductSupported(productCode)) {
+            throw new LicenseException("Selecione um produto válido.");
+        }
+        if (keyHash == null || !keyHash.matches("[0-9a-f]{64}")) {
+            throw new LicenseException("A chave informada não pôde ser validada.");
+        }
+        validateAdminToken(adminToken);
+        String baseUrl = validatedBaseUrl(supabaseUrl);
+        validatePublicApiKey(publicApiKey);
+
+        HttpURLConnection connection = null;
+        try {
+            connection = openAdminConnection(baseUrl, publicApiKey, adminToken);
+            JSONObject request = new JSONObject();
+            request.put("action", "revoke");
+            request.put("product_code", productCode);
+            request.put("key_hash", keyHash);
+            writeJson(connection, request);
+
+            int status = connection.getResponseCode();
+            if (status != HttpURLConnection.HTTP_OK && status != HttpURLConnection.HTTP_NOT_FOUND) {
+                throw new LicenseException(messageForStatus(status));
+            }
+            InputStream stream = status == HttpURLConnection.HTTP_NOT_FOUND
+                    ? connection.getErrorStream() : connection.getInputStream();
+            JSONObject response = new JSONObject(readBounded(stream));
+            String returnedProduct = response.optString("product_code", "");
+            if (!productCode.equals(returnedProduct)) {
+                throw new LicenseException("Resposta inválida do serviço de licenças.");
+            }
+            boolean ok = response.optBoolean("ok", false);
+            String returnedStatus = response.optString("status", "");
+            if (status == HttpURLConnection.HTTP_OK && ok && "revoked".equals(returnedStatus)) {
+                return new RevokedLicense(true, returnedStatus, returnedProduct);
+            }
+            if (status == HttpURLConnection.HTTP_NOT_FOUND && !ok
+                    && "not_found".equals(returnedStatus)) {
+                return new RevokedLicense(false, returnedStatus, returnedProduct);
+            }
+            throw new LicenseException("Resposta inválida do serviço de licenças.");
+        } catch (LicenseException e) {
+            throw e;
+        } catch (JSONException e) {
+            throw new LicenseException("Resposta inválida do serviço de licenças.");
+        } catch (IOException e) {
+            throw new LicenseException(messageForNetworkError(e));
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    private static HttpURLConnection openAdminConnection(String baseUrl, String publicApiKey,
+            char[] adminToken) throws IOException, LicenseException {
+        URL endpoint = new URL(baseUrl + "/functions/v1/license-admin");
+        HttpURLConnection connection = (HttpURLConnection) endpoint.openConnection();
+        if (!"https".equalsIgnoreCase(endpoint.getProtocol())) {
+            connection.disconnect();
+            throw new LicenseException("A API de licenças exige conexão HTTPS.");
+        }
+        connection.setRequestMethod("POST");
+        connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
+        connection.setReadTimeout(READ_TIMEOUT_MS);
+        connection.setUseCaches(false);
+        connection.setInstanceFollowRedirects(false);
+        connection.setDoOutput(true);
+        connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+        connection.setRequestProperty("Accept", "application/json");
+        connection.setRequestProperty("Cache-Control", "no-store");
+        connection.setRequestProperty("apikey", publicApiKey);
+        connection.setRequestProperty("x-license-admin-token", new String(adminToken));
+        return connection;
+    }
+
+    private static void writeJson(HttpURLConnection connection, JSONObject request)
+            throws IOException, LicenseException {
+        byte[] body;
+        try {
+            body = request.toString().getBytes(StandardCharsets.UTF_8);
+        } catch (RuntimeException e) {
+            throw new LicenseException("Não foi possível preparar a solicitação segura.");
+        }
+        connection.setFixedLengthStreamingMode(body.length);
+        OutputStream output = connection.getOutputStream();
+        try {
+            output.write(body);
+            output.flush();
+        } finally {
+            try { output.close(); } catch (IOException ignored) { }
+            Arrays.fill(body, (byte) 0);
+        }
+    }
+
+    private static void validateAdminToken(char[] adminToken) throws LicenseException {
+        if (adminToken.length < 32) {
+            throw new LicenseException("O token administrativo precisa ter pelo menos 32 caracteres.");
         }
     }
 
@@ -215,7 +324,7 @@ public final class OnlineLicenseClient {
             return "Função de licenças não encontrada; confira a implantação no Supabase.";
         }
         if (status == HttpURLConnection.HTTP_BAD_REQUEST) {
-            return "Plano ou solicitação recusados pelo serviço de licenças.";
+            return "Plano, produto ou solicitação recusados pelo serviço de licenças.";
         }
         if (status >= 500) return "Erro temporário no serviço de licenças. Tente novamente.";
         return "O Supabase recusou a solicitação (HTTP " + status + ").";

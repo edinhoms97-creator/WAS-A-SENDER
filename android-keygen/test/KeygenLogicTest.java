@@ -168,7 +168,7 @@ public final class KeygenLogicTest {
 
     private static void testOnlineLicensePlans() {
         String[] codes = {"T7", "M1", "M3", "M6", "M12"};
-        String[] labels = {"Teste", "1m", "3m", "6m", "12m"};
+        String[] labels = {"T7", "M1", "M3", "M6", "M12"};
         check(OnlineLicensePlans.count() == codes.length, "five online plans");
         for (int i = 0; i < codes.length; i++) {
             check(OnlineLicensePlans.codeAt(i).equals(codes[i]), "online plan code " + i);
@@ -178,6 +178,32 @@ public final class KeygenLogicTest {
             check(OnlineLicensePlans.isKeyForPlan(
                     "WAS-" + codes[i] + "-ABCDE-FGHJK-LMNPR-STUVW", codes[i]), "canonical key plan " + i);
         }
+        check(OnlineLicensePlans.productCount() == 2, "two online products");
+        check(OnlineLicensePlans.productCodeAt(0).equals("was"), "WAS product code");
+        check(OnlineLicensePlans.productCodeAt(1).equals("macrodiv"), "Macrodiv product code");
+        check(OnlineLicensePlans.productLabelForCode("macrodiv").equals("Macrodiv"), "Macrodiv product label");
+        check(OnlineLicensePlans.isProductSupported("was"), "WAS product supported");
+        check(OnlineLicensePlans.isProductSupported("macrodiv"), "Macrodiv product supported");
+        check(!OnlineLicensePlans.isProductSupported("unknown"), "unknown product rejected");
+        for (String code : codes) {
+            String wasKey = "WAS-" + code + "-ABCDE-FGHJK-LMNPR-STUVW";
+            String macrodivKey = "MCR-" + code + "-ABCDE-FGHJK-LMNPR-STUVW";
+            check(OnlineLicensePlans.isKeyForPlan(wasKey, code, "was"), "WAS product key " + code);
+            check(OnlineLicensePlans.isKeyForPlan(macrodivKey, code, "macrodiv"), "Macrodiv product key " + code);
+            check(!OnlineLicensePlans.isKeyForPlan(macrodivKey, code, "was"), "Macrodiv key rejected as WAS " + code);
+            check(!OnlineLicensePlans.isKeyForPlan(wasKey, code, "macrodiv"), "WAS key rejected as Macrodiv " + code);
+            check(OnlineLicensePlans.planCodeForKey(macrodivKey.toLowerCase(Locale.US).replace("-", " "), "macrodiv").equals(code),
+                    "normalized revoke key recognized for Macrodiv " + code);
+        }
+        String macrodivForHash = "mcr-m1-abcde-fghjk-lmnpr-stuvw";
+        check(OnlineLicensePlans.hashNormalizedKey(macrodivForHash)
+                        .equals(OnlineLicensePlans.hashNormalizedKey("MCRM1 ABCDE FGHJK LMNPR STUVW")),
+                "normalized SHA-256 for revoke matches key formatting variants");
+        check(OnlineLicensePlans.hashNormalizedKey(macrodivForHash).matches("[0-9a-f]{64}"),
+                "normalized SHA-256 is lowercase hex");
+        check(OnlineLicensePlans.hashNormalizedKey("MCR-M1-ABCDE-FGHJK-MNPQR-STUVW")
+                        .equals("04693de0fff4a4090fac1274951ae4b623ca1f3cc69117db021f5328aab7ac1b"),
+                "Macrodiv revocation hash matches the server SHA-256 contract");
         check(!OnlineLicensePlans.isSupported("WAS1"), "offline code is not online plan");
         check(!OnlineLicensePlans.isSupported(null), "null plan rejected");
         check(!OnlineLicensePlans.isKeyForPlan("WAS-M1-ABCDE-FGHJK-LMNPR-STUVW", "M3"), "mismatched plan key rejected");
@@ -186,7 +212,7 @@ public final class KeygenLogicTest {
         check(!OnlineLicensePlans.isKeyForPlan("WAS-M1-ABCDE-FGHJK-LMNPR-STUVW-extra", "M1"), "extra key data rejected");
         String[] exposedLabels = OnlineLicensePlans.labels();
         exposedLabels[0] = "alterado";
-        check(OnlineLicensePlans.labelAt(0).equals("Teste"), "plan labels are immutable to callers");
+        check(OnlineLicensePlans.labelAt(0).equals("T7"), "plan labels are immutable to callers");
 
         boolean badIndex = false;
         try {

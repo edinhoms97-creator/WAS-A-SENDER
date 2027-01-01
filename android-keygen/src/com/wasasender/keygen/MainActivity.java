@@ -91,6 +91,7 @@ public final class MainActivity extends Activity {
     private EditText adminTokenInput;
     private String lastOnlineLicenseKey;
     private String lastOnlinePlanCode;
+    private String lastOnlineProductCode;
 
     private boolean unlocked = false;
     private boolean suppressNextAutoLock = false;
@@ -131,7 +132,12 @@ public final class MainActivity extends Activity {
     private final LinearLayout[] onlinePlanRows = new LinearLayout[5];
     private final TextView[] onlinePlanBadges = new TextView[5];
     private final TextView[] onlinePlanCodes = new TextView[5];
+    private final LinearLayout[] onlineProductRows = new LinearLayout[2];
+    private final TextView[] onlineProductLabels = new TextView[2];
+    private final TextView[] onlineProductCodes = new TextView[2];
     private Button onlineAuthorizeButton;
+    private Button onlineRevokeButton;
+    private String selectedOnlineProductCode = "was";
     private int selectedOnlinePlan = 1;
     private int pendingImportMode = VaultModel.MODE_REVERSE;
     private int pendingImportStart = 1001;
@@ -262,6 +268,7 @@ public final class MainActivity extends Activity {
         dismissOnlineDialogsForLock();
         lastOnlineLicenseKey = null;
         lastOnlinePlanCode = null;
+        lastOnlineProductCode = null;
         bg.shutdownNow();
     }
 
@@ -1047,18 +1054,18 @@ public final class MainActivity extends Activity {
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         card.addView(title, UiKit.matchWrap());
         TextView description = UiKit.label(this,
-                "Planos Teste (7 dias), 1m, 3m, 6m e 12m direto via Supabase HTTPS.",
+                "WAS A SENDER ou Macrodiv · planos T7, M1, M3, M6 e M12 via Supabase HTTPS.",
                 10f, UiKit.TEXT_SECONDARY, false);
         description.setGravity(Gravity.CENTER);
         description.setLineSpacing(UiKit.dp(this, 1), 1f);
         description.setMaxLines(3);
         description.setEllipsize(android.text.TextUtils.TruncateAt.END);
         card.addView(description, UiKit.matchWrapTop(this, 8));
-        Button issueOnline = UiKit.primaryButton(this, "Escolher plano online", 32);
+        Button issueOnline = UiKit.primaryButton(this, "Escolher produto e plano", 32);
         issueOnline.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
         issueOnline.setPadding(UiKit.dp(this, 16), 0, UiKit.dp(this, 16), 0);
         issueOnline.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View view) { showOnlineLicenseDialog(); }
+            @Override public void onClick(View view) { selectTab(TAB_ONLINE); }
         });
         LinearLayout.LayoutParams buttonParams = UiKit.matchWrapTop(this, 8);
         card.addView(issueOnline, buttonParams);
@@ -1137,7 +1144,7 @@ public final class MainActivity extends Activity {
         shieldParams.topMargin = UiKit.dp(this, 1);
         notice.addView(shield, shieldParams);
         TextView tokenCopy = UiKit.label(this,
-                "Token efêmero: solicitado a cada emissão, usado somente durante a sessão e nunca salvo no aparelho.",
+                "Token efêmero: solicitado a cada emissão ou revogação, usado somente durante a sessão e nunca salvo no aparelho.",
                 11f, UiKit.TEXT_MUTED, false);
         tokenCopy.setLineSpacing(UiKit.dp(this, 2), 1f);
         LinearLayout.LayoutParams tokenCopyParams = new LinearLayout.LayoutParams(0,
@@ -1160,9 +1167,54 @@ public final class MainActivity extends Activity {
         plansHeader.addView(onlineSelectedPlanTv);
         plansCard.addView(plansHeader, UiKit.matchWrap());
 
+        TextView productCaption = UiKit.label(this, "Produto", 11f,
+                UiKit.TEXT_SECONDARY, true);
+        plansCard.addView(productCaption, UiKit.matchWrapTop(this, 13));
+        LinearLayout productsRow = new LinearLayout(this);
+        productsRow.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < OnlineLicensePlans.productCount(); i++) {
+            final String productCode = OnlineLicensePlans.productCodeAt(i);
+            LinearLayout tile = new LinearLayout(this);
+            tile.setOrientation(LinearLayout.VERTICAL);
+            tile.setGravity(Gravity.CENTER);
+            tile.setPadding(UiKit.dp(this, 6), UiKit.dp(this, 6),
+                    UiKit.dp(this, 6), UiKit.dp(this, 6));
+            tile.setClickable(true);
+            tile.setFocusable(true);
+            tile.setContentDescription("Produto " + OnlineLicensePlans.productLabelAt(i)
+                    + ", product_code " + productCode);
+            TextView name = UiKit.label(this,
+                    OnlineLicensePlans.productLabelAt(i).toUpperCase(Locale.US),
+                    compactPlans ? 9.5f : 10.5f, UiKit.TEXT_PRIMARY, true);
+            name.setSingleLine(true);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            name.setGravity(Gravity.CENTER);
+            TextView code = UiKit.label(this, "product_code=" + productCode,
+                    compactPlans ? 8f : 8.5f, UiKit.TEXT_MUTED, false);
+            code.setSingleLine(true);
+            code.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            code.setGravity(Gravity.CENTER);
+            tile.addView(name);
+            tile.addView(code, UiKit.matchWrapTop(this, 4));
+            onlineProductRows[i] = tile;
+            onlineProductLabels[i] = name;
+            onlineProductCodes[i] = code;
+            tile.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View view) {
+                    selectedOnlineProductCode = productCode;
+                    refreshOnlinePlanStyles();
+                }
+            });
+            LinearLayout.LayoutParams productParams = new LinearLayout.LayoutParams(0,
+                    UiKit.dp(this, compactPlans ? 52 : 56), 1f);
+            if (i > 0) productParams.leftMargin = UiKit.dp(this, 8);
+            productsRow.addView(tile, productParams);
+        }
+        plansCard.addView(productsRow, UiKit.matchWrapTop(this, 8));
+
         LinearLayout plansRow = new LinearLayout(this);
         plansRow.setOrientation(LinearLayout.HORIZONTAL);
-        String[] planDetails = {"Trial", "1 mês", "3 meses", "6 meses", "12 meses"};
+        String[] planDetails = {"7 dias", "1 mês", "3 meses", "6 meses", "12 meses"};
         for (int i = 0; i < OnlineLicensePlans.count(); i++) {
             final int planIndex = i;
             LinearLayout tile = new LinearLayout(this);
@@ -1209,9 +1261,17 @@ public final class MainActivity extends Activity {
             }
         });
         plansCard.addView(onlineAuthorizeButton, UiKit.matchWrapTop(this, 14));
+        onlineRevokeButton = UiKit.dangerButton(this, "Revogar licença online", 42);
+        onlineRevokeButton.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View view) {
+                showOnlineRevokeDialog();
+            }
+        });
+        plansCard.addView(onlineRevokeButton, UiKit.matchWrapTop(this, 8));
         TextView authorizeHint = UiKit.label(this,
-                "A validade começa na primeira ativação online.", 10f,
+                "Validade desde a primeira ativação. A revogação fica restrita ao product_code escolhido.", 10f,
                 UiKit.TEXT_MUTED, false);
+        authorizeHint.setLineSpacing(UiKit.dp(this, 1), 1f);
         plansCard.addView(authorizeHint, UiKit.matchWrapTop(this, 9));
         refreshOnlinePlanStyles();
 
@@ -1276,9 +1336,10 @@ public final class MainActivity extends Activity {
         Button shareOnline = UiKit.successButton(this, "WhatsApp", 40);
         shareOnline.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View view) {
-                if (lastOnlineLicenseKey != null && OnlineLicensePlans.isSupported(lastOnlinePlanCode)) {
-                    shareOnlineLicense(lastOnlineLicenseKey,
-                            OnlineLicensePlans.labelForCode(lastOnlinePlanCode));
+                if (lastOnlineLicenseKey != null && OnlineLicensePlans.isSupported(lastOnlinePlanCode)
+                        && OnlineLicensePlans.isProductSupported(lastOnlineProductCode)) {
+                    shareOnlineLicense(lastOnlineLicenseKey, lastOnlineProductCode,
+                            lastOnlinePlanCode);
                 }
             }
         });
@@ -1301,20 +1362,38 @@ public final class MainActivity extends Activity {
             onlinePlanBadges[i].setTextColor(selected ? UiKit.ON_ACCENT : UiKit.TEXT_PRIMARY);
             onlinePlanCodes[i].setTextColor(selected ? UiKit.ON_ACCENT : UiKit.TEXT_MUTED);
         }
+        for (int i = 0; i < onlineProductRows.length; i++) {
+            if (onlineProductRows[i] == null) continue;
+            String code = OnlineLicensePlans.productCodeAt(i);
+            boolean selected = code.equals(selectedOnlineProductCode);
+            onlineProductRows[i].setBackground(selected
+                    ? UiKit.box(this, UiKit.ACCENT, UiKit.ACCENT, 0, 9)
+                    : UiKit.rippleBox(this, UiKit.BG_INPUT,
+                            UiKit.BORDER_STRONG, 1, 9, false));
+            onlineProductLabels[i].setTextColor(selected ? UiKit.ON_ACCENT : UiKit.TEXT_PRIMARY);
+            onlineProductCodes[i].setTextColor(selected ? UiKit.ON_ACCENT : UiKit.TEXT_MUTED);
+        }
         if (onlineSelectedPlanTv != null && selectedOnlinePlan >= 0
                 && selectedOnlinePlan < OnlineLicensePlans.count()) {
             onlineSelectedPlanTv.setText(
                     OnlineLicensePlans.labelAt(selectedOnlinePlan).toUpperCase(Locale.US));
         }
-        if (onlineAuthorizeButton != null) {
-            onlineAuthorizeButton.setText("Emitir licença online");
+        if (OnlineLicensePlans.isProductSupported(selectedOnlineProductCode)) {
+            String product = OnlineLicensePlans.productLabelForCode(selectedOnlineProductCode);
+            if (onlineAuthorizeButton != null) {
+                onlineAuthorizeButton.setText("Emitir licença · " + product);
+            }
+            if (onlineRevokeButton != null) {
+                onlineRevokeButton.setText("Revogar · " + product);
+            }
         }
     }
 
     private void refreshOnlineSummary() {
         refreshOnlinePlanStyles();
         if (onlineLastStatusTv == null || onlineLastKeyTv == null || onlineLastActions == null) return;
-        if (lastOnlineLicenseKey == null || !OnlineLicensePlans.isSupported(lastOnlinePlanCode)) {
+        if (lastOnlineLicenseKey == null || !OnlineLicensePlans.isSupported(lastOnlinePlanCode)
+                || !OnlineLicensePlans.isProductSupported(lastOnlineProductCode)) {
             onlineLastStatusTv.setText("A última emissão ficará disponível aqui para copiar ou compartilhar.");
             onlineLastStatusTv.setGravity(Gravity.CENTER);
             if (onlineLastEmptyIcon != null) onlineLastEmptyIcon.setVisibility(View.VISIBLE);
@@ -1329,9 +1408,9 @@ public final class MainActivity extends Activity {
             onlineLastActions.setVisibility(View.GONE);
             return;
         }
-        String planLabel = OnlineLicensePlans.labelForCode(lastOnlinePlanCode);
-        onlineLastStatusTv.setText("Plano " + planLabel
-                + " • validade a partir da primeira ativação");
+        onlineLastStatusTv.setText("product_code=" + lastOnlineProductCode + " • Plano "
+                + lastOnlinePlanCode + " (" + planTermForCode(lastOnlinePlanCode)
+                + ") • validade desde a primeira ativação");
         onlineLastStatusTv.setGravity(Gravity.LEFT);
         if (onlineLastEmptyIcon != null) onlineLastEmptyIcon.setVisibility(View.GONE);
         if (onlineLastEmptyTitleTv != null) onlineLastEmptyTitleTv.setVisibility(View.GONE);
@@ -1342,8 +1421,18 @@ public final class MainActivity extends Activity {
                     UiKit.SUCCESS_BORDER, 1, 5));
         }
         onlineLastKeyTv.setText(lastOnlineLicenseKey);
+        onlineLastKeyTv.setTag(lastOnlineProductCode + "|" + lastOnlinePlanCode);
         onlineLastKeyTv.setVisibility(View.VISIBLE);
         onlineLastActions.setVisibility(View.VISIBLE);
+    }
+
+    private String planTermForCode(String planCode) {
+        if ("T7".equals(planCode)) return "7 dias";
+        if ("M1".equals(planCode)) return "1 mês";
+        if ("M3".equals(planCode)) return "3 meses";
+        if ("M6".equals(planCode)) return "6 meses";
+        if ("M12".equals(planCode)) return "12 meses";
+        return "plano online";
     }
 
     private void dismissOnlineDialogsForLock() {
@@ -1355,12 +1444,14 @@ public final class MainActivity extends Activity {
     }
 
     private void renderLastOnlineLicense(TextView status, TextView keyOutput, LinearLayout actions) {
-        if (lastOnlineLicenseKey == null || !OnlineLicensePlans.isSupported(lastOnlinePlanCode)) return;
-        String label = OnlineLicensePlans.labelForCode(lastOnlinePlanCode);
-        status.setText("Última licença online emitida: " + label + ". A validade começa na primeira ativação.");
+        if (lastOnlineLicenseKey == null || !OnlineLicensePlans.isSupported(lastOnlinePlanCode)
+                || !OnlineLicensePlans.isProductSupported(lastOnlineProductCode)) return;
+        status.setText("Última licença emitida · product_code=" + lastOnlineProductCode
+                + " · Plano " + lastOnlinePlanCode + " (" + planTermForCode(lastOnlinePlanCode)
+                + "). Validade desde a primeira ativação.");
         status.setTextColor(UiKit.TEXT_PRIMARY);
         keyOutput.setText(lastOnlineLicenseKey);
-        keyOutput.setTag(lastOnlinePlanCode);
+        keyOutput.setTag(lastOnlineProductCode + "|" + lastOnlinePlanCode);
         keyOutput.setVisibility(View.VISIBLE);
         actions.setVisibility(View.VISIBLE);
     }
@@ -1376,6 +1467,8 @@ public final class MainActivity extends Activity {
     private void showOnlineLicenseDialog(int initialPlanIndex, final boolean allowPlanSelection) {
         final String configProblem = OnlineLicenseClient.configurationProblem(
                 LicenseApiConfig.SUPABASE_URL, LicenseApiConfig.PUBLIC_API_KEY);
+        final String productCode = selectedOnlineProductCode;
+        final String productLabel = OnlineLicensePlans.productLabelForCode(productCode);
         final int defaultPlanIndex = Math.max(0,
                 Math.min(OnlineLicensePlans.count() - 1, initialPlanIndex));
 
@@ -1405,14 +1498,19 @@ public final class MainActivity extends Activity {
                     UiKit.dp(this, 12), UiKit.dp(this, 4));
             content.addView(planSpinner, UiKit.matchWrapTop(this, 6));
             content.addView(UiKit.label(this,
-                    "Teste = 7 dias. Os outros planos usam meses de calendário; a validade começa na primeira ativação online.",
+                    "T7 = 7 dias. M1, M3, M6 e M12 usam meses de calendário; a validade começa na primeira ativação online.",
                     10.5f, UiKit.TEXT_MUTED, false), UiKit.matchWrapTop(this, 6));
         } else {
             planSpinner = null;
             TextView planSummary = UiKit.accentBadge(this,
-                    "Plano " + OnlineLicensePlans.labelAt(defaultPlanIndex));
+                    "Plano " + OnlineLicensePlans.codeAt(defaultPlanIndex) + " · "
+                            + planTermForCode(OnlineLicensePlans.codeAt(defaultPlanIndex)));
             content.addView(planSummary, UiKit.matchWrap());
         }
+
+        TextView productSummary = UiKit.accentBadge(this,
+                "Produto " + productLabel + " · product_code=" + productCode);
+        content.addView(productSummary, UiKit.matchWrapTop(this, allowPlanSelection ? 9 : 8));
 
         TextView instructions = UiKit.label(this,
                 "Digite o token administrativo. Ele será enviado somente ao Supabase por HTTPS e não será salvo neste aparelho.",
@@ -1469,10 +1567,14 @@ public final class MainActivity extends Activity {
         share.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View view) {
                 String key = keyOutput.getText().toString();
-                Object code = keyOutput.getTag();
-                if (!key.isEmpty() && code instanceof String
-                        && OnlineLicensePlans.isSupported((String) code)) {
-                    shareOnlineLicense(key, OnlineLicensePlans.labelForCode((String) code));
+                Object metadata = keyOutput.getTag();
+                if (!key.isEmpty() && metadata instanceof String) {
+                    String[] values = ((String) metadata).split("\\|", 2);
+                    if (values.length == 2
+                            && OnlineLicensePlans.isProductSupported(values[0])
+                            && OnlineLicensePlans.isSupported(values[1])) {
+                        shareOnlineLicense(key, values[0], values[1]);
+                    }
                 }
             }
         });
@@ -1526,7 +1628,7 @@ public final class MainActivity extends Activity {
                             return;
                         }
                         tokenInput.setText("");
-                        startOnlineIssue(planCode, adminToken, issueButton,
+                        startOnlineIssue(productCode, planCode, adminToken, issueButton,
                                 status, keyOutput, actions, dialog);
                     }
                 });
@@ -1537,8 +1639,8 @@ public final class MainActivity extends Activity {
         presentDialog(dialog);
     }
 
-    private void startOnlineIssue(final String planCode, final char[] adminToken,
-            final Button issueButton, final TextView status,
+    private void startOnlineIssue(final String productCode, final String planCode,
+            final char[] adminToken, final Button issueButton, final TextView status,
             final TextView keyOutput, final LinearLayout actions, final AlertDialog onlineDialog) {
         status.setText("Conectando ao Supabase e registrando a licença…");
         status.setTextColor(UiKit.TEXT_MUTED);
@@ -1560,7 +1662,7 @@ public final class MainActivity extends Activity {
                     String failure = null;
                     try {
                         issued = OnlineLicenseClient.issue(LicenseApiConfig.SUPABASE_URL,
-                                LicenseApiConfig.PUBLIC_API_KEY, adminToken, planCode);
+                                LicenseApiConfig.PUBLIC_API_KEY, adminToken, planCode, productCode);
                     } catch (OnlineLicenseClient.LicenseException e) {
                         failure = e.getMessage();
                     } catch (RuntimeException e) {
@@ -1575,6 +1677,7 @@ public final class MainActivity extends Activity {
                             if (result != null) {
                                 lastOnlineLicenseKey = result.key;
                                 lastOnlinePlanCode = result.planCode;
+                                lastOnlineProductCode = result.productCode;
                                 refreshOnlineSummary();
                             }
                             if (isFinishing() || !onlineDialog.isShowing()) return;
@@ -1589,12 +1692,13 @@ public final class MainActivity extends Activity {
                                 status.setTextColor(UiKit.TEXT_SECONDARY);
                                 return;
                             }
-                            String label = OnlineLicensePlans.labelForCode(result.planCode);
-                            status.setText("Licença " + label + " emitida e registrada no Supabase. "
-                                    + "A validade começa na primeira ativação online.");
+                            status.setText("Licença " + result.planCode + " ("
+                                    + planTermForCode(result.planCode) + ") emitida e registrada. "
+                                    + "product_code=" + result.productCode + " gravado no Supabase. "
+                                    + "Validade desde a primeira ativação online.");
                             status.setTextColor(UiKit.TEXT_PRIMARY);
                             keyOutput.setText(result.key);
-                            keyOutput.setTag(result.planCode);
+                            keyOutput.setTag(result.productCode + "|" + result.planCode);
                             keyOutput.setVisibility(View.VISIBLE);
                             actions.setVisibility(View.VISIBLE);
                         }
@@ -1609,6 +1713,196 @@ public final class MainActivity extends Activity {
             onlineDialog.setCanceledOnTouchOutside(true);
             if (closeButton != null) closeButton.setEnabled(true);
             status.setText("Falha ao iniciar a emissão. Tente novamente.");
+            status.setTextColor(UiKit.TEXT_SECONDARY);
+        }
+    }
+
+    private void showOnlineRevokeDialog() {
+        final String productCode = selectedOnlineProductCode;
+        final String productLabel = OnlineLicensePlans.productLabelForCode(productCode);
+        final String configProblem = OnlineLicenseClient.configurationProblem(
+                LicenseApiConfig.SUPABASE_URL, LicenseApiConfig.PUBLIC_API_KEY);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setClipToPadding(false);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        int pad = UiKit.dp(this, 18);
+        content.setPadding(pad, UiKit.dp(this, 8), pad, UiKit.dp(this, 8));
+        scroll.addView(content, UiKit.matchWrap());
+
+        TextView productSummary = UiKit.accentBadge(this,
+                "Produto " + productLabel + " · product_code=" + productCode);
+        content.addView(productSummary, UiKit.matchWrap());
+        TextView warning = UiKit.label(this,
+                "A revogação encerra o acesso online desta licença. Cole a chave correta para o produto selecionado.",
+                10.5f, UiKit.TEXT_SECONDARY, false);
+        warning.setLineSpacing(UiKit.dp(this, 1), 1f);
+        content.addView(warning, UiKit.matchWrapTop(this, 10));
+
+        final EditText keyInput = UiKit.input(this, "Chave online para revogar");
+        keyInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+        keyInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(96)});
+        keyInput.setSaveEnabled(false);
+        if (Build.VERSION.SDK_INT >= 26) {
+            keyInput.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        }
+        content.addView(keyInput, UiKit.matchWrapTop(this, 8));
+
+        TextView hashNotice = UiKit.label(this,
+                "A chave será normalizada e convertida em SHA-256 neste aparelho. O texto da chave não será enviado nem salvo.",
+                10f, UiKit.TEXT_MUTED, false);
+        hashNotice.setLineSpacing(UiKit.dp(this, 1), 1f);
+        content.addView(hashNotice, UiKit.matchWrapTop(this, 7));
+
+        final EditText tokenInput = UiKit.input(this, "Token administrativo do Supabase");
+        tokenInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        tokenInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(256)});
+        tokenInput.setSaveEnabled(false);
+        if (Build.VERSION.SDK_INT >= 26) {
+            tokenInput.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        }
+        content.addView(tokenInput, UiKit.matchWrapTop(this, 10));
+
+        final TextView status = UiKit.label(this,
+                configProblem == null
+                        ? "O token é solicitado somente para esta revogação e não é persistido."
+                        : configProblem,
+                10.5f, configProblem == null ? UiKit.TEXT_MUTED : UiKit.TEXT_SECONDARY, false);
+        status.setLineSpacing(UiKit.dp(this, 1), 1f);
+        content.addView(status, UiKit.matchWrapTop(this, 8));
+
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Revogar licença online")
+                .setView(scroll)
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Revogar", null)
+                .create();
+        onlineLicenseDialog = dialog;
+        adminTokenInput = tokenInput;
+        dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override public void onDismiss(DialogInterface ignored) {
+                keyInput.setText("");
+                tokenInput.setText("");
+                if (adminTokenInput == tokenInput) adminTokenInput = null;
+                if (onlineLicenseDialog == dialog) onlineLicenseDialog = null;
+            }
+        });
+        dialog.setOnShowListener(new DialogInterface.OnShowListener() {
+            @Override public void onShow(DialogInterface ignored) {
+                final Button revokeButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+                revokeButton.setEnabled(configProblem == null);
+                revokeButton.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View view) {
+                        if (configProblem != null) {
+                            status.setText(configProblem);
+                            status.setTextColor(UiKit.TEXT_SECONDARY);
+                            return;
+                        }
+                        String rawKey = keyInput.getText().toString();
+                        final String planCode = OnlineLicensePlans.planCodeForKey(rawKey, productCode);
+                        if (planCode == null) {
+                            status.setText("A chave não corresponde ao produto " + productLabel
+                                    + " (product_code=" + productCode + ") ou o formato é inválido.");
+                            status.setTextColor(UiKit.TEXT_SECONDARY);
+                            keyInput.requestFocus();
+                            return;
+                        }
+                        final String keyHash;
+                        try {
+                            keyHash = OnlineLicensePlans.hashNormalizedKey(rawKey);
+                        } catch (RuntimeException e) {
+                            status.setText("Não foi possível validar a chave informada.");
+                            status.setTextColor(UiKit.TEXT_SECONDARY);
+                            return;
+                        }
+                        char[] adminToken = tokenInput.getText().toString().trim().toCharArray();
+                        if (adminToken.length < 32) {
+                            Arrays.fill(adminToken, '\0');
+                            status.setText("O token precisa ter pelo menos 32 caracteres.");
+                            status.setTextColor(UiKit.TEXT_SECONDARY);
+                            tokenInput.requestFocus();
+                            return;
+                        }
+                        keyInput.setText("");
+                        tokenInput.setText("");
+                        startOnlineRevoke(productCode, planCode, keyHash, adminToken,
+                                revokeButton, status, dialog);
+                    }
+                });
+            }
+        });
+        if (configProblem != null) status.setTextColor(UiKit.TEXT_SECONDARY);
+        presentDialog(dialog);
+    }
+
+    private void startOnlineRevoke(final String productCode, final String planCode,
+            final String keyHash, final char[] adminToken, final Button revokeButton,
+            final TextView status, final AlertDialog dialog) {
+        status.setText("Conectando ao Supabase para revogar product_code=" + productCode + "…");
+        status.setTextColor(UiKit.TEXT_MUTED);
+        revokeButton.setEnabled(false);
+        revokeButton.setText("Revogando…");
+        dialog.setCancelable(false);
+        dialog.setCanceledOnTouchOutside(false);
+        final Button closeButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+        if (closeButton != null) closeButton.setEnabled(false);
+
+        try {
+            bg.execute(new Runnable() {
+                @Override public void run() {
+                    OnlineLicenseClient.RevokedLicense revoked = null;
+                    String failure = null;
+                    try {
+                        revoked = OnlineLicenseClient.revoke(LicenseApiConfig.SUPABASE_URL,
+                                LicenseApiConfig.PUBLIC_API_KEY, adminToken, productCode, keyHash);
+                    } catch (OnlineLicenseClient.LicenseException e) {
+                        failure = e.getMessage();
+                    } catch (RuntimeException e) {
+                        failure = "Falha ao revogar a licença online. Tente novamente.";
+                    } finally {
+                        Arrays.fill(adminToken, '\0');
+                    }
+                    final OnlineLicenseClient.RevokedLicense result = revoked;
+                    final String error = failure;
+                    main.post(new Runnable() {
+                        @Override public void run() {
+                            if (isFinishing() || !dialog.isShowing()) return;
+                            revokeButton.setEnabled(true);
+                            revokeButton.setText("Revogar");
+                            dialog.setCancelable(true);
+                            dialog.setCanceledOnTouchOutside(true);
+                            if (closeButton != null) closeButton.setEnabled(true);
+                            if (result == null) {
+                                status.setText(error == null
+                                        ? "Falha ao revogar a licença online. Tente novamente." : error);
+                                status.setTextColor(UiKit.TEXT_SECONDARY);
+                                return;
+                            }
+                            if (result.ok && productCode.equals(result.productCode)) {
+                                status.setText("Licença revogada no Supabase · product_code="
+                                        + result.productCode + " · Plano " + planCode + " ("
+                                        + planTermForCode(planCode) + ").");
+                                status.setTextColor(UiKit.TEXT_PRIMARY);
+                            } else {
+                                status.setText("Nenhuma licença ativa para product_code="
+                                        + productCode + " foi encontrada.");
+                                status.setTextColor(UiKit.TEXT_SECONDARY);
+                            }
+                        }
+                    });
+                }
+            });
+        } catch (RuntimeException e) {
+            Arrays.fill(adminToken, '\0');
+            revokeButton.setEnabled(true);
+            revokeButton.setText("Revogar");
+            dialog.setCancelable(true);
+            dialog.setCanceledOnTouchOutside(true);
+            if (closeButton != null) closeButton.setEnabled(true);
+            status.setText("Falha ao iniciar a revogação. Tente novamente.");
             status.setTextColor(UiKit.TEXT_SECONDARY);
         }
     }
@@ -2014,7 +2308,7 @@ public final class MainActivity extends Activity {
         onlineTitle.setGravity(Gravity.CENTER);
         onlineCard.addView(onlineTitle, UiKit.matchWrap());
         TextView onlineCopy = UiKit.label(this,
-                "Emita planos Teste, 1m, 3m, 6m ou 12m por HTTPS sem salvar o token.",
+                "Selecione WAS A SENDER ou Macrodiv e emita T7, M1, M3, M6 ou M12 por HTTPS.",
                 10f, UiKit.TEXT_SECONDARY, false);
         onlineCopy.setGravity(Gravity.CENTER);
         onlineCopy.setLineSpacing(UiKit.dp(this, 1), 1f);
@@ -3637,8 +3931,12 @@ public final class MainActivity extends Activity {
         shareText(vault.buildShareMessage(key), "Enviar chave");
     }
 
-    private void shareOnlineLicense(String key, String planLabel) {
-        String text = "Sua licença WAS A SENDER (" + planLabel + "): \n\n" + key
+    private void shareOnlineLicense(String key, String productCode, String planCode) {
+        if (!OnlineLicensePlans.isProductSupported(productCode)
+                || !OnlineLicensePlans.isSupported(planCode)) return;
+        String productLabel = OnlineLicensePlans.productLabelForCode(productCode);
+        String text = "Sua licença " + productLabel + " (product_code=" + productCode
+                + ", plano " + planCode + " · " + planTermForCode(planCode) + "): \n\n" + key
                 + "\n\nA validade começa na primeira ativação online.";
         shareText(text, "Enviar licença online");
     }

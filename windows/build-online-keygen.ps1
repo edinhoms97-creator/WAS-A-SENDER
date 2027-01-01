@@ -35,6 +35,10 @@ $apiAnon = ([string]$env:WAS_LICENSE_SUPABASE_ANON_KEY).Trim()
 if ([string]::IsNullOrWhiteSpace($apiUrl) -or [string]::IsNullOrWhiteSpace($apiAnon)) {
     throw 'Build do Keygen online bloqueado: configure WAS_LICENSE_SUPABASE_URL e WAS_LICENSE_SUPABASE_ANON_KEY.'
 }
+. (Join-Path $PSScriptRoot 'validate-supabase-public-key.ps1')
+if (-not (Test-SupabasePublicApiKey -Value $apiAnon)) {
+    throw 'Build do Keygen online bloqueado: use somente uma chave pública anon/publishable; chaves secret/service_role não podem ser incluídas no cliente.'
+}
 $expectedApiUrl = 'https://knwyyngxbjeuxauzibcg.supabase.co'
 try { $apiUri = [Uri]$apiUrl } catch { throw 'WAS_LICENSE_SUPABASE_URL deve ser a URL HTTPS válida do projeto de licenças.' }
 if ($apiUrl -ine $expectedApiUrl -or $apiUri.Scheme -ne 'https' -or $apiUri.Host -ine 'knwyyngxbjeuxauzibcg.supabase.co' -or !$apiUri.IsDefaultPort -or $apiUri.AbsolutePath -ne '/' -or $apiUri.Query -or $apiUri.Fragment) {

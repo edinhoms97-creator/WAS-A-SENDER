@@ -32,6 +32,8 @@ internal sealed class MockAdminServer : IDisposable {
   private readonly TcpListener listener;
   private readonly Thread thread;
   private readonly string planCode;
+  private readonly string productCode;
+  private readonly string action;
   private volatile string error;
   private volatile string requestBody;
   private volatile string adminHeader;
@@ -41,8 +43,10 @@ internal sealed class MockAdminServer : IDisposable {
   public string RequestBody { get { return requestBody; } }
   public string AdminHeader { get { return adminHeader; } }
   public int RequestCount { get { return requestCount; } }
-  public MockAdminServer(string selectedPlanCode) {
+  public MockAdminServer(string selectedProductCode, string selectedPlanCode, string selectedAction) {
+    productCode = selectedProductCode;
     planCode = selectedPlanCode;
+    action = selectedAction;
     listener = new TcpListener(System.Net.IPAddress.Loopback, 0); listener.Start();
     Port = ((IPEndPoint)listener.LocalEndpoint).Port;
     thread = new Thread(Loop); thread.IsBackground = true; thread.Start();
@@ -66,10 +70,14 @@ internal sealed class MockAdminServer : IDisposable {
         while (got < body.Length) { int n = reader.Read(body, got, body.Length - got); if (n <= 0) break; got += n; }
         requestBody = new string(body, 0, got);
         if (got != length) throw new Exception("request body truncated");
-        string key = "WAS-" + planCode + "-ABCDE-FGHJK-MNPQR-STUVW";
-        string response = "{\"key\":\"" + key + "\",\"plan_code\":\"" + planCode + "\",\"plan_label\":\"test\",\"status\":\"issued\",\"issued_at\":\"2026-12-18T00:00:00Z\",\"activated_at\":null,\"expires_at\":null,\"expiration_policy\":\"first_activation\"}";
+        string prefix = productCode == "macrodiv" ? "MCR-" : "WAS-";
+        string key = prefix + planCode + "-ABCDE-FGHJK-MNPQR-STUVW";
+        string response = action == "revoke"
+          ? "{\"ok\":true,\"product_code\":\"" + productCode + "\",\"status\":\"revoked\"}"
+          : "{\"key\":\"" + key + "\",\"product_code\":\"" + productCode + "\",\"plan_code\":\"" + planCode + "\",\"plan_label\":\"test\",\"status\":\"issued\",\"issued_at\":\"2026-12-18T00:00:00Z\",\"activated_at\":null,\"expires_at\":null,\"expiration_policy\":\"first_activation\"}";
         byte[] payload = Encoding.UTF8.GetBytes(response);
-        byte[] headers = Encoding.ASCII.GetBytes("HTTP/1.1 201 Created\r\nContent-Type: application/json\r\nContent-Length: " + payload.Length + "\r\nConnection: close\r\n\r\n");
+        string statusLine = action == "revoke" ? "HTTP/1.1 200 OK" : "HTTP/1.1 201 Created";
+        byte[] headers = Encoding.ASCII.GetBytes(statusLine + "\r\nContent-Type: application/json\r\nContent-Length: " + payload.Length + "\r\nConnection: close\r\n\r\n");
         stream.Write(headers, 0, headers.Length); stream.Write(payload, 0, payload.Length); stream.Flush();
       }
     } catch (Exception ex) { error = ex.Message; }
@@ -80,8 +88,34 @@ internal sealed class MockAdminServer : IDisposable {
 
 public static class OnlineKeygenTest {
   private static void Assert(bool value, string message) { if (!value) throw new Exception(message); }
+  private static string JwtForRole(string role) {
+    string payload = Convert.ToBase64String(Encoding.UTF8.GetBytes("{\"role\":\"" + role + "\"}"))
+      .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    return "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9." + payload + ".mock-signature";
+  }
+  private static bool ApiKeyAccepted(string key, bool localMock) {
+    string oldUrl = Environment.GetEnvironmentVariable("WAS_LICENSE_SUPABASE_URL");
+    string oldKey = Environment.GetEnvironmentVariable("WAS_LICENSE_SUPABASE_ANON_KEY");
+    try {
+      Environment.SetEnvironmentVariable("WAS_LICENSE_SUPABASE_URL",
+        localMock ? "http://127.0.0.1:54321" : "https://example.supabase.co");
+      Environment.SetEnvironmentVariable("WAS_LICENSE_SUPABASE_ANON_KEY", key);
+      return ApiSettings.Load(Path.GetTempPath()).AnonKey == key;
+    } catch (InvalidOperationException) {
+      return false;
+    } finally {
+      Environment.SetEnvironmentVariable("WAS_LICENSE_SUPABASE_URL", oldUrl);
+      Environment.SetEnvironmentVariable("WAS_LICENSE_SUPABASE_ANON_KEY", oldKey);
+    }
+  }
   public static int Main(string[] args) {
     try {
+      Assert(ApiKeyAccepted("sb_publishable_abcdefghijklmnopqrstuvwxyz123456", false), "Supabase publishable key accepted");
+      Assert(ApiKeyAccepted(JwtForRole("anon"), false), "legacy Supabase anon JWT accepted");
+      Assert(!ApiKeyAccepted(JwtForRole("service_role"), false), "legacy service_role JWT rejected");
+      Assert(!ApiKeyAccepted("sb_secret_abcdefghijklmnopqrstuvwxyz123456", false), "Supabase secret key rejected");
+      Assert(!ApiKeyAccepted("test-public-key", false), "synthetic mock key rejected for public endpoints");
+      Assert(ApiKeyAccepted("test-public-key", true), "synthetic mock key allowed only for loopback tests");
       Assembly a = Assembly.LoadFrom(args[0]);
       int keyCount = 0;
       using (Stream s = a.GetManifestResourceStream("WasKeygen.Keys")) {
@@ -105,32 +139,68 @@ public static class OnlineKeygenTest {
       bool invalidIndexRejected = false;
       try { OnlineLicensePlans.CodeAt(-1); } catch (InvalidOperationException) { invalidIndexRejected = true; }
       Assert(invalidIndexRejected, "invalid plan selection rejected");
+      string[] productCodes = { "was", "macrodiv" };
+      Assert(OnlineLicenseProducts.ProductCodes.Length == productCodes.Length, "two product choices are available");
       const string adminToken = "mock-admin-token-not-a-production-secret";
-      for (int i = 0; i < expectedCodes.Length; i++) {
-        string code = OnlineLicensePlans.CodeAt(i);
-        Assert(code == expectedCodes[i], "selected label maps to backend plan " + expectedCodes[i]);
-        using (MockAdminServer server = new MockAdminServer(code)) {
+      for (int p = 0; p < productCodes.Length; p++) {
+        string productCode = productCodes[p];
+        Assert(OnlineLicenseProducts.IsSupported(productCode), productCode + " is a supported product");
+        for (int i = 0; i < expectedCodes.Length; i++) {
+          string code = OnlineLicensePlans.CodeAt(i);
+          Assert(code == expectedCodes[i], "selected label maps to backend plan " + expectedCodes[i]);
+          using (MockAdminServer server = new MockAdminServer(productCode, code, "issue")) {
+            string config = "{\"supabaseUrl\":\"http://127.0.0.1:" + server.Port + "\",\"anonKey\":\"test-public-key\"}";
+            File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "license-api.json"), config, new UTF8Encoding(false));
+            LicenseIssueResponse online = LicenseApiClient.Generate(AppDomain.CurrentDomain.BaseDirectory, productCode, code, adminToken);
+            string productPrefix = productCode == "macrodiv" ? "MCR-" : "WAS-";
+            string expectedKey = productPrefix + code + "-ABCDE-FGHJK-MNPQR-STUVW";
+            Assert(online.Key == expectedKey, productCode + "/" + code + " returns the server-issued prefix");
+            Assert(OnlineLicensePlans.IsValidIssuedKey(online.Key, code, productCode), productCode + "/" + code + " key matches selected product and plan");
+            string otherProduct = productCode == "macrodiv" ? "was" : "macrodiv";
+            Assert(!OnlineLicensePlans.IsValidIssuedKey(online.Key, code, otherProduct), productCode + " key cannot be used as " + otherProduct);
+            Assert(!OnlineLicensePlans.IsValidIssuedKey(online.Key, code == "T7" ? "M1" : "T7", productCode), productCode + " key cannot be used as another plan");
+            if (code == "T7") {
+              Assert(!OnlineLicensePlans.IsValidIssuedKey(productPrefix + "T7-ABCDE-FGHJK-MNPQR-STUV", "T7", productCode), productCode + " short payload is rejected");
+              Assert(!OnlineLicensePlans.IsValidIssuedKey(productPrefix + "T7-ABCDE-FGHJK-MNPQR-STUVO", "T7", productCode), productCode + " ambiguous O character is rejected");
+              Assert(OnlineLicensePlans.IsValidIssuedKey(productPrefix + "T7-ABCD-EFGH-JKMN-PQRS-TUVW", "T7", productCode), productCode + " cosmetic separators remain accepted");
+            }
+            Assert(online.ProductCode == productCode && online.PlanCode == code && online.Status == "issued"
+              && online.ExpirationPolicy == "first_activation", productCode + "/" + code + " issue response includes stored product scope");
+            Assert(server.AdminHeader == adminToken, productCode + "/" + code + " admin token header");
+            Assert(server.RequestCount == 1, productCode + "/" + code + " performs one issue request");
+            Assert(server.RequestBody != null && server.RequestBody.Contains("\"action\":\"issue\"")
+              && server.RequestBody.Contains("\"product_code\":\"" + productCode + "\"")
+              && server.RequestBody.Contains("\"plan_code\":\"" + code + "\""), productCode + "/" + code + " issue request scope");
+            Assert(String.IsNullOrEmpty(server.Error), productCode + "/" + code + " mock server error: " + server.Error);
+          }
+        }
+
+        string revokePrefix = productCode == "macrodiv" ? "MCR-" : "WAS-";
+        string revokeKey = (revokePrefix + "M1-ABCDE-FGHJK-MNPQR-STUVW").ToLowerInvariant().Replace("-", " ");
+        Assert(OnlineLicensePlans.PlanCodeForKey(revokeKey, productCode) == "M1", productCode + " key normalization before revoke");
+        string expectedHash = LicenseApiClient.HashNormalizedKey(revokeKey);
+        Assert(expectedHash.Length == 64 && expectedHash == LicenseApiClient.HashNormalizedKey(revokePrefix + "M1-ABCDE-FGHJK-MNPQR-STUVW"),
+          productCode + " normalized SHA-256 ignores spaces, separators, and case");
+        if (productCode == "macrodiv") {
+          Assert(expectedHash == "04693de0fff4a4090fac1274951ae4b623ca1f3cc69117db021f5328aab7ac1b",
+            "Macrodiv SHA-256 matches the server normalization contract");
+        }
+        using (MockAdminServer server = new MockAdminServer(productCode, "M1", "revoke")) {
           string config = "{\"supabaseUrl\":\"http://127.0.0.1:" + server.Port + "\",\"anonKey\":\"test-public-key\"}";
           File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "license-api.json"), config, new UTF8Encoding(false));
-          LicenseIssueResponse online = LicenseApiClient.Generate(AppDomain.CurrentDomain.BaseDirectory, code, adminToken);
-          string expectedKey = "WAS-" + code + "-ABCDE-FGHJK-MNPQR-STUVW";
-          Assert(online.Key == expectedKey, code + " returns exactly one server-issued key");
-          Assert(OnlineLicensePlans.IsValidIssuedKey(online.Key, code), code + " key format matches Desktop parser");
-          Assert(!OnlineLicensePlans.IsValidIssuedKey(online.Key, code == "T7" ? "M1" : "T7"), code + " key cannot be used as a different plan");
-          if (code == "T7") {
-            Assert(!OnlineLicensePlans.IsValidIssuedKey("WAS-T7-ABCDE-FGHJK-MNPQR-STUV", "T7"), "T7 short payload is rejected");
-            Assert(!OnlineLicensePlans.IsValidIssuedKey("WAS-T7-ABCDE-FGHJK-MNPQR-STUVO", "T7"), "T7 ambiguous O character is rejected");
-            Assert(OnlineLicensePlans.IsValidIssuedKey("WAS-T7-ABCD-EFGH-JKMN-PQRS-TUVW", "T7"), "T7 separators are cosmetic like the Desktop parser");
-          }
-          Assert(online.PlanCode == code && online.Status == "issued" && online.ExpirationPolicy == "first_activation", code + " issue response");
-          Assert(server.AdminHeader == adminToken, code + " admin token header");
-          Assert(server.RequestCount == 1, code + " performs one issue request per generation");
-          Assert(server.RequestBody != null && server.RequestBody.Contains("\"action\":\"issue\"") &&
-            server.RequestBody.Contains("\"plan_code\":\"" + code + "\""), code + " issue request includes selected plan");
-          Assert(String.IsNullOrEmpty(server.Error), code + " mock server error: " + server.Error);
+          LicenseRevokeResponse revoked = LicenseApiClient.RevokeLicense(
+            AppDomain.CurrentDomain.BaseDirectory, expectedHash, productCode, adminToken);
+          Assert(revoked.Ok && revoked.Status == "revoked" && revoked.ProductCode == productCode,
+            productCode + " revoke response confirms stored product scope");
+          Assert(server.RequestBody != null && server.RequestBody.Contains("\"action\":\"revoke\"")
+            && server.RequestBody.Contains("\"product_code\":\"" + productCode + "\"")
+            && server.RequestBody.Contains("\"key_hash\":\"" + expectedHash + "\"")
+            && !server.RequestBody.Contains(revokeKey), productCode + " revoke sends only hash and selected scope");
+          Assert(server.AdminHeader == adminToken && server.RequestCount == 1, productCode + " revoke uses one authenticated request");
+          Assert(String.IsNullOrEmpty(server.Error), productCode + " revoke mock server error: " + server.Error);
         }
       }
-      Console.WriteLine("ONLINE_KEYGEN_TEST_OK legacyBatch=2000 legacyIssue=verified singleIssue=verified plans=5 adminHeader=verified");
+      Console.WriteLine("ONLINE_KEYGEN_TEST_OK legacyBatch=2000 legacyIssue=verified products=2 plans=5 issueAndRevoke=verified normalizedHash=verified adminHeader=verified");
       return 0;
     } catch (Exception ex) {
       Console.Error.WriteLine("ONLINE_KEYGEN_TEST_FAILED " + ex.Message);
